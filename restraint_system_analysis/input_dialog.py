@@ -14,8 +14,8 @@ from typing import Callable, List, Optional, Union
 from restraint_system_analysis.context import SimulationFiles
 from restraint_system_analysis.include_resolver import resolve_includes
 
-RUN_HELP = ("The folder of ONE LS-DYNA run. It must contain the binout* files "
-            "and the main .key file of that run.")
+RUN_HELP = ("The folder of ONE LS-DYNA run that contains its binout* files. The main "
+            ".key file is looked for in this folder, or in the folder above it.")
 KEY_HELP = ("The input deck that was started in LS-DYNA (it contains "
             "*CONTROL_TERMINATION). It is detected automatically from the run folder.")
 MODEL_HELP = ("Folders that contain the model files the main .key includes "
@@ -23,6 +23,13 @@ MODEL_HELP = ("Folders that contain the model files the main .key includes "
               "cockpit folder. Subfolders are searched, so a parent folder such "
               "as '...\\Model' that contains both is enough. These usually stay "
               "the same between runs.")
+WORK_HELP = ("Where HIVE keeps its own files for this run: a copy of the main key and "
+             "the environment keys (cockpit, belts, contacts), the Dynasaur .def files "
+             "and all results. Each study is a folder in the workspace; each simulation "
+             "gets a subfolder '<date>_<name>': type a name for it, or leave it empty "
+             "for a name taken from the run folder. The VIVA+ model and the binout/d3plot "
+             "files are not copied. Leave the workspace empty to write the results "
+             "into '<run folder>\\hive_restraint' instead.")
 WRAP = 560
 #: Returned instead of SimulationFiles when the user asks for the bundled example.
 EXAMPLE = "example"
@@ -85,6 +92,52 @@ class InputDialog:
             side="left", padx=(8, 0))
         row += 1
 
+        row = self._heading(frame, row, "4. HIVE working folder", WORK_HELP)
+        from core.project import workspace as hive_workspace
+
+        settings = hive_workspace.load_settings()
+        self.workspace = tk.StringVar(value=settings.get("workspace", ""))
+        self.study = tk.StringVar(value=settings.get("last_study", ""))
+        ttk.Label(frame, text="Workspace (all your studies):").grid(
+            row=row, column=0, sticky="w")
+        row += 1
+        ttk.Entry(frame, textvariable=self.workspace, width=80).grid(
+            row=row, column=0, sticky="ew")
+        ttk.Button(frame, text="Browse…", command=self._browse_workspace).grid(
+            row=row, column=1, padx=(6, 0))
+        row += 1
+        ttk.Label(frame, text="Study (pick one or type a new name):").grid(
+            row=row, column=0, sticky="w", pady=(4, 0))
+        row += 1
+        self.study_box = ttk.Combobox(frame, textvariable=self.study, width=78)
+        self.study_box.grid(row=row, column=0, sticky="ew")
+        self.study_box.bind("<Button-1>", lambda _e: self._list_studies())
+        row += 1
+        self._list_studies()
+        ttk.Label(frame, text="Name of this analysis (optional):").grid(
+            row=row, column=0, sticky="w", pady=(4, 0))
+        row += 1
+        self.run_name = tk.StringVar(value="")
+        ttk.Entry(frame, textvariable=self.run_name, width=80).grid(
+            row=row, column=0, sticky="ew")
+        row += 1
+        self.name_hint = tk.StringVar(value="")
+        ttk.Label(frame, textvariable=self.name_hint, foreground="#555",
+                  wraplength=WRAP).grid(row=row, column=0, columnspan=2, sticky="w")
+        row += 1
+        for variable in (self.run_dir, self.main_key, self.workspace, self.study,
+                         self.run_name):
+            variable.trace_add("write", lambda *_a: self._update_name_hint())
+        self._update_name_hint()
+
+        self.reuse = tk.BooleanVar(value=True)
+        ttk.Checkbutton(
+            frame, variable=self.reuse,
+            text="Use earlier results of this run if its files have not changed "
+                 "(no new Dynasaur run). Untick to compute everything again.",
+        ).grid(row=row, column=0, columnspan=2, sticky="w", pady=(10, 0))
+        row += 1
+
         actions = ttk.Frame(frame)
         actions.grid(row=row, column=0, columnspan=2, sticky="ew", pady=(14, 0))
         ttk.Button(actions, text="Open example results (no simulation needed)",
@@ -121,11 +174,82 @@ class InputDialog:
         run_dir = Path(self.run_dir.get())
         decks = self._find_main_keyword(run_dir) if run_dir.is_dir() else []
         self.key_box["values"] = [str(p) for p in decks]
+        self._add_project_models(run_dir)
         current = self.main_key.get()
-        if keep_current and current and Path(current).parent == run_dir:
+        if keep_current and current and Path(current).parent in (run_dir, run_dir.parent):
             return
         self.main_key.set(str(decks[0]) if decks else "")
         self.check_text.set("Includes not checked yet.")
+
+    def _add_project_models(self, run_dir: Path) -> None:
+        """A run analysed before in the selected study brings its model folders along."""
+        from core.project.layout import StudyLayout, safe_name
+
+        if not hasattr(self, "study") or not self.workspace.get().strip() \
+                or not self.study.get().strip():
+            return
+        try:
+            study = StudyLayout(Path(self.workspace.get()) / safe_name(self.study.get()))
+        except ValueError:
+            return
+        sim = study.find_simulation(run_dir) if run_dir.is_dir() else None
+        for folder in sim.model_dirs() if sim else []:
+            if folder.is_dir() and str(folder) not in self.model_list.get(0, tk.END):
+                self.model_list.insert(tk.END, str(folder))
+
+    def _update_name_hint(self) -> None:
+        """Say which folder name the analysis gets in the study."""
+        from core.project.layout import StudyLayout, safe_name, today
+        from core.project.prepare import default_name
+
+        typed = self.run_name.get().strip()
+        if not self.workspace.get().strip():
+            self.name_hint.set("Used for the folder in the study (needs a workspace).")
+            return
+        run_dir, main_key = Path(self.run_dir.get()), Path(self.main_key.get())
+        existing = None
+        try:
+            if self.study.get().strip() and run_dir.is_dir():
+                existing = StudyLayout(self._study_dir()).find_simulation(run_dir)
+        except (OSError, ValueError):
+            existing = None
+        if typed:
+            try:
+                safe = safe_name(typed)
+            except ValueError:
+                self.name_hint.set("This name cannot be used as a folder name.")
+                return
+            date = existing.name[:10] if existing is not None else today()
+            action = ("renames its folder to" if existing is not None else "creates the folder")
+            self.name_hint.set(f"HIVE {action} '{date}_{safe}' in the study.")
+        elif existing is not None:
+            self.name_hint.set(f"Empty: keeps the current name '{existing.name}'.")
+        elif run_dir.is_dir() and main_key.is_file():
+            self.name_hint.set(f"Empty: named '{today()}_{default_name(run_dir, main_key)}' "
+                               "from the run folder.")
+        else:
+            self.name_hint.set("Empty: named after the run folder.")
+
+    def _browse_workspace(self) -> None:
+        folder = filedialog.askdirectory(parent=self.root, title="HIVE workspace folder",
+                                         initialdir=self.workspace.get() or None)
+        if folder:
+            self.workspace.set(str(Path(folder)))
+            self._list_studies()
+
+    def _list_studies(self) -> None:
+        from core.project.layout import list_studies
+
+        folder = self.workspace.get().strip()
+        self.study_box["values"] = [s.root.name for s in list_studies(folder)] if folder else []
+
+    def _study_dir(self) -> Optional[Path]:
+        from core.project.layout import safe_name
+
+        workspace, study = self.workspace.get().strip(), self.study.get().strip()
+        if not workspace:
+            return None
+        return Path(workspace) / safe_name(study)
 
     def _browse_key(self) -> None:
         path = filedialog.askopenfilename(
@@ -154,6 +278,19 @@ class InputDialog:
             return f"No binout* files in {run_dir}."
         if not Path(self.main_key.get()).is_file():
             return "Select the main keyword file."
+        if self.workspace.get().strip():
+            if not self.study.get().strip():
+                return "Pick a study or type a name for a new one (step 4)."
+            try:
+                self._study_dir()
+            except ValueError:
+                return "The study name cannot be used as a folder name."
+            if self.run_name.get().strip():
+                from core.project.layout import safe_name
+                try:
+                    safe_name(self.run_name.get())
+                except ValueError:
+                    return "The analysis name cannot be used as a folder name."
         return None
 
     def check_includes(self) -> Optional[List[str]]:
@@ -191,7 +328,14 @@ class InputDialog:
             simulation_dir=Path(self.run_dir.get()),
             main_keyword=Path(self.main_key.get()),
             model_dirs=tuple(self._model_dirs()),
+            reuse_results=bool(self.reuse.get()),
+            project_root=self._study_dir(),
+            run_name=self.run_name.get().strip() or None,
         )
+        from core.project import workspace as hive_workspace
+
+        hive_workspace.save_settings(workspace=self.workspace.get().strip() or None,
+                                     last_study=self.study.get().strip() or None)
         self.root.destroy()
 
     def _cancel(self) -> None:

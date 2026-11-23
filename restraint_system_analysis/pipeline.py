@@ -9,7 +9,8 @@ One window (:mod:`restraint_system_analysis.input_dialog`) asks for:
 
 The inputs are remembered between runs in ``~/.hive/restraint_last_paths.json``.
 
-Results are written to ``<run folder>/hive_restraint``.
+Results are written to ``<run folder>/hive_restraint``, or into the project
+folders when the run lives in a HIVE project (``<project>/_dyna/<run>``).
 """
 
 import json
@@ -19,7 +20,8 @@ from typing import List, Optional, Union
 from restraint_system_analysis import progress
 from restraint_system_analysis.context import AnalysisPlan, SimulationFiles
 from restraint_system_analysis.example import example_results
-from restraint_system_analysis.hbm import HbmResults, run_hbm_analysis
+from restraint_system_analysis.analysis import analyse_or_load
+from restraint_system_analysis.hbm import HbmResults
 from restraint_system_analysis.input_dialog import EXAMPLE
 
 LAST_PATHS_FILE = Path.home() / ".hive" / "restraint_last_paths.json"
@@ -53,6 +55,10 @@ def find_main_keyword(run_dir: Path) -> List[Path]:
     """
     candidates = [p for p in sorted(run_dir.iterdir())
                   if p.is_file() and p.suffix.lower() in KEYWORD_SUFFIXES]
+    if not candidates and run_dir.parent != run_dir:
+        # results written to a subfolder of the input deck (e.g. 02_reference/run_2104316)
+        candidates = [p for p in sorted(run_dir.parent.iterdir())
+                      if p.is_file() and p.suffix.lower() in KEYWORD_SUFFIXES]
     main_decks = []
     for path in candidates:
         try:
@@ -79,10 +85,17 @@ def select_simulation_files() -> Optional[Union[SimulationFiles, str]]:
 
 
 def run(files: SimulationFiles, plan: AnalysisPlan = AnalysisPlan()) -> Optional[HbmResults]:
-    """Run the analyses enabled in ``plan`` (v1: HBM only)."""
-    if not plan.hbm:
+    """Run the analyses enabled in ``plan``: HBM injury criteria and seatbelt.
+
+    Earlier results of the same run are shown instead when they still match
+    (``files.reuse_results``); runs in a HIVE project write into the project.
+    """
+    if not (plan.hbm or plan.seatbelt):
         return None
-    return run_hbm_analysis(files)
+    results, note = analyse_or_load(files, plan)
+    if note:
+        progress.update(1.0, note)
+    return results
 
 
 def main() -> Optional[HbmResults]:

@@ -14,7 +14,17 @@ class SimulationFiles:
         main_keyword: Main ``.key`` file that was submitted to LS-DYNA.
         model_dirs: Folders searched for ``*INCLUDE`` files whose relative
             paths do not resolve on this machine (e.g. VIVA+ and the cockpit).
-        output_dir: Folder for the generated ``.def`` and ``.csv`` files.
+        output_dir: Folder for the generated ``.csv`` files (and the ``.def``
+            files unless ``definition_dir`` is given).
+        definition_dir: Folder for the Dynasaur ``.def`` files; in a HIVE
+            working folder this is ``_env/<YYYY-MM-DD_HHMM>``.
+        project_root: HIVE study folder (``<workspace>/<study>``) that keeps
+            the keys and outputs of this run (see ``core.project``); ``None``
+            writes to ``<run>/hive_restraint``.
+        run_name: Name of the run's folder in the study
+            (``<YYYY-MM-DD>_<simulation>``).
+        reuse_results: Load earlier results of the same run instead of
+            running Dynasaur again, when they still match the run's files.
     """
 
     simulation_dir: Path
@@ -24,6 +34,10 @@ class SimulationFiles:
     binout_files: Tuple[Path, ...] = field(default_factory=tuple)
     d3plot_files: Tuple[Path, ...] = field(default_factory=tuple)
     output_dir: Optional[Path] = None
+    definition_dir: Optional[Path] = None
+    project_root: Optional[Path] = None
+    run_name: Optional[str] = None
+    reuse_results: bool = True
 
     @property
     def data_source(self) -> str:
@@ -35,15 +49,22 @@ class SimulationFiles:
         """Output folder, defaulting to ``<run>/hive_restraint``."""
         return self.output_dir or (self.simulation_dir / "hive_restraint")
 
+    @property
+    def resolved_definition_dir(self) -> Path:
+        """Folder for the ``.def`` files, defaulting to the output folder."""
+        return self.definition_dir or self.resolved_output_dir
+
 
 @dataclass(frozen=True)
 class AnalysisPlan:
     """Select the analysis areas to run for one simulation."""
 
-    seatbelt: bool = False
+    seatbelt: bool = True
     airbag: bool = False
     hbm: bool = True
     vehicle_parts: bool = False
+    #: Simulation quality check (energy balance, hourglass, added mass).
+    quality: bool = True
 
 
 @dataclass(frozen=True)
