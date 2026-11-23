@@ -80,6 +80,27 @@ SOURCES: Dict[str, str] = {
         "AAAM Abbreviated Injury Scale 2005 (update 2008): rib fractures - 1 rib AIS 1, "
         "2 ribs AIS 2, 3 or more ribs AIS 3"
     ),
+    "EuroNCAP_CP551": (
+        "Euro NCAP Technical Bulletin CP 551, Human Body Model Simulation for Frontal "
+        "Impacts, v1.1, December 2025, sec. 5.2.1 Quality Criteria"
+    ),
+    "Yoganandan2000": (
+        "Yoganandan N et al., 2000: cervical spine ligament failure strains; "
+        "C2-C5 and C5-T1 limits as used in whiplash_analysis/reference_values.py "
+        "and whiplash_analysis/VIVAplus_dictionary.txt (supervisor's module)"
+    ),
+    "Mattucci2011": (
+        "Mattucci SFE et al. craniovertebral ligament failure strains, as used in "
+        "whiplash_analysis/reference_values.py and VIVAplus_dictionary.txt "
+        "(supervisor's module)"
+    ),
+    "SAEJ211": (
+        "SAE J211-1 (Rev. Mar 1995), Instrumentation for Impact Test - Part 1: "
+        "sec. 3.7 (the channel frequency class equals FH in Hz) and sec. 9.2 "
+        "Sampling Rate ('the sample rate should be a minimum of ten times the FH'; "
+        "about 10 000 samples/s for Class 1000). "
+        "https://law.resource.org/pub/us/cfr/ibr/005/sae.j211-1.1995.html"
+    ),
 }
 
 #: Abbreviated Injury Scale in plain words (AAAM AIS 2005).
@@ -170,6 +191,16 @@ NECK_LIMITS = {
     "Extension Euro NCAP higher": Limit(42.0, "Nm", "EuroNCAP", "higher_performance"),
     "Extension Euro NCAP lower": Limit(57.0, "Nm", "EuroNCAP", "lower_performance"),
 }
+#: Nij critical intercepts, 50th male in-position (49 CFR 571.208 S6.6(a)).
+NIJ_CRITICAL = {
+    "Fz_tension": Limit(6806.0, "N", "FMVSS208", "regulatory", "Nij intercept"),
+    "Fz_compression": Limit(6160.0, "N", "FMVSS208", "regulatory", "Nij intercept"),
+    "My_flexion": Limit(310.0, "Nm", "FMVSS208", "regulatory", "Nij intercept"),
+    "My_extension": Limit(135.0, "Nm", "FMVSS208", "regulatory", "Nij intercept"),
+}
+#: Peak axial limits (49 CFR 571.208 S6.6(b)-(c)); same values as NECK_LIMITS.
+NIJ_PEAK_LIMITS = {"tension": NECK_LIMITS["Tension FMVSS 208"],
+                   "compression": NECK_LIMITS["Compression FMVSS 208"]}
 
 # --- Thorax ------------------------------------------------------------------
 CHEST_DEFLECTION_LIMITS = {
@@ -219,3 +250,21 @@ def limits_for(criterion: str) -> Optional[Dict[str, Limit]]:
         "chest_deflection_max": CHEST_DEFLECTION_LIMITS,
         "femur_force_max": FEMUR_LIMITS,
     }.get(criterion)
+
+
+#: Simulation quality checks of Euro NCAP CP 551 (sec. 5.2.1) for HBM frontal impacts.
+#: Hourglass: max. hourglass energy of the full setup < 10 % of max. internal energy.
+#: Added mass: max. mass added by mass scaling < 5 % of the total model mass.
+QUALITY_LIMITS = {
+    "hourglass": Limit(10.0, "% of max. internal energy", "EuroNCAP_CP551", "tolerance",
+                       "max. hourglass energy of the full setup"),
+    "added_mass": Limit(5.0, "% of model mass", "EuroNCAP_CP551", "tolerance",
+                        "max. mass added by mass scaling"),
+}
+
+
+#: Minimum samples per second per hertz of channel class: a signal filtered with
+#: CFC n must be sampled at least 10 * n times per second, i.e. every
+#: 1 / (10 n) s or less (SAE J211-1 sec. 9.2 and 3.7). CFC 1000 -> 0.1 ms.
+SAMPLES_PER_CFC_HZ = 10
+SAMPLING_SOURCE = "SAEJ211"

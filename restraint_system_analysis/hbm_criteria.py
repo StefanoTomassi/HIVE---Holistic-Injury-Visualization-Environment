@@ -23,7 +23,11 @@ from restraint_system_analysis.reference_values import (
 HEAD, NECK, THORAX, LOWER = "HEAD", "NECK", "THORAX", "LOWER"
 #: Landmark coordinates for the occupant-motion animation (not an injury region).
 MOTION = "MOTION"
-REGIONS = (HEAD, NECK, THORAX, LOWER, MOTION)
+#: Seatbelt time histories (restraint system, built by ``seatbelt.py``).
+BELT = "BELT"
+#: Simulation quality (energy balance, hourglass, added mass; built by ``quality.py``).
+QUALITY = "QUALITY"
+REGIONS = (HEAD, NECK, THORAX, LOWER, MOTION, BELT, QUALITY)
 #: Side-view animation uses the x (fore-aft) and z (vertical) coordinates.
 MOTION_AXES = ("x", "z")
 

@@ -194,6 +194,20 @@ def test_bundled_example_results_are_complete() -> None:
     assert "HIC15" in status["criteria"]
     assert "thorax_risk_AIS3+_50YO" in status["derived"]
     assert "MSc" not in Path(store["status_json"]).read_text(encoding="utf-8")
+    # seatbelt values are part of the example
+    assert "load_limiter_level" in status["derived"]
+    assert "shoulder_belt_peak_force" in status["derived"]
+    assert "belt_max_force" in status["derived"]
+    # simulation quality (CP 551) and neck ligament strain from d3plot
+    assert "quality_hourglass_ok" in status["derived"]
+    assert "quality_added_mass_percent" in status["derived"]
+    assert status["derived"]["neck_ligaments_assessed"] > 0
+    assert Path(store["ligament_csv"]).is_file()
+    assert "QUALITY" in store["region_csvs"]
+    # 0.1 ms nodout: the acceleration criteria pass the SAE J211 sampling check
+    from restraint_system_analysis import sampling
+    assert status["sample_periods_ms"] and not sampling.problems(status)
+    assert Path(store["neck_loads_csv"]).is_file()
 
 
 def test_input_dialog_example_choice() -> None:

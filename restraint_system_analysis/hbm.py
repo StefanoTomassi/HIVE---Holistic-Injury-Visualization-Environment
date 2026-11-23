@@ -62,6 +62,10 @@ class HbmResults:
     status_json: Optional[Path] = None
     statuses: List[CriterionStatus] = field(default_factory=list)
     derived: Dict[str, float] = field(default_factory=dict)
+    ligament_csv: Optional[Path] = None
+    neck_loads_csv: Optional[Path] = None
+    #: Set when stored results were loaded instead of running Dynasaur.
+    note: Optional[str] = None
 
     def to_store(self) -> dict:
         """JSON-serialisable summary for a Dash ``dcc.Store``."""
@@ -71,12 +75,15 @@ class HbmResults:
             "derived_csv": str(self.derived_csv) if self.derived_csv else None,
             "region_csvs": self.region_csvs,
             "status_json": str(self.status_json) if self.status_json else None,
+            "ligament_csv": str(self.ligament_csv) if self.ligament_csv else None,
+            "neck_loads_csv": str(self.neck_loads_csv) if self.neck_loads_csv else None,
+            "note": self.note,
         }
 
 
 # --- Definition files --------------------------------------------------------
 def write_definitions(bundle: CriteriaBundle, output_dir: Path) -> Tuple[Path, Path]:
-    """Write the object and criteria definition files for Dynasaur."""
+    """Write the object and criteria definition files for Dynasaur into ``output_dir``."""
     output_dir.mkdir(parents=True, exist_ok=True)
     object_def = output_dir / "object_definition_restraint_hbm.def"
     criteria_def = output_dir / "criteria_definition_restraint_hbm.def"
@@ -126,8 +133,12 @@ def run_criteria(bundle: CriteriaBundle, object_def: Path, criteria_def: Path,
 
 
 def run_visualizations(bundle: CriteriaBundle, object_def: Path, data_source: str,
-                       output_dir: Path) -> Tuple[Dict[str, str], List[str]]:
-    """Write one time-history CSV per body region."""
+                       output_dir: Path, definition_dir: Optional[Path] = None,
+                       ) -> Tuple[Dict[str, str], List[str]]:
+    """Write one time-history CSV per body region.
+
+    The per-region ``.def`` files go to ``definition_dir`` (default: ``output_dir``).
+    """
     from dynasaur.plugins.data_visualization_controller import (
         DataVisualizationController,
     )
@@ -142,7 +153,7 @@ def run_visualizations(bundle: CriteriaBundle, object_def: Path, data_source: st
             continue
         progress.update(0.60 + 0.30 * done / total,
                         f"Time histories: {region.lower()} (loading binout)")
-        definition = _region_definition(output_dir, region, items)
+        definition = _region_definition(definition_dir or output_dir, region, items)
         controller = DataVisualizationController(
             calculation_procedure_def_file=str(definition),
             object_def_file=str(object_def),
@@ -319,57 +330,15 @@ def write_derived_csv(derived: Dict[str, Tuple[str, str, float]], path: Path) ->
 # --- Entry point -------------------------------------------------------------
 def run_hbm_analysis(files: SimulationFiles,
                      regions: Optional[Sequence[str]] = None) -> HbmResults:
-    """Run the complete HBM analysis for one simulation."""
-    if files.main_keyword is None:
-        raise ValueError("A main keyword file is required for the HBM analysis.")
-    if not list(files.simulation_dir.glob("binout*")):
-        raise FileNotFoundError(f"No binout* files in {files.simulation_dir}")
+    """Run the HBM criteria and the seatbelt measurements for one simulation.
 
-    progress.update(0.02, "Resolving *INCLUDE files and reading the HBM model")
-    dictionary = load_hbm_dictionary()
-    model: HbmModel = read_hbm_model(files.main_keyword, files.model_dirs, dictionary)
-    if model.missing_includes:
-        print("Warning: include files not found: " + ", ".join(model.missing_includes))
+    Kept for the command line and existing callers; the work is done by
+    :func:`restraint_system_analysis.analysis.run_restraint_analysis`.
+    """
+    from restraint_system_analysis.analysis import run_restraint_analysis
+    from restraint_system_analysis.context import AnalysisPlan
 
-    progress.update(0.15, "Writing Dynasaur object and criteria definitions")
-    bundle = build_all(model, dictionary, regions)
-    output_dir = files.resolved_output_dir
-    object_def, criteria_def = write_definitions(bundle, output_dir)
-
-    from core.io.dynasaur_compat import enable_rcforc_resultant_force
-    enable_rcforc_resultant_force()
-
-    results = HbmResults(output_dir=output_dir)
-    criteria_csv, criteria_failures = run_criteria(
-        bundle, object_def, criteria_def, files.data_source, output_dir)
-    results.criteria_csv = criteria_csv
-    results.region_csvs, viz_failures = run_visualizations(
-        bundle, object_def, files.data_source, output_dir)
-
-    progress.update(0.92, "Computing chest deflection, rib risk and peak values")
-    criteria_values = read_criteria_values(criteria_csv)
-    derived = compute_derived(bundle, results.region_csvs, criteria_values)
-    results.derived = {name: value for name, (_r, _u, value) in derived.items()}
-    results.derived_csv = output_dir / DERIVED_CSV
-    write_derived_csv(derived, results.derived_csv)
-
-    statuses = list(bundle.statuses)
-    for failure in criteria_failures + viz_failures:
-        name = failure.split(":", 1)[0]
-        statuses.append(CriterionStatus(name, "EVALUATION", False, failure))
-    results.statuses = statuses
-    results.status_json = output_dir / STATUS_JSON
-    results.status_json.write_text(json.dumps({
-        "main_keyword": str(files.main_keyword),
-        "simulation_dir": str(files.simulation_dir),
-        "model_dirs": [str(d) for d in files.model_dirs],
-        "hbm_offsets": asdict(model.offsets),
-        "missing_includes": model.missing_includes,
-        "statuses": [asdict(status) for status in statuses],
-        "criteria": criteria_values,
-        "derived": results.derived,
-    }, indent=2), encoding="utf-8")
-    return results
+    return run_restraint_analysis(files, AnalysisPlan(hbm=True, seatbelt=True), regions)
 
 
 def main(argv: Optional[Sequence[str]] = None) -> None:

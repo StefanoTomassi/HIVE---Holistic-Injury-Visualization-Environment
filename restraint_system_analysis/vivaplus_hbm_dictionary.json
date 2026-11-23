@@ -1,6 +1,7 @@
 {
   "model": "VIVA+ 2.0.1 seated occupant",
   "hbm_main_file_glob": "vivaplus-*.key",
+  "hbm_library_markers": ["vivaplus"],
   "dynasaur_ids_def": "00_vivaplus_IDs.def",
   "nodes": {
     "head_accel_global": "HE-Head-CoG-Accelerometer-Global",
@@ -8,12 +9,24 @@
     "t1": "TX-T1_COG",
     "sternum_mid": "TX-Sternum_Mid",
     "chest_spine_reference": "TX-T8_COG",
-    "pelvis": "PE-Acetabulum-MP-AC"
+    "pelvis": "PE-Acetabulum-MP-AC",
+    "oc_left": "HE-OC_L",
+    "oc_right": "HE-OC_R"
   },
+  "head_part_prefix": "HE-",
   "rib_groups": {
     "pattern": "TX-Ribcage-R{rib}-Cortical-{side}",
     "ribs": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12],
     "sides": ["L", "R"]
+  },
+  "hbm_part_range": {
+    "ids": [100001, 756210],
+    "note": "VIVA+ part ID range (ENERGY_PART HBM_vivaplus in 00_vivaplus_IDs.def), before the include offset"
+  },
+  "neck_ligaments": {
+    "source_dictionary": "whiplash_analysis/VIVAplus_dictionary.txt",
+    "category": "ligaments",
+    "note": "Neck ligament parts and strain limits [%] from the supervisor's whiplash module"
   },
   "beam_sets": {
     "thoracic_spine": "TX-Spine_force_output"
