@@ -1,0 +1,150 @@
+"""Simulation quality check: energy balance, hourglass energy and added mass.
+
+The global energy channels are the ones of the supervisor's
+``global_energy.get_global_commands`` (glstat), evaluated through Dynasaur
+like every other restraint time history. The HBM-only energies sum the VIVA+
+parts (matsum) the same way as VIVA+'s own ``02_quality_criteria.def``. The
+pass/fail limits are Euro NCAP CP 551 sec. 5.2.1 (see ``reference_values``).
+"""
+
+import math
+from pathlib import Path
+from typing import Dict, Mapping, Optional, Tuple
+
+import numpy as np
+
+from restraint_system_analysis.context import CriterionStatus, HbmModel
+from restraint_system_analysis.hbm_criteria import (
+    QUALITY,
+    CriteriaBundle,
+    Visualization,
+)
+from restraint_system_analysis.reference_values import QUALITY_LIMITS
+
+GLOBAL_ID = "Model"
+HBM_ID = "HBM"
+
+#: Channels shown on the page; the rest of the supervisor's list is kept in the CSV.
+ENERGY_LABELS = {
+    "total_energy": "Total energy",
+    "internal_energy": "Internal energy (deformation)",
+    "kinetic_energy": "Kinetic energy (motion)",
+    "hourglass_energy": "Hourglass energy (numerical, should be small)",
+    "sliding_interface_energy": "Contact sliding energy",
+    "external_work": "External work",
+    "system_damping_energy": "System damping energy",
+    "spring_and_damper_energy": "Spring and damper energy",
+    "joint_internal_energy": "Joint internal energy",
+}
+
+
+def _channel(kind: str, object_id: str, channel: str) -> dict:
+    return {"type": kind, "ID": object_id, "array": [f"(0, {channel})"]}
+
+
+def _row_sum(channel: str) -> dict:
+    return {"function": {"name": "row_sum", "param": {"matrix": {
+        "type": "ENERGY_PART", "ID": HBM_ID, "array": [f"(all, {channel})"]}}}}
+
+
+def _visualization(name: str, x: dict, y: dict, y_label: str) -> Visualization:
+    return Visualization(name=name, part_of=QUALITY, region=QUALITY, y_label=y_label,
+                         definition={"name": name, "part_of": QUALITY, "x": x, "y": y})
+
+
+def global_energy_channels() -> Tuple[str, ...]:
+    """glstat channels of the supervisor's global energy module."""
+    from global_energy.get_global_commands import get_global_commands
+
+    definitions, _ = get_global_commands()
+    return tuple(str(definition.y) for definition in definitions)
+
+
+def build_quality(model: HbmModel, dictionary: Mapping[str, object]) -> CriteriaBundle:
+    """Dynasaur objects and time histories for the simulation quality check."""
+    bundle = CriteriaBundle()
+    bundle.objects.append({"type": "ENERGY_GLOBAL", "name": GLOBAL_ID, "id": [0]})
+    time = _channel("ENERGY_GLOBAL", GLOBAL_ID, "time")
+    for channel in global_energy_channels() + ("percent_increase",):
+        unit = {"energy_ratio": "-", "added_mass": "mass", "percent_increase": "%"}
+        bundle.visualizations.append(_visualization(
+            channel, time, _channel("ENERGY_GLOBAL", GLOBAL_ID, channel),
+            f"{channel} [{unit.get(channel, 'J')}]"))
+    bundle.statuses.append(CriterionStatus("Energy balance / hourglass / added mass",
+                                           QUALITY, True))
+
+    spec = dict(dictionary.get("hbm_part_range", {}))
+    ids = spec.get("ids")
+    if isinstance(ids, list) and len(ids) == 2:
+        offset = model.offsets.part
+        bundle.objects.append({"type": "ENERGY_PART", "name": HBM_ID,
+                               "id_range": [int(ids[0]) + offset, int(ids[1]) + offset]})
+        part_time = {"type": "ENERGY_PART", "ID": HBM_ID, "array": ["(0, time)"]}
+        for channel in ("internal_energy", "hourglass_energy", "kinetic_energy"):
+            bundle.visualizations.append(_visualization(
+                f"hbm_{channel}", part_time, _row_sum(channel), f"HBM {channel} [J]"))
+        bundle.statuses.append(CriterionStatus("HBM hourglass energy (monitored)", QUALITY, True))
+    return bundle
+
+
+def _series(meta, values, name: str) -> Optional[Tuple[np.ndarray, np.ndarray]]:
+    """(time, value) of the visualization called exactly ``name``."""
+    for column in range(1, meta.shape[1]):
+        if (str(meta.iloc[1, column]).strip() == name
+                and "time" not in str(meta.iloc[2, column]).lower()):
+            time = values.iloc[:, column - 1].to_numpy(dtype=float)
+            value = values.iloc[:, column].to_numpy(dtype=float)
+            keep = ~np.isnan(time) & ~np.isnan(value)
+            return (time[keep], value[keep]) if keep.any() else None
+    return None
+
+
+def _ratio_percent(numerator: np.ndarray, denominator: np.ndarray) -> float:
+    top = float(np.max(denominator)) if denominator.size else 0.0
+    return 100.0 * float(np.max(numerator)) / top if top > 0 else float("nan")
+
+
+def compute_quality(region_csv: Optional[str]) -> Dict[str, Tuple[str, str, float]]:
+    """``{name: (region, unit, value)}``: CP 551 checks plus energy-balance facts."""
+    from restraint_system_analysis.hbm import read_dynasaur_csv
+
+    derived: Dict[str, Tuple[str, str, float]] = {}
+    if not region_csv or not Path(region_csv).is_file():
+        return derived
+    meta, values = read_dynasaur_csv(region_csv)
+    get = lambda name: _series(meta, values, name)  # noqa: E731
+
+    internal, hourglass = get("internal_energy"), get("hourglass_energy")
+    if internal and hourglass:
+        ratio = _ratio_percent(hourglass[1], internal[1])
+        derived["quality_hourglass_ratio"] = (QUALITY, "%", ratio)
+        derived["quality_hourglass_ok"] = (
+            QUALITY, "-", float(ratio < QUALITY_LIMITS["hourglass"].value))
+    added = get("percent_increase")
+    if added:
+        peak = float(np.max(added[1]))
+        derived["quality_added_mass_percent"] = (QUALITY, "%", peak)
+        derived["quality_added_mass_ok"] = (
+            QUALITY, "-", float(peak < QUALITY_LIMITS["added_mass"].value))
+    mass = get("added_mass")
+    if mass:
+        derived["quality_added_mass_max"] = (QUALITY, "kg", float(np.max(mass[1])))
+    ratio = get("energy_ratio")
+    if ratio:
+        derived["quality_energy_ratio_final"] = (QUALITY, "-", float(ratio[1][-1]))
+        k = int(np.argmax(np.abs(ratio[1] - 1.0)))
+        derived["quality_energy_ratio_extreme"] = (QUALITY, "-", float(ratio[1][k]))
+        derived["quality_energy_ratio_extreme_time"] = (QUALITY, "ms", float(ratio[0][k]))
+        derived["quality_end_time"] = (QUALITY, "ms", float(ratio[0][-1]))
+    total = get("total_energy")
+    if total:
+        derived["quality_total_energy_max"] = (QUALITY, "J", float(np.max(total[1])))
+    sliding = get("sliding_interface_energy")
+    if sliding:
+        derived["quality_sliding_energy_min"] = (QUALITY, "J", float(np.min(sliding[1])))
+        derived["quality_sliding_energy_max"] = (QUALITY, "J", float(np.max(sliding[1])))
+    hbm_internal, hbm_hourglass = get("hbm_internal_energy"), get("hbm_hourglass_energy")
+    if hbm_internal and hbm_hourglass:
+        derived["quality_hbm_hourglass_ratio"] = (
+            QUALITY, "%", _ratio_percent(hbm_hourglass[1], hbm_internal[1]))
+    return {k: v for k, v in derived.items() if not math.isnan(v[2])}
