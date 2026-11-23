@@ -55,7 +55,37 @@ SECTION_COLORS = {
     "neck": "#029e73",
     "thorax": "#cc78bc",
     "lower": "#ca9161",
+    "belt": "#e69f00",
+    "quality": "#949494",
     "details": NEUTRAL,
+}
+
+#: Simulation quality: one colour per energy channel (Okabe-Ito, colour-blind safe).
+ENERGY_COLORS = {
+    "total_energy": "#7570b3",
+    "internal_energy": "#0072b2",
+    "kinetic_energy": "#56b4e9",
+    "hourglass_energy": "#d55e00",
+    "sliding_interface_energy": "#cc79a7",
+    "external_work": "#009e73",
+    "system_damping_energy": "#e69f00",
+    "spring_and_damper_energy": "#f0e442",
+    "joint_internal_energy": "#999999",
+}
+#: Laboratory failure range of a neck ligament (translucent danger colour).
+LIGAMENT_BAND = "rgba(214, 69, 69, 0.25)"
+#: Neck ligament status colours (green: below limits, amber: between, red: above upper).
+LIGAMENT_STATUS_COLORS = {
+    "below limits": SUCCESS,
+    "between limits": WARNING,
+    "above upper limit": DANGER,
+    "no limit": NEUTRAL,
+}
+
+#: Seatbelt charts: shaded load-limiter plateau and pretensioner phase.
+BELT_COLORS = {
+    "plateau": "rgba(217, 119, 6, 0.10)",
+    "pretension": "rgba(0, 87, 184, 0.08)",
 }
 BODY_COLORS = {
     "Spine": "#0173b2",
