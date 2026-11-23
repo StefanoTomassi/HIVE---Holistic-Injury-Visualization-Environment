@@ -42,6 +42,8 @@ def main() -> None:
         whiplash_page,
     )
     from GUI.layout.pages import restraint_page
+    from GUI.layout.pages import project_page
+    from GUI.layout.pages import compare_page
     from GUI.layout.Plots.criteria_plots import register_criteria_callbacks
     from GUI.layout.Plots.signal_plots import register_signal_callbacks
 
@@ -52,6 +54,10 @@ def main() -> None:
     register_criteria_callbacks(app)
     register_animation_callbacks(app)
     restraint_page.register_callbacks(app)
+    project_page.register_callbacks(app)
+    compare_page.register_callbacks(app)
+    # "Compare two simulations" card at the end of the main page
+    select_data.layout.children.append(compare_page.home_card())
 
     @app.callback(
         Output("url", "pathname"),
@@ -101,6 +107,10 @@ def main() -> None:
             dcc.Store(id="whiplash-beam-csv-selection", data=None),
             dcc.Store(id="whiplash-navigation-request", data=False),
             dcc.Store(id="restraint-hbm-results", data=None),
+            dcc.Store(id=project_page.PROJECT_STORE_ID, data=None,
+                      storage_type="local"),
+            dcc.Store(id=compare_page.COMPARE_STORE_ID, data=None,
+                      storage_type="session"),
             dcc.Loading(
                 dash.page_container,
                 type="default",
@@ -112,6 +122,22 @@ def main() -> None:
         ],
         fluid=True,
     )
+    # Clicking the "HIVE Dashboard" title opens the main menu
+    header = app.layout.children[0]
+    header.children[0] = html.Div(header.children[0], id="hive-home-link", n_clicks=0,
+                                  title="Back to the main menu",
+                                  style={"cursor": "pointer"})
+
+    @app.callback(
+        Output("url", "pathname", allow_duplicate=True),
+        Output("whiplash-navigation-request", "data", allow_duplicate=True),
+        Input("hive-home-link", "n_clicks"),
+        prevent_initial_call=True,
+    )
+    def open_main_menu(_clicks: int):
+        # also clear the Whiplash request, else guard_initial_route sends it back
+        return "/", False
+
     app.run(debug=True)
 
 
