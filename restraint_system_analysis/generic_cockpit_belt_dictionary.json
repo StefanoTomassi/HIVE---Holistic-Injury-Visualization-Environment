@@ -1,0 +1,28 @@
+{
+  "model": "Generic cockpit (Dyna ver12), 50M seat, frontal",
+  "note": "Roles were fixed from the keyword topology: the 1D chain from the retractor element 1018834 (inside the retractor, near-zero force) runs up the B-pillar through the webbing guide (slip ring 100003, z = 436 mm) and the D-ring (slip ring 100002, z = 580 mm, highest point) and joins the 2D diagonal webbing near the shoulder at element 1074374. The lap belt's 1D chain ends at the outboard anchor (element 1074382, z = -112 mm, y = -261 mm). Slip ring 100001 is the 2D buckle tongue (anchor node set 1000203, inboard at y = 201 mm).",
+  "belt_elements": {
+    "shoulder": {"id": 1074374, "label": "Shoulder belt (above occupant)", "sensor": "B3-like"},
+    "lap": {"id": 1074382, "label": "Lap belt (outboard)", "sensor": "B6-like"},
+    "webbing": {"id": 1018836, "label": "Webbing on the B-pillar (retractor to D-ring)"}
+  },
+  "sliprings": {
+    "dring": {"id": 100002, "label": "D-ring"},
+    "guide": {"id": 100003, "label": "B-pillar webbing guide"},
+    "buckle": {"id": 100001, "label": "Buckle tongue"}
+  },
+  "retractors": {
+    "retractor": {"id": 1000002, "label": "Retractor / load limiter"}
+  },
+  "webbing_parts": {
+    "1011000": "Diagonal (shoulder) webbing",
+    "1011010": "Transition at buckle",
+    "1011020": "Lap webbing",
+    "1011200": "1D belt elements"
+  },
+  "contacts": {
+    "occupant": {"title": "Seatbelt to Occupant", "label": "Belt → occupant (whole body)", "webbing_parts": [1011000, 1011010, 1011020]},
+    "clavicle": {"title": "Seatbelt to Clavicula", "label": "Belt → clavicle", "webbing_parts": [1011000]},
+    "sternum": {"title": "Seatbelt to sternum", "label": "Belt → sternum", "webbing_parts": [1011000]}
+  }
+}
