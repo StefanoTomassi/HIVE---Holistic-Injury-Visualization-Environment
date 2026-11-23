@@ -1,0 +1,277 @@
+"""Compare two analysed simulations (A and B): the numbers behind ``/compare``.
+
+Pure logic, no Dash. Every compared value comes from the stored status JSON of
+each run (``criteria`` + ``derived``). Injury values and risks: lower is
+better. Quality checks: pass beats fail. Belt and limiter values describe the
+restraint, not the outcome, so they are shown without a verdict.
+
+The "similar" band is a display choice of HIVE, not an injury threshold:
+changes smaller than ``SIMILAR_RELATIVE`` (relative) or, for risks, smaller
+than ``SIMILAR_RISK_POINTS`` percentage points count as similar.
+"""
+
+import json
+from dataclasses import dataclass
+from pathlib import Path
+from typing import Dict, List, Optional, Sequence, Tuple
+
+SIMILAR_RELATIVE = 0.05
+SIMILAR_RISK_POINTS = 2.0
+
+BETTER, WORSE, SIMILAR, NOT_COMPARABLE, INFO = (
+    "better", "worse", "similar", "not comparable", "info")
+#: kinds of value
+RISK, LOWER_IS_BETTER, PASS_FAIL, DESCRIPTIVE = "risk", "lower", "pass", "info"
+
+HEAD, NECK, THORAX, LOWER, BELT, QUALITY = (
+    "Head", "Neck", "Chest", "Lower body", "Seatbelt", "Simulation quality")
+REGIONS = (HEAD, NECK, THORAX, LOWER, BELT, QUALITY)
+
+
+@dataclass(frozen=True)
+class Item:
+    region: str
+    label: str
+    key: str  # exact key or suffix (as on the restraint page)
+    unit: str
+    kind: str
+    scale: float = 1.0  # stored value * scale = shown value
+
+
+def catalogue(age: int = 50) -> List[Item]:
+    """The values compared, region by region, most important first."""
+    return [
+        Item(HEAD, "Serious head injury (AIS 3+), from HIC", "HIC15_risk_AIS3+", "%", RISK, 100),
+        Item(HEAD, "HIC15", "HIC15", "", LOWER_IS_BETTER),
+        Item(HEAD, "Brain injury AIS 4+ (DAMAGE)", "DAMAGE_risk_AIS4+", "%", RISK, 100),
+        Item(HEAD, "BrIC", "BrIC", "", LOWER_IS_BETTER),
+        Item(HEAD, "Peak head acceleration", "head_peak_resultant_acceleration", "g",
+             LOWER_IS_BETTER),
+        Item(NECK, "Nij", "Nij", "", LOWER_IS_BETTER),
+        Item(NECK, "Neck tension", "neck_tension_max", "kN", LOWER_IS_BETTER),
+        Item(NECK, "Neck extension moment", "neck_extension_moment_max", "Nm", LOWER_IS_BETTER),
+        Item(NECK, "Minor neck injury (AIS 1), from NIC", "NIC_risk", "%", RISK, 100),
+        Item(NECK, "NIC", "NIC_max", "m²/s²", LOWER_IS_BETTER),
+        Item(NECK, "Worst ligament stretch / failure onset", "neck_ligament_worst_ratio", "",
+             LOWER_IS_BETTER),
+        Item(THORAX, f"Serious chest injury (AIS 3+), age {age}",
+             f"thorax_risk_AIS3+_{age}YO", "%", RISK, 100),
+        Item(THORAX, f"Expected broken ribs, age {age}", f"expected_fractured_ribs_{age}YO",
+             "", LOWER_IS_BETTER),
+        Item(THORAX, "Chest deflection", "chest_deflection_max", "mm", LOWER_IS_BETTER),
+        Item(LOWER, "Femur force, left", "femur_left_peak_force", "kN", LOWER_IS_BETTER),
+        Item(LOWER, "Femur force, right", "femur_right_peak_force", "kN", LOWER_IS_BETTER),
+        Item(LOWER, "Lumbar force (L2)", "lumbar_peak_force", "kN", LOWER_IS_BETTER),
+        Item(LOWER, "Peak pelvis acceleration", "pelvis_peak_resultant_acceleration", "g",
+             LOWER_IS_BETTER),
+        Item(BELT, "Shoulder belt peak force", "shoulder_belt_peak_force", "kN", DESCRIPTIVE),
+        Item(BELT, "Lap belt peak force", "lap_belt_peak_force", "kN", DESCRIPTIVE),
+        Item(BELT, "Load limiter level", "load_limiter_level", "kN", DESCRIPTIVE),
+        Item(BELT, "Energy absorbed by the limiter", "limiter_energy", "J", DESCRIPTIVE),
+        Item(BELT, "Pretensioner pull-in", "pretensioner_pull_in", "mm", DESCRIPTIVE),
+        Item(QUALITY, "Hourglass energy check", "quality_hourglass_ok", "", PASS_FAIL),
+        Item(QUALITY, "Added mass check", "quality_added_mass_ok", "", PASS_FAIL),
+        Item(QUALITY, "Final energy ratio", "quality_energy_ratio_final", "", DESCRIPTIVE),
+    ]
+
+
+@dataclass
+class Row:
+    item: Item
+    a: Optional[float]
+    b: Optional[float]
+    verdict: str  # of B relative to A
+    note: str = ""
+
+    @property
+    def change(self) -> Optional[float]:
+        """B - A in shown units (percentage points for risks)."""
+        if self.a is None or self.b is None:
+            return None
+        return self.b - self.a
+
+    @property
+    def relative(self) -> Optional[float]:
+        if self.change is None or not self.a:
+            return None
+        return self.change / abs(self.a)
+
+
+def lookup(values: Dict[str, float], key: str) -> Optional[float]:
+    """Exact key, else the first key ending in ``_<key>`` (as the restraint page)."""
+    if key in values:
+        return values[key]
+    for name, value in values.items():
+        if name.endswith(f"_{key}"):
+            return value
+    return None
+
+
+def values_of(status: dict) -> Dict[str, float]:
+    merged = dict(status.get("criteria", {}))
+    merged.update(status.get("derived", {}))
+    return {k: float(v) for k, v in merged.items()
+            if isinstance(v, (int, float)) and v == v}  # drop NaN
+
+
+def load_status(folder: Path) -> dict:
+    from restraint_system_analysis.hbm import STATUS_JSON
+
+    return json.loads((Path(folder) / STATUS_JSON).read_text(encoding="utf-8"))
+
+
+def verdict(item: Item, a: Optional[float], b: Optional[float]) -> str:
+    if item.kind == DESCRIPTIVE:
+        return INFO
+    if a is None or b is None:
+        return NOT_COMPARABLE
+    if item.kind == PASS_FAIL:
+        if bool(a) == bool(b):
+            return SIMILAR
+        return BETTER if b else WORSE
+    change = b - a
+    if item.kind == RISK and abs(change) < SIMILAR_RISK_POINTS:
+        return SIMILAR
+    base = max(abs(a), abs(b))
+    if base == 0 or abs(change) / base < SIMILAR_RELATIVE:
+        return SIMILAR
+    return BETTER if change < 0 else WORSE
+
+
+#: Neck values that depend on how the neck loads were obtained.
+NECK_LOAD_KEYS = ("Nij", "neck_tension_max", "neck_extension_moment_max")
+
+
+def _calculated_nij(values: Dict[str, float]) -> Optional[float]:
+    if "Nij" not in values:
+        return None
+    if values.get("Nij_method_measured"):
+        return values.get("Nij_calculated")
+    return values["Nij"]
+
+
+def _calculated_nij_key(values: Dict[str, float]) -> str:
+    return "Nij_calculated" if values.get("Nij_method_measured") else "Nij"
+
+
+def compare_values(values_a: Dict[str, float], values_b: Dict[str, float],
+                   age: int = 50, invalid_a: Optional[Dict[str, str]] = None,
+                   invalid_b: Optional[Dict[str, str]] = None) -> List[Row]:
+    """Rows of B against A.
+
+    * Neck loads measured in one run and calculated in the other are not mixed:
+      Nij is then compared on the calculated values of both (when available),
+      the neck force and moment are marked not comparable.
+    * ``invalid_a`` / ``invalid_b`` (``{key: reason}``, see
+      :func:`restraint_system_analysis.sampling.invalid_keys`): values that are not
+      valid in a run, e.g. HIC from output saved too rarely, are not comparable."""
+    invalid_a, invalid_b = invalid_a or {}, invalid_b or {}
+    methods = [v.get("Nij_method_measured") for v in (values_a, values_b)]
+    mixed = None not in methods and bool(methods[0]) != bool(methods[1])
+    rows = []
+    for item in catalogue(age):
+        a, b = lookup(values_a, item.key), lookup(values_b, item.key)
+        keys = (item.key, item.key)
+        note = ""
+        if mixed and item.key in NECK_LOAD_KEYS:
+            if item.key == "Nij":
+                a, b = _calculated_nij(values_a), _calculated_nij(values_b)
+                keys = (_calculated_nij_key(values_a), _calculated_nij_key(values_b))
+                note = "calculated from head motion in both (one run has a load cell)"
+            else:
+                rows.append(Row(item, a, b, NOT_COMPARABLE,
+                                "measured in one run, calculated in the other"))
+                continue
+        a = None if a is None else a * item.scale
+        b = None if b is None else b * item.scale
+        if a is None and b is None:
+            continue
+        reasons = [f"not valid in {side}: {reason}" for side, reason in
+                   (("A", lookup(invalid_a, keys[0])), ("B", lookup(invalid_b, keys[1])))
+                   if reason]
+        if reasons:
+            rows.append(Row(item, a, b, NOT_COMPARABLE, "; ".join(reasons)))
+            continue
+        rows.append(Row(item, a, b, verdict(item, a, b), note))
+    return rows
+
+
+def region_verdicts(rows: Sequence[Row]) -> Dict[str, str]:
+    """One verdict per region: worse if anything got worse, better if anything
+    got better (and nothing worse), else similar; regions without comparable
+    rows are 'not comparable'."""
+    out: Dict[str, str] = {}
+    for region in REGIONS:
+        verdicts = {r.verdict for r in rows if r.item.region == region}
+        if WORSE in verdicts and BETTER in verdicts:
+            out[region] = "mixed"
+        elif WORSE in verdicts:
+            out[region] = WORSE
+        elif BETTER in verdicts:
+            out[region] = BETTER
+        elif SIMILAR in verdicts:
+            out[region] = SIMILAR
+        elif verdicts:
+            out[region] = NOT_COMPARABLE if verdicts != {INFO} else INFO
+    return out
+
+
+def summary_sentence(verdicts: Dict[str, str]) -> str:
+    """Plain-words verdict of B relative to A."""
+    judged = {r: v for r, v in verdicts.items() if v in (BETTER, WORSE, SIMILAR, "mixed")}
+    if not judged:
+        return "A and B have no injury values in common to compare."
+    better = [r for r, v in judged.items() if v == BETTER]
+    worse = [r for r, v in judged.items() if v == WORSE]
+    mixed = [r for r, v in judged.items() if v == "mixed"]
+    if not better and not worse and not mixed:
+        return "A and B give similar results."
+    parts = []
+    if better:
+        parts.append(f"B is better in {_join(better)}")
+    if worse:
+        parts.append(f"worse in {_join(worse)}" if parts else f"B is worse in {_join(worse)}")
+    if mixed:
+        parts.append(f"mixed in {_join(mixed)}" if parts
+                     else f"Results are mixed in {_join(mixed)}")
+    similar = [r for r, v in judged.items() if v == SIMILAR]
+    sentence = "; ".join(parts)
+    if similar:
+        sentence += f"; similar in {_join(similar)}"
+    return sentence + "."
+
+
+def _join(names: Sequence[str]) -> str:
+    names = [n.lower() for n in names]
+    return names[0] if len(names) == 1 else ", ".join(names[:-1]) + " and " + names[-1]
+
+
+def format_value(value: Optional[float], item: Item) -> str:
+    if value is None:
+        return "n/a"
+    if item.kind == PASS_FAIL:
+        return "pass" if value else "fail"
+    text = f"{value:.0f}" if abs(value) >= 100 else f"{value:.3g}"
+    return f"{text} {item.unit}".strip()
+
+
+def format_change(row: Row) -> str:
+    if row.change is None or row.item.kind == PASS_FAIL or row.verdict == NOT_COMPARABLE:
+        return ""
+    if row.item.kind == RISK:
+        return f"{row.change:+.0f} pts"
+    text = f"{row.change:+.3g} {row.item.unit}".strip()
+    if row.relative is not None:
+        text += f" ({100 * row.relative:+.0f} %)"
+    return text
+
+
+def find_runs(folders: Sequence[Path]) -> List[Tuple[Path, dict]]:
+    """(folder, status) of each folder that has stored results."""
+    out = []
+    for folder in folders:
+        try:
+            out.append((Path(folder), load_status(folder)))
+        except (OSError, ValueError):
+            continue
+    return out
