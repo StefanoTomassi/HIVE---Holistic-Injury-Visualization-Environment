@@ -426,6 +426,91 @@
       "id": [
         17091703
       ]
+    },
+    {
+      "type": "SEAT_BELT",
+      "name": "shoulder",
+      "id": [
+        1074374
+      ]
+    },
+    {
+      "type": "SEAT_BELT",
+      "name": "lap",
+      "id": [
+        1074382
+      ]
+    },
+    {
+      "type": "SEAT_BELT",
+      "name": "webbing",
+      "id": [
+        1018836
+      ]
+    },
+    {
+      "type": "SLIP_RING",
+      "name": "dring",
+      "id": [
+        100002
+      ]
+    },
+    {
+      "type": "SLIP_RING",
+      "name": "guide",
+      "id": [
+        100003
+      ]
+    },
+    {
+      "type": "SLIP_RING",
+      "name": "buckle",
+      "id": [
+        100001
+      ]
+    },
+    {
+      "type": "RETRACTOR",
+      "name": "retractor",
+      "id": [
+        1000002
+      ]
+    },
+    {
+      "type": "CONTACT",
+      "name": "contact-occupant",
+      "id": [
+        "100m"
+      ]
+    },
+    {
+      "type": "CONTACT",
+      "name": "contact-clavicle",
+      "id": [
+        "101m"
+      ]
+    },
+    {
+      "type": "CONTACT",
+      "name": "contact-sternum",
+      "id": [
+        "102m"
+      ]
+    },
+    {
+      "type": "ENERGY_GLOBAL",
+      "name": "Model",
+      "id": [
+        0
+      ]
+    },
+    {
+      "type": "ENERGY_PART",
+      "name": "HBM",
+      "id_range": [
+        10100001,
+        10756210
+      ]
     }
   ]
 }

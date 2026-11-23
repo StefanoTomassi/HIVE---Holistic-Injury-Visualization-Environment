@@ -1,0 +1,361 @@
+[
+  {
+    "UNIT": {
+      "time": "ms",
+      "length": "mm",
+      "mass": "kg"
+    }
+  },
+  {
+    "CRITERIA": []
+  },
+  {
+    "DATA VISUALIZATION": [
+      {
+        "name": "energy_ratio",
+        "part_of": "QUALITY",
+        "x": {
+          "type": "ENERGY_GLOBAL",
+          "ID": "Model",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "ENERGY_GLOBAL",
+          "ID": "Model",
+          "array": [
+            "(0, energy_ratio)"
+          ]
+        }
+      },
+      {
+        "name": "total_energy",
+        "part_of": "QUALITY",
+        "x": {
+          "type": "ENERGY_GLOBAL",
+          "ID": "Model",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "ENERGY_GLOBAL",
+          "ID": "Model",
+          "array": [
+            "(0, total_energy)"
+          ]
+        }
+      },
+      {
+        "name": "internal_energy",
+        "part_of": "QUALITY",
+        "x": {
+          "type": "ENERGY_GLOBAL",
+          "ID": "Model",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "ENERGY_GLOBAL",
+          "ID": "Model",
+          "array": [
+            "(0, internal_energy)"
+          ]
+        }
+      },
+      {
+        "name": "kinetic_energy",
+        "part_of": "QUALITY",
+        "x": {
+          "type": "ENERGY_GLOBAL",
+          "ID": "Model",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "ENERGY_GLOBAL",
+          "ID": "Model",
+          "array": [
+            "(0, kinetic_energy)"
+          ]
+        }
+      },
+      {
+        "name": "spring_and_damper_energy",
+        "part_of": "QUALITY",
+        "x": {
+          "type": "ENERGY_GLOBAL",
+          "ID": "Model",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "ENERGY_GLOBAL",
+          "ID": "Model",
+          "array": [
+            "(0, spring_and_damper_energy)"
+          ]
+        }
+      },
+      {
+        "name": "external_work",
+        "part_of": "QUALITY",
+        "x": {
+          "type": "ENERGY_GLOBAL",
+          "ID": "Model",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "ENERGY_GLOBAL",
+          "ID": "Model",
+          "array": [
+            "(0, external_work)"
+          ]
+        }
+      },
+      {
+        "name": "system_damping_energy",
+        "part_of": "QUALITY",
+        "x": {
+          "type": "ENERGY_GLOBAL",
+          "ID": "Model",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "ENERGY_GLOBAL",
+          "ID": "Model",
+          "array": [
+            "(0, system_damping_energy)"
+          ]
+        }
+      },
+      {
+        "name": "hourglass_energy",
+        "part_of": "QUALITY",
+        "x": {
+          "type": "ENERGY_GLOBAL",
+          "ID": "Model",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "ENERGY_GLOBAL",
+          "ID": "Model",
+          "array": [
+            "(0, hourglass_energy)"
+          ]
+        }
+      },
+      {
+        "name": "sliding_interface_energy",
+        "part_of": "QUALITY",
+        "x": {
+          "type": "ENERGY_GLOBAL",
+          "ID": "Model",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "ENERGY_GLOBAL",
+          "ID": "Model",
+          "array": [
+            "(0, sliding_interface_energy)"
+          ]
+        }
+      },
+      {
+        "name": "joint_internal_energy",
+        "part_of": "QUALITY",
+        "x": {
+          "type": "ENERGY_GLOBAL",
+          "ID": "Model",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "ENERGY_GLOBAL",
+          "ID": "Model",
+          "array": [
+            "(0, joint_internal_energy)"
+          ]
+        }
+      },
+      {
+        "name": "added_mass",
+        "part_of": "QUALITY",
+        "x": {
+          "type": "ENERGY_GLOBAL",
+          "ID": "Model",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "ENERGY_GLOBAL",
+          "ID": "Model",
+          "array": [
+            "(0, added_mass)"
+          ]
+        }
+      },
+      {
+        "name": "eroded_hourglass_energy",
+        "part_of": "QUALITY",
+        "x": {
+          "type": "ENERGY_GLOBAL",
+          "ID": "Model",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "ENERGY_GLOBAL",
+          "ID": "Model",
+          "array": [
+            "(0, eroded_hourglass_energy)"
+          ]
+        }
+      },
+      {
+        "name": "eroded_kinetic_energy",
+        "part_of": "QUALITY",
+        "x": {
+          "type": "ENERGY_GLOBAL",
+          "ID": "Model",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "ENERGY_GLOBAL",
+          "ID": "Model",
+          "array": [
+            "(0, eroded_kinetic_energy)"
+          ]
+        }
+      },
+      {
+        "name": "eroded_internal_energy",
+        "part_of": "QUALITY",
+        "x": {
+          "type": "ENERGY_GLOBAL",
+          "ID": "Model",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "ENERGY_GLOBAL",
+          "ID": "Model",
+          "array": [
+            "(0, eroded_internal_energy)"
+          ]
+        }
+      },
+      {
+        "name": "percent_increase",
+        "part_of": "QUALITY",
+        "x": {
+          "type": "ENERGY_GLOBAL",
+          "ID": "Model",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "ENERGY_GLOBAL",
+          "ID": "Model",
+          "array": [
+            "(0, percent_increase)"
+          ]
+        }
+      },
+      {
+        "name": "hbm_internal_energy",
+        "part_of": "QUALITY",
+        "x": {
+          "type": "ENERGY_PART",
+          "ID": "HBM",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "function": {
+            "name": "row_sum",
+            "param": {
+              "matrix": {
+                "type": "ENERGY_PART",
+                "ID": "HBM",
+                "array": [
+                  "(all, internal_energy)"
+                ]
+              }
+            }
+          }
+        }
+      },
+      {
+        "name": "hbm_hourglass_energy",
+        "part_of": "QUALITY",
+        "x": {
+          "type": "ENERGY_PART",
+          "ID": "HBM",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "function": {
+            "name": "row_sum",
+            "param": {
+              "matrix": {
+                "type": "ENERGY_PART",
+                "ID": "HBM",
+                "array": [
+                  "(all, hourglass_energy)"
+                ]
+              }
+            }
+          }
+        }
+      },
+      {
+        "name": "hbm_kinetic_energy",
+        "part_of": "QUALITY",
+        "x": {
+          "type": "ENERGY_PART",
+          "ID": "HBM",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "function": {
+            "name": "row_sum",
+            "param": {
+              "matrix": {
+                "type": "ENERGY_PART",
+                "ID": "HBM",
+                "array": [
+                  "(all, kinetic_energy)"
+                ]
+              }
+            }
+          }
+        }
+      }
+    ]
+  }
+]

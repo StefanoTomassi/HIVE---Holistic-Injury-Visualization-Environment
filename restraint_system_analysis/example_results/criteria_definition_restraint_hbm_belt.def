@@ -1,0 +1,268 @@
+[
+  {
+    "UNIT": {
+      "time": "ms",
+      "length": "mm",
+      "mass": "kg"
+    }
+  },
+  {
+    "CRITERIA": []
+  },
+  {
+    "DATA VISUALIZATION": [
+      {
+        "name": "shoulder_belt_force",
+        "part_of": "BELT",
+        "x": {
+          "type": "SEAT_BELT",
+          "ID": "shoulder",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "SEAT_BELT",
+          "ID": "shoulder",
+          "array": [
+            "(0, belt_force)"
+          ]
+        }
+      },
+      {
+        "name": "shoulder_belt_length",
+        "part_of": "BELT",
+        "x": {
+          "type": "SEAT_BELT",
+          "ID": "shoulder",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "SEAT_BELT",
+          "ID": "shoulder",
+          "array": [
+            "(0, belt_length)"
+          ]
+        }
+      },
+      {
+        "name": "lap_belt_force",
+        "part_of": "BELT",
+        "x": {
+          "type": "SEAT_BELT",
+          "ID": "lap",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "SEAT_BELT",
+          "ID": "lap",
+          "array": [
+            "(0, belt_force)"
+          ]
+        }
+      },
+      {
+        "name": "lap_belt_length",
+        "part_of": "BELT",
+        "x": {
+          "type": "SEAT_BELT",
+          "ID": "lap",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "SEAT_BELT",
+          "ID": "lap",
+          "array": [
+            "(0, belt_length)"
+          ]
+        }
+      },
+      {
+        "name": "webbing_belt_force",
+        "part_of": "BELT",
+        "x": {
+          "type": "SEAT_BELT",
+          "ID": "webbing",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "SEAT_BELT",
+          "ID": "webbing",
+          "array": [
+            "(0, belt_force)"
+          ]
+        }
+      },
+      {
+        "name": "webbing_belt_length",
+        "part_of": "BELT",
+        "x": {
+          "type": "SEAT_BELT",
+          "ID": "webbing",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "SEAT_BELT",
+          "ID": "webbing",
+          "array": [
+            "(0, belt_length)"
+          ]
+        }
+      },
+      {
+        "name": "dring_ring_slip",
+        "part_of": "BELT",
+        "x": {
+          "type": "SLIP_RING",
+          "ID": "dring",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "SLIP_RING",
+          "ID": "dring",
+          "array": [
+            "(0, ring_slip)"
+          ]
+        }
+      },
+      {
+        "name": "guide_ring_slip",
+        "part_of": "BELT",
+        "x": {
+          "type": "SLIP_RING",
+          "ID": "guide",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "SLIP_RING",
+          "ID": "guide",
+          "array": [
+            "(0, ring_slip)"
+          ]
+        }
+      },
+      {
+        "name": "buckle_ring_slip",
+        "part_of": "BELT",
+        "x": {
+          "type": "SLIP_RING",
+          "ID": "buckle",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "SLIP_RING",
+          "ID": "buckle",
+          "array": [
+            "(0, ring_slip)"
+          ]
+        }
+      },
+      {
+        "name": "retractor_retractor_pull_out",
+        "part_of": "BELT",
+        "x": {
+          "type": "RETRACTOR",
+          "ID": "retractor",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "RETRACTOR",
+          "ID": "retractor",
+          "array": [
+            "(0, retractor_pull_out)"
+          ]
+        }
+      },
+      {
+        "name": "retractor_retractor_force",
+        "part_of": "BELT",
+        "x": {
+          "type": "RETRACTOR",
+          "ID": "retractor",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "RETRACTOR",
+          "ID": "retractor",
+          "array": [
+            "(0, retractor_force)"
+          ]
+        }
+      },
+      {
+        "name": "contact-occupant_resultant_force",
+        "part_of": "BELT",
+        "x": {
+          "type": "CONTACT",
+          "ID": "contact-occupant",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "CONTACT",
+          "ID": "contact-occupant",
+          "array": [
+            "(0, resultant_force)"
+          ]
+        }
+      },
+      {
+        "name": "contact-clavicle_resultant_force",
+        "part_of": "BELT",
+        "x": {
+          "type": "CONTACT",
+          "ID": "contact-clavicle",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "CONTACT",
+          "ID": "contact-clavicle",
+          "array": [
+            "(0, resultant_force)"
+          ]
+        }
+      },
+      {
+        "name": "contact-sternum_resultant_force",
+        "part_of": "BELT",
+        "x": {
+          "type": "CONTACT",
+          "ID": "contact-sternum",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "CONTACT",
+          "ID": "contact-sternum",
+          "array": [
+            "(0, resultant_force)"
+          ]
+        }
+      }
+    ]
+  }
+]

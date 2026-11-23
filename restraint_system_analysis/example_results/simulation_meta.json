@@ -1,0 +1,20 @@
+{
+    "schema_version": 1,
+    "date": "2026-11-23",
+    "runs": {
+        "2026-11-23_02_reference": {
+            "source": "02_reference/d3hsp",
+            "lsdyna_version": "mpp s R13",
+            "lsdyna_revision": "R13.1-138-g8429c8a10f",
+            "platform": "Open-MPI 4.0.0 Xeon64",
+            "os_level": "Linux CentOS 7.8 uom",
+            "compiler": "Intel Fortran Compiler 19.0 AVX512",
+            "precision": "Single precision (I4R4)",
+            "start_time": "2026-11-21T01:16:47",
+            "end_time": "2026-11-21T14:36:57",
+            "elapsed_seconds": 48010,
+            "n_cpu": 32,
+            "termination": "normal"
+        }
+    }
+}
