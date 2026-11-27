@@ -10,7 +10,6 @@ page only shows it.
 """
 
 import os
-import shutil
 import time
 from pathlib import Path
 from typing import List, Optional
@@ -177,8 +176,6 @@ def _simulation_rows(study) -> List:
 
 def _study_view(study) -> html.Div:
     rows = _simulation_rows(study)
-    experiment = sorted(p.relative_to(study.experiment).as_posix()
-                        for p in study.experiment.rglob("*") if p.is_file())
     table = (dbc.Table([html.Thead(html.Tr([html.Th(""), html.Th("Simulation"), html.Th("Keys"),
                                             html.Th("Last analysis"), html.Th("")])),
                         html.Tbody(rows)], size="sm", bordered=True)
@@ -204,15 +201,6 @@ def _study_view(study) -> html.Div:
                           size="sm", bordered=True, className="mb-0"),
                 title="What is in a simulation folder")], start_collapsed=True,
                 className="mt-2"),
-        ]),
-        _card("Measured reference data", "Test curves of the study (e.g. from the "
-                                         "publication of the experiment). The files "
-                                         "are copied into data/experiment.", [
-            dbc.Button("Add files…", id="project-add-experiment", color="secondary",
-                       outline=True, size="sm"),
-            html.Ul([html.Li(html.Code(name)) for name in experiment[:100]],
-                    className="small mt-2 mb-0") if experiment
-            else html.Div("None yet.", className="small mt-2"),
         ]),
     ])
 
@@ -346,28 +334,6 @@ def register_callbacks(app: Dash) -> None:
         if results is None:
             raise PreventUpdate
         return results.to_store(), "/restraint", None
-
-    @app.callback(
-        Output(PROJECT_STORE_ID, "data", allow_duplicate=True),
-        Input("project-add-experiment", "n_clicks"),
-        State(PROJECT_STORE_ID, "data"),
-        State("project-study", "value"),
-        prevent_initial_call=True,
-    )
-    def add_experiment(n_clicks, store, value):
-        if not n_clicks:
-            raise PreventUpdate
-        study = _study(dict(store or {}, study=value or (store or {}).get("study")))
-        if study is None:
-            raise PreventUpdate
-        from core.project.pickers import pick_files
-
-        for path in map(Path, pick_files("Measured reference data (csv, png, ...)")):
-            target = study.experiment / path.parent.name / path.name
-            target.parent.mkdir(parents=True, exist_ok=True)
-            if not target.exists():
-                shutil.copy2(str(path), str(target))
-        return dict(store or {}, rev=time.time())
 
     @app.callback(
         Output("project-compare", "disabled"),
