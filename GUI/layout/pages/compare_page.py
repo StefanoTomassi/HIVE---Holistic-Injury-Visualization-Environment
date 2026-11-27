@@ -141,6 +141,41 @@ def home_card() -> dbc.Card:
     ]))
 
 
+SHIFT_RANGE_MS = 500
+SHIFT_HELP = ("Moves a run's curves along the time axis, e.g. +150 ms when the other run "
+              "settles the occupant for 150 ms before the crash starts. Only the charts "
+              "move: peak values, verdicts and the table do not depend on time. "
+              "The occupant motion views are not moved.")
+
+
+def _shift_slider(side: str, color: str) -> dbc.Row:
+    key = side.lower()
+    marks = {t: str(t) for t in range(-SHIFT_RANGE_MS, SHIFT_RANGE_MS + 1, 100)}
+    return dbc.Row([
+        dbc.Col(html.Span(f"Move {side} by", className="fw-bold small",
+                          style={"color": color}), width="auto",
+                style={"minWidth": "90px"}),
+        dbc.Col(dcc.Slider(id=f"compare-shift-{key}", min=-SHIFT_RANGE_MS,
+                           max=SHIFT_RANGE_MS, step=5, value=0, marks=marks,
+                           updatemode="mouseup"),
+                style={"minWidth": "200px"}),
+        dbc.Col(dbc.InputGroup([
+            dbc.Input(id=f"compare-shift-{key}-ms", type="number", value=0, step=1,
+                      min=-SHIFT_RANGE_MS, max=SHIFT_RANGE_MS, debounce=True,
+                      style={"width": "80px"}),
+            dbc.InputGroupText("ms")], size="sm"), width="auto"),
+    ], className="align-items-center g-2 mb-1")
+
+
+def _shift_controls() -> dbc.Card:
+    return dbc.Card(dbc.CardBody([
+        html.Div(["Time shift of the curves", rp._info(SHIFT_HELP, "compare-info-shift")],
+                 className="small text-muted mb-1"),
+        _shift_slider("A", A_COLOR),
+        _shift_slider("B", B_COLOR),
+    ], className="py-2"), className="mt-3")
+
+
 layout = html.Div([
     html.Div([
         html.H2("Compare simulations", className="mb-1"),
@@ -157,6 +192,7 @@ layout = html.Div([
     dcc.Loading(html.Div([
         html.Div(id="compare-verdict", className="mt-3"),
         html.Div([
+            _shift_controls(),
             dbc.Tabs([dbc.Tab(label=label, tab_id=key) for key, label in TABS],
                      id="compare-tab", active_tab=OVERVIEW, className="mt-4"),
             html.Div(id="compare-tab-content", className="pt-3"),
@@ -377,17 +413,34 @@ def _table(rows: Sequence[cmp.Row], a_name: str, b_name: str,
 
 
 # --- charts -----------------------------------------------------------------------
-def overlay(figure_a: go.Figure, figure_b: go.Figure) -> go.Figure:
+def _shifted(x, shift: float):
+    """``x`` moved by ``shift`` (numbers only; anything else is left as is)."""
+    if not shift or x is None:
+        return x
+    try:
+        return [value + shift for value in x]
+    except TypeError:
+        return x
+
+
+def overlay(figure_a: go.Figure, figure_b: go.Figure,
+            shift_a: float = 0.0, shift_b: float = 0.0) -> go.Figure:
     """One chart with A's traces solid and B's dashed, matched colours.
 
     Limit lines and annotations are taken from A's figure only."""
     # A always in blues, B always in oranges (B also dashed); with several lines
     # per run, the shade tells them apart
     out = go.Figure(layout=figure_a.layout)
+    if shift_a:  # limit lines / markers drawn on A's time axis move with A
+        for shape in out.layout.shapes or ():
+            if shape.xref in (None, "x") and shape.x0 is not None:
+                shape.update(x0=shape.x0 + shift_a, x1=shape.x1 + shift_a)
+    shifts = {"A": shift_a, "B": shift_b}
     for side, figure, dash in (("A", figure_a, None), ("B", figure_b, "dash")):
         shades = A_SHADES if side == "A" else B_SHADES
         for index, trace in enumerate(figure.data):
             trace = go.Figure(trace).data[0]  # copy
+            trace.x = _shifted(trace.x, shifts[side])
             color = shades[index % len(shades)]
             trace.update(name=f"{side} · {trace.name or ''}".strip(" ·"),
                          legendgroup=side,
@@ -419,7 +472,8 @@ def _hic_compare(values_a: Dict[str, float], values_b: Dict[str, float]) -> go.F
     return figure
 
 
-def _neck_figure(store_a: Optional[dict], store_b: Optional[dict]) -> go.Figure:
+def _neck_figure(store_a: Optional[dict], store_b: Optional[dict],
+                 shift_a: float = 0.0, shift_b: float = 0.0) -> go.Figure:
     from restraint_system_analysis.neck_loads import read_neck_load_series
 
     figure = go.Figure()
@@ -429,11 +483,12 @@ def _neck_figure(store_a: Optional[dict], store_b: Optional[dict]) -> go.Figure:
         data = series.get(method)
         if not data:
             continue
-        figure.add_trace(go.Scattergl(x=data["time"], y=data["Fz"] * 1000.0, mode="lines",
+        time = _shifted(list(data["time"]), shift_a if side == "A" else shift_b)
+        figure.add_trace(go.Scattergl(x=time, y=data["Fz"] * 1000.0, mode="lines",
                                       name=f"{side} · axial force [N] ({method})",
                                       line=dict(color=A_COLOR if side == "A" else B_COLOR,
                                                 dash=dash)))
-        figure.add_trace(go.Scattergl(x=data["time"], y=data["My"], mode="lines", yaxis="y2",
+        figure.add_trace(go.Scattergl(x=time, y=data["My"], mode="lines", yaxis="y2",
                                       name=f"{side} · bending moment [Nm] ({method})",
                                       line=dict(color=style.NEUTRAL, dash=dash, width=1.5)))
     figure.update_layout(title="Upper-neck loads (tension +, flexion +)",
@@ -450,10 +505,11 @@ def _graph(figure: go.Figure, key: str) -> dcc.Graph:
     return dcc.Graph(figure=figure, config=style.graph_config(f"hive_compare_{key}"))
 
 
-def _tab_content(tab: str, a: dict, b: dict) -> List:
+def _tab_content(tab: str, a: dict, b: dict, shift_a: float = 0.0,
+                 shift_b: float = 0.0) -> List:
     sa, sb = a["store"], b["store"]
     va, vb = a["chart_values"], b["chart_values"]  # without values that are not valid
-    pair = lambda make: overlay(make(sa), make(sb))  # noqa: E731
+    pair = lambda make: overlay(make(sa), make(sb), shift_a, shift_b)  # noqa: E731
     if tab == "head":
         return [
             _graph(_hic_compare(va, vb), "hic"),
@@ -466,7 +522,7 @@ def _tab_content(tab: str, a: dict, b: dict) -> List:
         ]
     if tab == "neck":
         return [
-            _graph(_neck_figure(sa, sb), "neck_loads"),
+            _graph(_neck_figure(sa, sb, shift_a, shift_b), "neck_loads"),
             _graph(pair(lambda s: rp._time_figure(
                 rp._signals(s, rp.NECK, r"(^|_)NIC$"), "Neck Injury Criterion", "NIC")),
                 "nic"),
@@ -513,16 +569,20 @@ _CHART_KEYS = {cmp.HEAD: "head", cmp.NECK: "neck", cmp.THORAX: "chest", cmp.LOWE
                cmp.BELT: "belt", cmp.QUALITY: "quality", "motion": "motion"}
 
 
-def _tab(tab: str, a: dict, b: dict, rows: Sequence[cmp.Row]) -> List:
+def _tab(tab: str, a: dict, b: dict, rows: Sequence[cmp.Row],
+         shift_a: float = 0.0, shift_b: float = 0.0) -> List:
     if tab == OVERVIEW:
         return [_table(rows, a["name"], b["name"], cmp.REGIONS)]
     content = []
     if tab in cmp.REGIONS:
         content.append(_table(rows, a["name"], b["name"], (tab,)))
-    charts = _tab_content(_CHART_KEYS.get(tab, ""), a, b)
+    charts = _tab_content(_CHART_KEYS.get(tab, ""), a, b, shift_a, shift_b)
     if charts:
+        moved = [f"{side} moved by {shift:+g} ms" for side, shift in
+                 (("A", shift_a), ("B", shift_b)) if shift and tab != "motion"]
         content.append(html.Div([html.Span("●", style={"color": A_COLOR}), " A solid  ",
-                                 html.Span("●", style={"color": B_COLOR}), " B dashed"],
+                                 html.Span("●", style={"color": B_COLOR}), " B dashed",
+                                 ("  ·  " + ", ".join(moved)) if moved else ""],
                                 className="small text-muted mb-1"))
     return content + charts
 
@@ -712,12 +772,30 @@ def register_callbacks(app: Dash) -> None:
         Output("compare-tab-content", "children"),
         Input("compare-tab", "active_tab"), Input(f"{PAGE}-a", "value"),
         Input(f"{PAGE}-b", "value"), Input("compare-verdict", "children"),
+        Input("compare-shift-a", "value"), Input("compare-shift-b", "value"),
     )
-    def show_tab(tab, folder_a, folder_b, _verdict_children):
+    def show_tab(tab, folder_a, folder_b, _verdict_children, shift_a, shift_b):
         a, b = _side(folder_a), _side(folder_b)
         if a is None or b is None:
             return None
-        return _tab(tab or OVERVIEW, a, b, _rows(a, b))
+        return _tab(tab or OVERVIEW, a, b, _rows(a, b), shift_a or 0, shift_b or 0)
+
+    for key in ("a", "b"):
+        @app.callback(
+            Output(f"compare-shift-{key}", "value", allow_duplicate=True),
+            Output(f"compare-shift-{key}-ms", "value", allow_duplicate=True),
+            Input(f"compare-shift-{key}", "value"),
+            Input(f"compare-shift-{key}-ms", "value"),
+            prevent_initial_call=True,
+        )
+        def sync_shift(slider, typed, _key=key):
+            """Slider and number box always show the same shift."""
+            value = typed if ctx.triggered_id == f"compare-shift-{_key}-ms" else slider
+            if value is None:
+                return no_update, no_update
+            value = max(-SHIFT_RANGE_MS, min(SHIFT_RANGE_MS, float(value)))
+            value = int(value) if value == int(value) else value
+            return value, value
 
     @app.callback(
         Output("compare-tab", "active_tab"),
