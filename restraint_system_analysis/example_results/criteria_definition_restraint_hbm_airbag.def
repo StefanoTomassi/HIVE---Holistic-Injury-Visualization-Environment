@@ -1,0 +1,232 @@
+[
+  {
+    "UNIT": {
+      "time": "ms",
+      "length": "mm",
+      "mass": "kg"
+    }
+  },
+  {
+    "CRITERIA": []
+  },
+  {
+    "DATA VISUALIZATION": [
+      {
+        "name": "bag-DAB_pressure",
+        "part_of": "AIRBAG",
+        "x": {
+          "type": "AIRBAG",
+          "ID": "bag-DAB",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "AIRBAG",
+          "ID": "bag-DAB",
+          "array": [
+            "(0, pressure)"
+          ]
+        }
+      },
+      {
+        "name": "bag-DAB_volume",
+        "part_of": "AIRBAG",
+        "x": {
+          "type": "AIRBAG",
+          "ID": "bag-DAB",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "AIRBAG",
+          "ID": "bag-DAB",
+          "array": [
+            "(0, volume)"
+          ]
+        }
+      },
+      {
+        "name": "bag-DAB_internal_energy",
+        "part_of": "AIRBAG",
+        "x": {
+          "type": "AIRBAG",
+          "ID": "bag-DAB",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "AIRBAG",
+          "ID": "bag-DAB",
+          "array": [
+            "(0, internal_energy)"
+          ]
+        }
+      },
+      {
+        "name": "occ-DAB_resultant_force",
+        "part_of": "AIRBAG",
+        "x": {
+          "type": "CONTACT",
+          "ID": "occ-DAB",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "CONTACT",
+          "ID": "occ-DAB",
+          "array": [
+            "(0, resultant_force)"
+          ]
+        }
+      },
+      {
+        "name": "bag-SAB_pressure",
+        "part_of": "AIRBAG",
+        "x": {
+          "type": "AIRBAG",
+          "ID": "bag-SAB",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "AIRBAG",
+          "ID": "bag-SAB",
+          "array": [
+            "(0, pressure)"
+          ]
+        }
+      },
+      {
+        "name": "bag-SAB_volume",
+        "part_of": "AIRBAG",
+        "x": {
+          "type": "AIRBAG",
+          "ID": "bag-SAB",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "AIRBAG",
+          "ID": "bag-SAB",
+          "array": [
+            "(0, volume)"
+          ]
+        }
+      },
+      {
+        "name": "bag-SAB_internal_energy",
+        "part_of": "AIRBAG",
+        "x": {
+          "type": "AIRBAG",
+          "ID": "bag-SAB",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "AIRBAG",
+          "ID": "bag-SAB",
+          "array": [
+            "(0, internal_energy)"
+          ]
+        }
+      },
+      {
+        "name": "occ-SAB_resultant_force",
+        "part_of": "AIRBAG",
+        "x": {
+          "type": "CONTACT",
+          "ID": "occ-SAB",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "CONTACT",
+          "ID": "occ-SAB",
+          "array": [
+            "(0, resultant_force)"
+          ]
+        }
+      },
+      {
+        "name": "bag-IC_pressure",
+        "part_of": "AIRBAG",
+        "x": {
+          "type": "AIRBAG",
+          "ID": "bag-IC",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "AIRBAG",
+          "ID": "bag-IC",
+          "array": [
+            "(0, pressure)"
+          ]
+        }
+      },
+      {
+        "name": "bag-IC_volume",
+        "part_of": "AIRBAG",
+        "x": {
+          "type": "AIRBAG",
+          "ID": "bag-IC",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "AIRBAG",
+          "ID": "bag-IC",
+          "array": [
+            "(0, volume)"
+          ]
+        }
+      },
+      {
+        "name": "bag-IC_internal_energy",
+        "part_of": "AIRBAG",
+        "x": {
+          "type": "AIRBAG",
+          "ID": "bag-IC",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "AIRBAG",
+          "ID": "bag-IC",
+          "array": [
+            "(0, internal_energy)"
+          ]
+        }
+      },
+      {
+        "name": "occ-IC_resultant_force",
+        "part_of": "AIRBAG",
+        "x": {
+          "type": "CONTACT",
+          "ID": "occ-IC",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "CONTACT",
+          "ID": "occ-IC",
+          "array": [
+            "(0, resultant_force)"
+          ]
+        }
+      }
+    ]
+  }
+]

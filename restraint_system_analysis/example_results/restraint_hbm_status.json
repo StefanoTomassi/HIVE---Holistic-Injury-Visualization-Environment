@@ -1,960 +1,1061 @@
 {
   "main_keyword": "ref_main.key",
-  "simulation_dir": "Reference run: VIVA+ 2.0.1 50M seated, Generic cockpit, settling 0-150 ms + frontal crash 150-450 ms, belt with load limiter",
+  "simulation_dir": "Reference run: VIVA+ 2.0.1 50M seated, Generic cockpit, settle 0-150 ms + rest 150-200 ms + frontal crash 200-500 ms (40 km/h), belt with 6/9 kN load limiter",
   "model_dirs": [
     "vivaplus",
     "Generic_cockpit_Dyna_ver12"
   ],
-  "hive_analysis_version": "restraint-2",
+  "definition_dir": ".\\_env",
+  "hive_analysis_version": "restraint-4",
   "fingerprint": {
     "binout0000": [
-      771363047,
-      1795336690
+      856736198,
+      1796048422
     ],
     "binout0002": [
-      607736,
-      1795336691
+      674686,
+      1796048423
     ],
     "binout0005": [
-      6526892,
-      1795336692
+      7251242,
+      1796048424
     ],
     "binout0006": [
       1005622564,
-      1795336799
+      1796048486
     ],
     "binout0006%001": [
       1005621221,
-      1795336900
+      1796048566
     ],
     "binout0006%002": [
-      36238671,
-      1795336904
+      262729921,
+      1796048588
     ],
     "binout0013": [
-      6929947,
-      1795336905
+      7696922,
+      1796048589
     ],
     "binout0021": [
-      6656932,
-      1795336906
+      7396432,
+      1796048590
     ],
     "d3plot": [
       39620608,
-      1795349820
+      1796048720
     ],
     "d3plot01": [
       108652544,
-      1795349833
+      1796048729
     ],
     "d3plot02": [
       108652544,
-      1795349844
+      1796048736
     ],
     "d3plot03": [
       108652544,
-      1795349856
+      1796048743
     ],
     "d3plot04": [
       108652544,
-      1795349868
+      1796048750
     ],
     "d3plot05": [
       108652544,
-      1795349880
+      1796048756
     ],
     "d3plot06": [
       108652544,
-      1795349892
+      1796048766
     ],
     "d3plot07": [
       108652544,
-      1795349904
+      1796048776
     ],
     "d3plot08": [
       108652544,
-      1795349916
+      1796048790
     ],
     "d3plot09": [
       108652544,
-      1795349927
+      1796048802
     ],
     "d3plot10": [
       108652544,
-      1795349939
+      1796048812
     ],
     "d3plot100": [
       108652544,
-      1795349951
+      1796048823
     ],
     "d3plot101": [
       108652544,
-      1795349963
+      1796048834
     ],
     "d3plot102": [
       108652544,
-      1795349974
+      1796048843
     ],
     "d3plot103": [
       108652544,
-      1795349986
+      1796048854
     ],
     "d3plot104": [
       108652544,
-      1795349999
+      1796048866
     ],
     "d3plot105": [
       108652544,
-      1795350011
+      1796048879
     ],
     "d3plot106": [
       108652544,
-      1795350023
+      1796048893
     ],
     "d3plot107": [
       108652544,
-      1795350034
+      1796048905
     ],
     "d3plot108": [
       108652544,
-      1795350048
+      1796048915
     ],
     "d3plot109": [
       108652544,
-      1795350059
+      1796048924
     ],
     "d3plot11": [
       108652544,
-      1795350071
+      1796048931
     ],
     "d3plot110": [
       108652544,
-      1795350083
+      1796048937
     ],
     "d3plot111": [
       108652544,
-      1795350094
+      1796048944
     ],
     "d3plot112": [
       108652544,
-      1795350106
+      1796048950
     ],
     "d3plot113": [
       108652544,
-      1795350118
+      1796048956
     ],
     "d3plot114": [
       108652544,
-      1795350131
+      1796048962
     ],
     "d3plot115": [
       108652544,
-      1795350142
+      1796048968
     ],
     "d3plot116": [
       108652544,
-      1795350153
+      1796048975
     ],
     "d3plot117": [
       108652544,
-      1795350165
+      1796048981
     ],
     "d3plot118": [
       108652544,
-      1795350177
+      1796048988
     ],
     "d3plot119": [
       108652544,
-      1795350195
+      1796048995
     ],
     "d3plot12": [
       108652544,
-      1795350208
+      1796049003
     ],
     "d3plot120": [
       108652544,
-      1795350219
+      1796049010
     ],
     "d3plot121": [
       108652544,
-      1795350231
+      1796049017
     ],
     "d3plot122": [
       108652544,
-      1795350243
+      1796049024
     ],
     "d3plot123": [
       108652544,
-      1795350254
+      1796049031
     ],
     "d3plot124": [
       108652544,
-      1795350267
+      1796049038
     ],
     "d3plot125": [
       108652544,
-      1795350279
+      1796049045
     ],
     "d3plot126": [
       108652544,
-      1795350291
+      1796049052
     ],
     "d3plot127": [
       108652544,
-      1795350304
+      1796049062
     ],
     "d3plot128": [
       108652544,
-      1795350317
+      1796049070
     ],
     "d3plot129": [
       108652544,
-      1795350329
+      1796049077
     ],
     "d3plot13": [
       108652544,
-      1795350341
+      1796049085
     ],
     "d3plot130": [
       108652544,
-      1795350353
+      1796049107
     ],
     "d3plot131": [
       108652544,
-      1795350365
+      1796049113
     ],
     "d3plot132": [
       108652544,
-      1795350377
+      1796049120
     ],
     "d3plot133": [
       108652544,
-      1795350389
+      1796049127
     ],
     "d3plot134": [
       108652544,
-      1795350401
+      1796049133
     ],
     "d3plot135": [
       108652544,
-      1795350412
+      1796049141
     ],
     "d3plot136": [
       108652544,
-      1795350423
+      1796049148
     ],
     "d3plot137": [
       108652544,
-      1795350435
+      1796049156
     ],
     "d3plot138": [
       108652544,
-      1795350446
+      1796049162
     ],
     "d3plot139": [
       108652544,
-      1795350458
+      1796049172
     ],
     "d3plot14": [
       108652544,
-      1795350470
+      1796049184
     ],
     "d3plot140": [
       108652544,
-      1795350481
+      1796049190
     ],
     "d3plot141": [
       108652544,
-      1795350493
+      1796049196
     ],
     "d3plot142": [
       108652544,
-      1795350506
+      1796049201
     ],
     "d3plot143": [
       108652544,
-      1795350516
+      1796049207
     ],
     "d3plot144": [
       108652544,
-      1795350528
+      1796049213
     ],
     "d3plot145": [
       108652544,
-      1795350539
+      1796049219
     ],
     "d3plot146": [
       108652544,
-      1795350551
+      1796049225
     ],
     "d3plot147": [
       108652544,
-      1795350563
+      1796049231
     ],
     "d3plot148": [
       108652544,
-      1795350574
+      1796049247
     ],
     "d3plot149": [
       108652544,
-      1795350585
+      1796049252
     ],
     "d3plot15": [
       108652544,
-      1795350596
+      1796049259
     ],
     "d3plot150": [
       108652544,
-      1795350608
+      1796049264
     ],
     "d3plot151": [
       108652544,
-      1795350620
+      1796049271
     ],
     "d3plot152": [
       108652544,
-      1795350632
+      1796049278
     ],
     "d3plot153": [
       108652544,
-      1795350643
+      1796049284
     ],
     "d3plot154": [
       108652544,
-      1795350655
+      1796049290
     ],
     "d3plot155": [
       108652544,
-      1795350667
+      1796049296
     ],
     "d3plot156": [
       108652544,
-      1795350678
+      1796049302
     ],
     "d3plot157": [
       108652544,
-      1795350690
+      1796049311
     ],
     "d3plot158": [
       108652544,
-      1795350702
+      1796049319
     ],
     "d3plot159": [
       108652544,
-      1795350713
+      1796049325
     ],
     "d3plot16": [
       108652544,
-      1795350724
+      1796049331
     ],
     "d3plot160": [
       108652544,
-      1795350735
+      1796049337
     ],
     "d3plot161": [
       108652544,
-      1795350747
+      1796049342
     ],
     "d3plot162": [
       108652544,
-      1795350759
+      1796049348
     ],
     "d3plot163": [
       108652544,
-      1795350771
+      1796049354
     ],
     "d3plot164": [
       108652544,
-      1795350783
+      1796049361
     ],
     "d3plot165": [
       108652544,
-      1795350800
+      1796049368
     ],
     "d3plot166": [
       108652544,
-      1795350813
+      1796049374
     ],
     "d3plot167": [
       108652544,
-      1795350825
+      1796049380
     ],
     "d3plot168": [
       108652544,
-      1795350836
+      1796049386
     ],
     "d3plot169": [
       108652544,
-      1795350848
+      1796049392
     ],
     "d3plot17": [
       108652544,
-      1795350860
+      1796049398
     ],
     "d3plot170": [
       108652544,
-      1795350871
+      1796049405
     ],
     "d3plot171": [
       108652544,
-      1795350883
+      1796049411
     ],
     "d3plot172": [
       108652544,
-      1795350894
+      1796049418
     ],
     "d3plot173": [
       108652544,
-      1795350906
+      1796049425
     ],
     "d3plot174": [
       108652544,
-      1795350917
+      1796049431
     ],
     "d3plot175": [
       108652544,
-      1795350928
+      1796049437
     ],
     "d3plot176": [
       108652544,
-      1795350940
+      1796049442
     ],
     "d3plot177": [
       108652544,
-      1795350952
+      1796049449
     ],
     "d3plot178": [
       108652544,
-      1795350963
+      1796049460
     ],
     "d3plot179": [
       108652544,
-      1795350975
+      1796049467
     ],
     "d3plot18": [
       108652544,
-      1795350987
+      1796049473
     ],
     "d3plot180": [
       108652544,
-      1795350998
+      1796049479
     ],
     "d3plot181": [
       108652544,
-      1795351010
+      1796049486
     ],
     "d3plot182": [
       108652544,
-      1795351021
+      1796049492
     ],
     "d3plot183": [
       108652544,
-      1795351032
+      1796049498
     ],
     "d3plot184": [
       108652544,
-      1795351043
+      1796049504
     ],
     "d3plot185": [
       108652544,
-      1795351055
+      1796049510
     ],
     "d3plot186": [
       108652544,
-      1795351066
+      1796049516
     ],
     "d3plot187": [
       108652544,
-      1795351078
+      1796049522
     ],
     "d3plot188": [
       108652544,
-      1795351089
+      1796049528
     ],
     "d3plot189": [
       108652544,
-      1795351100
+      1796049534
     ],
     "d3plot19": [
       108652544,
-      1795351112
+      1796049539
     ],
     "d3plot190": [
       108652544,
-      1795351123
+      1796049546
     ],
     "d3plot191": [
       108652544,
-      1795351134
+      1796049552
     ],
     "d3plot192": [
       108652544,
-      1795351146
+      1796049562
     ],
     "d3plot193": [
       108652544,
-      1795351157
+      1796049570
     ],
     "d3plot194": [
       108652544,
-      1795351167
+      1796049585
     ],
     "d3plot195": [
       108652544,
-      1795351178
+      1796049593
     ],
     "d3plot196": [
       108652544,
-      1795351190
+      1796049599
     ],
     "d3plot197": [
       108652544,
-      1795351202
+      1796049606
     ],
     "d3plot198": [
       108652544,
-      1795351214
+      1796049612
     ],
     "d3plot199": [
       108652544,
-      1795351225
+      1796049619
     ],
     "d3plot20": [
       108652544,
-      1795351237
+      1796049625
     ],
     "d3plot200": [
       108652544,
-      1795351248
+      1796049632
     ],
     "d3plot201": [
       108652544,
-      1795351261
+      1796049638
     ],
     "d3plot202": [
       108652544,
-      1795351272
+      1796049644
     ],
     "d3plot203": [
       108652544,
-      1795351283
+      1796049651
     ],
     "d3plot204": [
       108652544,
-      1795351294
+      1796049658
     ],
     "d3plot205": [
       108652544,
-      1795351305
+      1796049665
     ],
     "d3plot206": [
       108652544,
-      1795351317
+      1796049672
     ],
     "d3plot207": [
       108652544,
-      1795351328
+      1796049682
     ],
     "d3plot208": [
       108652544,
-      1795351339
+      1796049690
     ],
     "d3plot209": [
       108652544,
-      1795351351
+      1796049698
     ],
     "d3plot21": [
       108652544,
-      1795351363
+      1796049705
     ],
     "d3plot210": [
       108652544,
-      1795351374
+      1796049712
     ],
     "d3plot211": [
       108652544,
-      1795351386
+      1796049718
     ],
     "d3plot212": [
       108652544,
-      1795351399
+      1796049731
     ],
     "d3plot213": [
       108652544,
-      1795351415
+      1796049738
     ],
     "d3plot214": [
       108652544,
-      1795351426
+      1796049744
     ],
     "d3plot215": [
       108652544,
-      1795351437
+      1796049751
     ],
     "d3plot216": [
       108652544,
-      1795351448
+      1796049759
     ],
     "d3plot217": [
       108652544,
-      1795351460
+      1796049765
     ],
     "d3plot218": [
       108652544,
-      1795351472
+      1796049773
     ],
     "d3plot219": [
       108652544,
-      1795351484
+      1796049780
     ],
     "d3plot22": [
       108652544,
-      1795351495
+      1796049787
     ],
     "d3plot220": [
       108652544,
-      1795351508
+      1796049795
     ],
     "d3plot221": [
       108652544,
-      1795351520
+      1796049803
     ],
     "d3plot222": [
       108652544,
-      1795351531
+      1796049809
     ],
     "d3plot223": [
       108652544,
-      1795351545
+      1796049816
     ],
     "d3plot224": [
       108652544,
-      1795351558
+      1796049822
     ],
     "d3plot225": [
       108652544,
-      1795351570
+      1796049828
     ],
     "d3plot226": [
       108652544,
-      1795351583
+      1796049834
     ],
     "d3plot227": [
       108652544,
-      1795351596
+      1796049841
+    ],
+    "d3plot228": [
+      108652544,
+      1796049851
+    ],
+    "d3plot229": [
+      108652544,
+      1796049858
     ],
     "d3plot23": [
       108652544,
-      1795351608
+      1796049869
+    ],
+    "d3plot230": [
+      108652544,
+      1796049876
+    ],
+    "d3plot231": [
+      108652544,
+      1796049883
+    ],
+    "d3plot232": [
+      108652544,
+      1796049889
+    ],
+    "d3plot233": [
+      108652544,
+      1796049895
+    ],
+    "d3plot234": [
+      108652544,
+      1796049901
+    ],
+    "d3plot235": [
+      108652544,
+      1796049909
+    ],
+    "d3plot236": [
+      108652544,
+      1796049915
+    ],
+    "d3plot237": [
+      108652544,
+      1796049921
+    ],
+    "d3plot238": [
+      108652544,
+      1796049928
+    ],
+    "d3plot239": [
+      108652544,
+      1796049934
     ],
     "d3plot24": [
       108652544,
-      1795351619
+      1796049940
+    ],
+    "d3plot240": [
+      108652544,
+      1796049946
+    ],
+    "d3plot241": [
+      108652544,
+      1796049952
+    ],
+    "d3plot242": [
+      108652544,
+      1796049957
+    ],
+    "d3plot243": [
+      108652544,
+      1796049964
+    ],
+    "d3plot244": [
+      108652544,
+      1796049976
+    ],
+    "d3plot245": [
+      108652544,
+      1796049982
+    ],
+    "d3plot246": [
+      108652544,
+      1796049990
+    ],
+    "d3plot247": [
+      108652544,
+      1796049998
+    ],
+    "d3plot248": [
+      108652544,
+      1796050007
+    ],
+    "d3plot249": [
+      108652544,
+      1796050014
     ],
     "d3plot25": [
       108652544,
-      1795351631
+      1796050020
+    ],
+    "d3plot250": [
+      108652544,
+      1796050025
+    ],
+    "d3plot251": [
+      108652544,
+      1796050031
+    ],
+    "d3plot252": [
+      108652544,
+      1796050037
     ],
     "d3plot26": [
       108652544,
-      1795351642
+      1796050044
     ],
     "d3plot27": [
       108652544,
-      1795351656
+      1796050050
     ],
     "d3plot28": [
       108652544,
-      1795351667
+      1796050057
     ],
     "d3plot29": [
       108652544,
-      1795351678
+      1796050064
     ],
     "d3plot30": [
       108652544,
-      1795351689
+      1796050071
     ],
     "d3plot31": [
       108652544,
-      1795351702
+      1796050077
     ],
     "d3plot32": [
       108652544,
-      1795351714
+      1796050083
     ],
     "d3plot33": [
       108652544,
-      1795351726
+      1796050089
     ],
     "d3plot34": [
       108652544,
-      1795351738
+      1796050096
     ],
     "d3plot35": [
       108652544,
-      1795351750
+      1796050101
     ],
     "d3plot36": [
       108652544,
-      1795351762
+      1796050107
     ],
     "d3plot37": [
       108652544,
-      1795351773
+      1796050114
     ],
     "d3plot38": [
       108652544,
-      1795351784
+      1796050119
     ],
     "d3plot39": [
       108652544,
-      1795351795
+      1796050126
     ],
     "d3plot40": [
       108652544,
-      1795351807
+      1796050133
     ],
     "d3plot41": [
       108652544,
-      1795351818
+      1796050139
     ],
     "d3plot42": [
       108652544,
-      1795351829
+      1796050146
     ],
     "d3plot43": [
       108652544,
-      1795351840
+      1796050151
     ],
     "d3plot44": [
       108652544,
-      1795351851
+      1796050159
     ],
     "d3plot45": [
       108652544,
-      1795351862
+      1796050165
     ],
     "d3plot46": [
       108652544,
-      1795351872
+      1796050171
     ],
     "d3plot47": [
       108652544,
-      1795351884
+      1796050177
     ],
     "d3plot48": [
       108652544,
-      1795351894
+      1796050183
     ],
     "d3plot49": [
       108652544,
-      1795351905
+      1796050190
     ],
     "d3plot50": [
       108652544,
-      1795351915
+      1796050197
     ],
     "d3plot51": [
       108652544,
-      1795351928
+      1796050203
     ],
     "d3plot52": [
       108652544,
-      1795351940
+      1796050211
     ],
     "d3plot53": [
       108652544,
-      1795351953
+      1796050219
     ],
     "d3plot54": [
       108652544,
-      1795351965
+      1796050224
     ],
     "d3plot55": [
       108652544,
-      1795351977
+      1796050231
     ],
     "d3plot56": [
       108652544,
-      1795351989
+      1796050237
     ],
     "d3plot57": [
       108652544,
-      1795352001
+      1796050242
     ],
     "d3plot58": [
       108652544,
-      1795352020
+      1796050249
     ],
     "d3plot59": [
       108652544,
-      1795352034
+      1796050256
     ],
     "d3plot60": [
       108652544,
-      1795352047
+      1796050262
     ],
     "d3plot61": [
       108652544,
-      1795352059
+      1796050271
     ],
     "d3plot62": [
       108652544,
-      1795352072
+      1796050280
     ],
     "d3plot63": [
       108652544,
-      1795352083
+      1796050287
     ],
     "d3plot64": [
       108652544,
-      1795352094
+      1796050295
     ],
     "d3plot65": [
       108652544,
-      1795352106
+      1796050302
     ],
     "d3plot66": [
       108652544,
-      1795352118
+      1796050309
     ],
     "d3plot67": [
       108652544,
-      1795352130
+      1796050317
     ],
     "d3plot68": [
       108652544,
-      1795352143
+      1796050324
     ],
     "d3plot69": [
       108652544,
-      1795352155
+      1796050330
     ],
     "d3plot70": [
       108652544,
-      1795352166
+      1796050336
     ],
     "d3plot71": [
       108652544,
-      1795352178
+      1796050342
     ],
     "d3plot72": [
       108652544,
-      1795352189
+      1796050349
     ],
     "d3plot73": [
       108652544,
-      1795352201
+      1796050355
     ],
     "d3plot74": [
       108652544,
-      1795352212
+      1796050362
     ],
     "d3plot75": [
       108652544,
-      1795352224
+      1796050368
     ],
     "d3plot76": [
       108652544,
-      1795352235
+      1796050377
     ],
     "d3plot77": [
       108652544,
-      1795352247
+      1796050384
     ],
     "d3plot78": [
       108652544,
-      1795352258
+      1796050391
     ],
     "d3plot79": [
       108652544,
-      1795352270
+      1796050399
     ],
     "d3plot80": [
       108652544,
-      1795352282
+      1796050407
     ],
     "d3plot81": [
       108652544,
-      1795352293
+      1796050415
     ],
     "d3plot82": [
       108652544,
-      1795352305
+      1796050424
     ],
     "d3plot83": [
       108652544,
-      1795352317
+      1796050430
     ],
     "d3plot84": [
       108652544,
-      1795352330
+      1796050437
     ],
     "d3plot85": [
       108652544,
-      1795352341
+      1796050444
     ],
     "d3plot86": [
       108652544,
-      1795352353
+      1796050450
     ],
     "d3plot87": [
       108652544,
-      1795352365
+      1796050455
     ],
     "d3plot88": [
       108652544,
-      1795352377
+      1796050461
     ],
     "d3plot89": [
       108652544,
-      1795352388
+      1796050467
     ],
     "d3plot90": [
       108652544,
-      1795352401
+      1796050473
     ],
     "d3plot91": [
       108652544,
-      1795352414
+      1796050479
     ],
     "d3plot92": [
       108652544,
-      1795352428
+      1796050485
     ],
     "d3plot93": [
       108652544,
-      1795352440
+      1796050491
     ],
     "d3plot94": [
       108652544,
-      1795352452
+      1796050497
     ],
     "d3plot95": [
       108652544,
-      1795352464
+      1796050503
     ],
     "d3plot96": [
       108652544,
-      1795352476
+      1796050509
     ],
     "d3plot97": [
       108652544,
-      1795352488
+      1796050515
     ],
     "d3plot98": [
       108652544,
-      1795352500
+      1796050521
     ],
     "d3plot99": [
       108652544,
-      1795352511
+      1796050560
     ]
   },
   "analyses": {
     "seatbelt": true,
-    "airbag": false,
+    "airbag": true,
     "hbm": true,
     "vehicle_parts": false,
     "quality": true
@@ -969,6 +1070,52 @@
     "define": 10000000
   },
   "missing_includes": [],
+  "occupant": {
+    "model": "VIVA+ 2.0.1 seated occupant",
+    "file": "vivaplus-50M_out.key"
+  },
+  "belt_labels": {
+    "shoulder": {
+      "label": "Shoulder belt (above occupant)",
+      "sensor": "B3-like"
+    },
+    "lap": {
+      "label": "Lap belt (outboard)",
+      "sensor": "B6-like"
+    },
+    "webbing": {
+      "label": "Webbing on the B-pillar (retractor to D-ring)",
+      "sensor": ""
+    },
+    "dring": {
+      "label": "D-ring",
+      "sensor": ""
+    },
+    "guide": {
+      "label": "B-pillar webbing guide",
+      "sensor": ""
+    },
+    "buckle": {
+      "label": "Buckle tongue",
+      "sensor": ""
+    },
+    "retractor": {
+      "label": "Retractor",
+      "sensor": ""
+    },
+    "occupant": {
+      "label": "Belt \u2192 occupant (whole body)",
+      "sensor": ""
+    },
+    "clavicle": {
+      "label": "Belt \u2192 clavicle",
+      "sensor": ""
+    },
+    "sternum": {
+      "label": "Belt \u2192 sternum",
+      "sensor": ""
+    }
+  },
   "statuses": [
     {
       "name": "HIC15",
@@ -1043,6 +1190,12 @@
       "missing_reason": ""
     },
     {
+      "name": "Airbag pressure / volume / energy",
+      "region": "AIRBAG",
+      "available": true,
+      "missing_reason": ""
+    },
+    {
       "name": "Neck ligament strain",
       "region": "NECK",
       "available": true,
@@ -1068,287 +1221,222 @@
     }
   ],
   "criteria": {
-    "HIC15": 11731.636719848266,
-    "BrIC": 0.8630057101082337,
-    "DAMAGE": 0.8111010766351697,
-    "DAMAGE_risk_AIS1": 0.9999999708293674,
-    "DAMAGE_risk_AIS2": 0.9997587778685012,
-    "DAMAGE_risk_AIS4+": 0.9686828501817596,
-    "NIC_max": 185.31132755175477,
-    "NIC_risk": 0.9999999999999996,
-    "TX-Ribcage-R1-Cortical-L_max_strain": 0.0229398507586868,
-    "TX-Ribcage-R1-Cortical-R_max_strain": 0.0326590335940407,
-    "TX-Ribcage-R2-Cortical-L_max_strain": 0.016070337229353,
-    "TX-Ribcage-R2-Cortical-R_max_strain": 0.0090851172637971,
-    "TX-Ribcage-R3-Cortical-L_max_strain": 0.0383628310406528,
-    "TX-Ribcage-R3-Cortical-R_max_strain": 0.0132790950949283,
-    "TX-Ribcage-R4-Cortical-L_max_strain": 0.0422060436971904,
-    "TX-Ribcage-R4-Cortical-R_max_strain": 0.0127878744478292,
-    "TX-Ribcage-R5-Cortical-L_max_strain": 0.0201237205569178,
-    "TX-Ribcage-R5-Cortical-R_max_strain": 0.0196944242083362,
-    "TX-Ribcage-R6-Cortical-L_max_strain": 0.0220899761363562,
-    "TX-Ribcage-R6-Cortical-R_max_strain": 0.0233754846725911,
-    "TX-Ribcage-R7-Cortical-L_max_strain": 0.0103399727798776,
-    "TX-Ribcage-R7-Cortical-R_max_strain": 0.0192418444691217,
-    "TX-Ribcage-R8-Cortical-L_max_strain": 0.0102144742112708,
-    "TX-Ribcage-R8-Cortical-R_max_strain": 0.0148645043690566,
-    "TX-Ribcage-R9-Cortical-L_max_strain": 0.0098597884569264,
-    "TX-Ribcage-R9-Cortical-R_max_strain": 0.007628279020555,
-    "TX-Ribcage-R10-Cortical-L_max_strain": 0.009385507371491,
-    "TX-Ribcage-R10-Cortical-R_max_strain": 0.0061300820112514,
-    "TX-Ribcage-R11-Cortical-L_max_strain": 0.0117698861553492,
-    "TX-Ribcage-R11-Cortical-R_max_strain": 0.0063098414530125,
-    "TX-Ribcage-R12-Cortical-L_max_strain": 0.0104537828464596,
-    "TX-Ribcage-R12-Cortical-R_max_strain": 0.0062578535026071,
-    "shoulder_peak_belt_force": 4.803748114713069,
-    "lap_peak_belt_force": 3.624602896059316,
-    "webbing_peak_belt_force": 4.621966619546873
+    "HIC15": 298.2855624028306,
+    "BrIC": 0.7466783361044211,
+    "DAMAGE": 0.4041129621113408,
+    "DAMAGE_risk_AIS1": 0.6686796438332618,
+    "DAMAGE_risk_AIS2": 0.4557141155923448,
+    "DAMAGE_risk_AIS4+": 0.0565206303328933,
+    "NIC_max": 54.61302887050696,
+    "NIC_risk": 0.999702183765194,
+    "TX-Ribcage-R1-Cortical-L_max_strain": 0.0125589994057376,
+    "TX-Ribcage-R1-Cortical-R_max_strain": 0.0193572549078476,
+    "TX-Ribcage-R2-Cortical-L_max_strain": 0.0185819328260654,
+    "TX-Ribcage-R2-Cortical-R_max_strain": 0.0067287386671805,
+    "TX-Ribcage-R3-Cortical-L_max_strain": 0.0296378297355784,
+    "TX-Ribcage-R3-Cortical-R_max_strain": 0.0098730821808091,
+    "TX-Ribcage-R4-Cortical-L_max_strain": 0.0277586693389173,
+    "TX-Ribcage-R4-Cortical-R_max_strain": 0.0103825550028688,
+    "TX-Ribcage-R5-Cortical-L_max_strain": 0.0131067740254751,
+    "TX-Ribcage-R5-Cortical-R_max_strain": 0.0135753297633173,
+    "TX-Ribcage-R6-Cortical-L_max_strain": 0.0111036128795511,
+    "TX-Ribcage-R6-Cortical-R_max_strain": 0.0195048643245442,
+    "TX-Ribcage-R7-Cortical-L_max_strain": 0.0069908114954008,
+    "TX-Ribcage-R7-Cortical-R_max_strain": 0.0118770563951069,
+    "TX-Ribcage-R8-Cortical-L_max_strain": 0.0078381437716799,
+    "TX-Ribcage-R8-Cortical-R_max_strain": 0.0094090352332363,
+    "TX-Ribcage-R9-Cortical-L_max_strain": 0.0101648446274511,
+    "TX-Ribcage-R9-Cortical-R_max_strain": 0.0053708885817656,
+    "TX-Ribcage-R10-Cortical-L_max_strain": 0.0096406724235105,
+    "TX-Ribcage-R10-Cortical-R_max_strain": 0.0055999827182256,
+    "TX-Ribcage-R11-Cortical-L_max_strain": 0.0113766301870781,
+    "TX-Ribcage-R11-Cortical-R_max_strain": 0.0051948481300837,
+    "TX-Ribcage-R12-Cortical-L_max_strain": 0.0095749535041804,
+    "TX-Ribcage-R12-Cortical-R_max_strain": 0.0052756675255898,
+    "shoulder_peak_belt_force": 4.48661653473456,
+    "lap_peak_belt_force": 2.7597617330594413,
+    "webbing_peak_belt_force": 4.322819123621255
   },
   "derived": {
-    "BrIC_check": 0.8630057101082321,
-    "head_peak_resultant_acceleration": 566.7590730741301,
-    "chest_deflection_max": 58.90304024513256,
-    "TX-Ribcage-R1-Cortical-L_fracture_risk_25YO": 0.06288507487678185,
-    "TX-Ribcage-R1-Cortical-L_fracture_risk_50YO": 0.3238456499163656,
-    "TX-Ribcage-R1-Cortical-L_fracture_risk_75YO": 0.731400213190555,
-    "TX-Ribcage-R1-Cortical-R_fracture_risk_25YO": 0.3580679705432497,
-    "TX-Ribcage-R1-Cortical-R_fracture_risk_50YO": 0.7612710966170522,
-    "TX-Ribcage-R1-Cortical-R_fracture_risk_75YO": 0.9628224730446667,
-    "TX-Ribcage-R2-Cortical-L_fracture_risk_25YO": 0.0033932967457824814,
-    "TX-Ribcage-R2-Cortical-L_fracture_risk_50YO": 0.05122257456587642,
-    "TX-Ribcage-R2-Cortical-L_fracture_risk_75YO": 0.28805073544801096,
-    "TX-Ribcage-R2-Cortical-R_fracture_risk_25YO": 2.1958405169719697e-06,
-    "TX-Ribcage-R2-Cortical-R_fracture_risk_50YO": 0.00021748506249857913,
-    "TX-Ribcage-R2-Cortical-R_fracture_risk_75YO": 0.0072651571429216966,
-    "TX-Ribcage-R3-Cortical-L_fracture_risk_25YO": 0.5668344093399948,
-    "TX-Ribcage-R3-Cortical-L_fracture_risk_50YO": 0.8929454560867673,
-    "TX-Ribcage-R3-Cortical-L_fracture_risk_75YO": 0.989730981115846,
-    "TX-Ribcage-R3-Cortical-R_fracture_risk_25YO": 0.0004224937868552714,
-    "TX-Ribcage-R3-Cortical-R_fracture_risk_50YO": 0.011799474020424416,
-    "TX-Ribcage-R3-Cortical-R_fracture_risk_75YO": 0.11710746434586622,
-    "TX-Ribcage-R4-Cortical-L_fracture_risk_25YO": 0.6857481336984718,
-    "TX-Ribcage-R4-Cortical-L_fracture_risk_50YO": 0.9403666673732602,
-    "TX-Ribcage-R4-Cortical-L_fracture_risk_75YO": 0.9957543595618246,
-    "TX-Ribcage-R4-Cortical-R_fracture_risk_25YO": 0.00026790210489913147,
-    "TX-Ribcage-R4-Cortical-R_fracture_risk_50YO": 0.008466434569795178,
-    "TX-Ribcage-R4-Cortical-R_fracture_risk_75YO": 0.09440004703975258,
-    "TX-Ribcage-R5-Cortical-L_fracture_risk_25YO": 0.02477469893116141,
-    "TX-Ribcage-R5-Cortical-L_fracture_risk_50YO": 0.1867843782247664,
-    "TX-Ribcage-R5-Cortical-L_fracture_risk_75YO": 0.5730782628273393,
-    "TX-Ribcage-R5-Cortical-R_fracture_risk_25YO": 0.020920662252790656,
-    "TX-Ribcage-R5-Cortical-R_fracture_risk_50YO": 0.16825853914507632,
-    "TX-Ribcage-R5-Cortical-R_fracture_risk_75YO": 0.5449670133494658,
-    "TX-Ribcage-R6-Cortical-L_fracture_risk_25YO": 0.04888576264175748,
-    "TX-Ribcage-R6-Cortical-L_fracture_risk_50YO": 0.28037445426888025,
-    "TX-Ribcage-R6-Cortical-L_fracture_risk_75YO": 0.6887448161223398,
-    "TX-Ribcage-R6-Cortical-R_fracture_risk_25YO": 0.07093967146299762,
-    "TX-Ribcage-R6-Cortical-R_fracture_risk_50YO": 0.346494040894116,
-    "TX-Ribcage-R6-Cortical-R_fracture_risk_75YO": 0.751501346378735,
-    "TX-Ribcage-R7-Cortical-L_fracture_risk_25YO": 1.5610745068506127e-05,
-    "TX-Ribcage-R7-Cortical-L_fracture_risk_50YO": 0.0009996245599814269,
-    "TX-Ribcage-R7-Cortical-L_fracture_risk_75YO": 0.02188332970906348,
-    "TX-Ribcage-R7-Cortical-R_fracture_risk_25YO": 0.01734651690781902,
-    "TX-Ribcage-R7-Cortical-R_fracture_risk_50YO": 0.14965874379280686,
-    "TX-Ribcage-R7-Cortical-R_fracture_risk_75YO": 0.5144094504080978,
-    "TX-Ribcage-R8-Cortical-L_fracture_risk_25YO": 1.3070039118712184e-05,
-    "TX-Ribcage-R8-Cortical-L_fracture_risk_50YO": 0.0008719539418192701,
-    "TX-Ribcage-R8-Cortical-L_fracture_risk_75YO": 0.01985880185807526,
-    "TX-Ribcage-R8-Cortical-R_fracture_risk_25YO": 0.001513899754267023,
-    "TX-Ribcage-R8-Cortical-R_fracture_risk_50YO": 0.029320430105481077,
-    "TX-Ribcage-R8-Cortical-R_fracture_risk_75YO": 0.20700674174314337,
-    "TX-Ribcage-R9-Cortical-L_fracture_risk_25YO": 7.748061094436931e-06,
-    "TX-Ribcage-R9-Cortical-L_fracture_risk_50YO": 0.0005821381599290243,
-    "TX-Ribcage-R9-Cortical-L_fracture_risk_75YO": 0.014872661653836883,
-    "TX-Ribcage-R9-Cortical-R_fracture_risk_25YO": 1.1735576671556558e-07,
-    "TX-Ribcage-R9-Cortical-R_fracture_risk_50YO": 2.1064499883927112e-05,
-    "TX-Ribcage-R9-Cortical-R_fracture_risk_75YO": 0.001257805118174804,
-    "TX-Ribcage-R10-Cortical-L_fracture_risk_25YO": 3.6554533147103996e-06,
-    "TX-Ribcage-R10-Cortical-L_fracture_risk_50YO": 0.00032433240605328484,
-    "TX-Ribcage-R10-Cortical-L_fracture_risk_75YO": 0.009735726090049412,
-    "TX-Ribcage-R10-Cortical-R_fracture_risk_25YO": 1.906679536478606e-09,
-    "TX-Ribcage-R10-Cortical-R_fracture_risk_50YO": 7.24777579341751e-07,
-    "TX-Ribcage-R10-Cortical-R_fracture_risk_75YO": 9.054163241545288e-05,
-    "TX-Ribcage-R11-Cortical-L_fracture_risk_25YO": 9.336577021185066e-05,
-    "TX-Ribcage-R11-Cortical-L_fracture_risk_50YO": 0.003880469924858909,
-    "TX-Ribcage-R11-Cortical-L_fracture_risk_75YO": 0.05611245183814373,
-    "TX-Ribcage-R11-Cortical-R_fracture_risk_25YO": 3.3840705793153347e-09,
-    "TX-Ribcage-R11-Cortical-R_fracture_risk_50YO": 1.1645082207967228e-06,
-    "TX-Ribcage-R11-Cortical-R_fracture_risk_75YO": 0.00013187331578062844,
-    "TX-Ribcage-R12-Cortical-L_fracture_risk_25YO": 1.82812142988098e-05,
-    "TX-Ribcage-R12-Cortical-L_fracture_risk_50YO": 0.0011284266217567174,
-    "TX-Ribcage-R12-Cortical-L_fracture_risk_75YO": 0.023843712839526576,
-    "TX-Ribcage-R12-Cortical-R_fracture_risk_25YO": 2.8741634627849066e-09,
-    "TX-Ribcage-R12-Cortical-R_fracture_risk_50YO": 1.0176145218698807e-06,
-    "TX-Ribcage-R12-Cortical-R_fracture_risk_75YO": 0.00011852044231680514,
-    "any_rib_fracture_risk_25YO": 0.9324986296176717,
-    "expected_fractured_ribs_25YO": 1.8621545456911328,
-    "thorax_risk_AIS1+_25YO": 0.9324986296176717,
-    "thorax_risk_AIS2+_25YO": 0.6413251107417647,
-    "thorax_risk_AIS3+_25YO": 0.24281960986181694,
-    "any_rib_fracture_risk_50YO": 0.9997504885546425,
-    "expected_fractured_ribs_50YO": 4.158836341657773,
-    "thorax_risk_AIS1+_50YO": 0.999750488554643,
-    "thorax_risk_AIS2+_50YO": 0.992410235399435,
-    "thorax_risk_AIS3+_50YO": 0.9255100113377737,
-    "any_rib_fracture_risk_75YO": 0.9999999987753159,
-    "expected_fractured_ribs_75YO": 7.614144486215948,
-    "thorax_risk_AIS1+_75YO": 0.9999999987753158,
-    "thorax_risk_AIS2+_75YO": 0.9999995463326876,
-    "thorax_risk_AIS3+_75YO": 0.9999557699150924,
-    "HIC15_risk_AIS2+": 0.9977615259630814,
-    "HIC15_risk_AIS3+": 0.9952235044273696,
-    "pelvis_peak_resultant_acceleration": 84.10926227768164,
-    "spine_beam_max_tension": 0.2743118079850881,
-    "spine_beam_max_compression": 0.4643719744988326,
-    "shoulder_belt_peak_force": 4.803748114713069,
-    "shoulder_belt_peak_time": 248.8553011780396,
-    "lap_belt_peak_force": 3.624602896059316,
-    "lap_belt_peak_time": 231.1513669704379,
-    "webbing_belt_peak_force": 4.621966619546873,
-    "webbing_belt_peak_time": 249.15536785952435,
-    "pretensioner_firing_time": 5.501222493887531,
-    "pretensioner_pull_in": 141.19198927563724,
-    "pretensioner_pull_in_time": 380.58457434985553,
-    "payout_after_pretensioning": 67.76442636628397,
-    "retractor_peak_force": 4.655978397249892,
-    "load_limiter_level": 4.538299820268915,
-    "load_limiter_onset": 236.35252278284065,
-    "load_limiter_duration": 15.20337852856187,
-    "limiter_energy": 0.9688033242665417,
-    "pretensioner_work": 31.675099362474157,
-    "belt_contact_occupant_peak_force": 13.391562475104038,
-    "belt_contact_occupant_peak_time": 241.0,
-    "belt_contact_clavicle_peak_force": 0.0,
-    "belt_contact_clavicle_peak_time": 0.0,
+    "BrIC_check": 0.7466783361044197,
+    "head_peak_resultant_acceleration": 126.49337767393888,
+    "chest_deflection_max": 51.96910718757432,
+    "occupant_age": 50.0,
+    "occupant_age_from_model": 1.0,
+    "TX-Ribcage-R1-Cortical-L_fracture_risk_50YO": 0.007185680550851892,
+    "TX-Ribcage-R1-Cortical-R_fracture_risk_50YO": 0.15430662878459273,
+    "TX-Ribcage-R2-Cortical-L_fracture_risk_50YO": 0.12440926729659885,
+    "TX-Ribcage-R2-Cortical-R_fracture_risk_50YO": 3.2392827613025865e-06,
+    "TX-Ribcage-R3-Cortical-L_fracture_risk_50YO": 0.6515879030080945,
+    "TX-Ribcage-R3-Cortical-R_fracture_risk_50YO": 0.0005913128856821492,
+    "TX-Ribcage-R4-Cortical-L_fracture_risk_50YO": 0.5687302910748866,
+    "TX-Ribcage-R4-Cortical-R_fracture_risk_50YO": 0.0010463103504398386,
+    "TX-Ribcage-R5-Cortical-L_fracture_risk_50YO": 0.010534055085902105,
+    "TX-Ribcage-R5-Cortical-R_fracture_risk_50YO": 0.014237316739412309,
+    "TX-Ribcage-R6-Cortical-L_fracture_risk_50YO": 0.002152698294007438,
+    "TX-Ribcage-R6-Cortical-R_fracture_risk_50YO": 0.16034725354897672,
+    "TX-Ribcage-R7-Cortical-L_fracture_risk_50YO": 5.829505916876698e-06,
+    "TX-Ribcage-R7-Cortical-R_fracture_risk_50YO": 0.004239919237473577,
+    "TX-Ribcage-R8-Cortical-L_fracture_risk_50YO": 3.090476230110939e-05,
+    "TX-Ribcage-R8-Cortical-R_fracture_risk_50YO": 0.0003343128347677027,
+    "TX-Ribcage-R9-Cortical-L_fracture_risk_50YO": 0.0008253537205930028,
+    "TX-Ribcage-R9-Cortical-R_fracture_risk_50YO": 7.401368068427061e-08,
+    "TX-Ribcage-R10-Cortical-L_fracture_risk_50YO": 0.00044725882561025276,
+    "TX-Ribcage-R10-Cortical-R_fracture_risk_50YO": 1.5525061242138705e-07,
+    "TX-Ribcage-R11-Cortical-L_fracture_risk_50YO": 0.002763480530207141,
+    "TX-Ribcage-R11-Cortical-R_fracture_risk_50YO": 4.0445801374744406e-08,
+    "TX-Ribcage-R12-Cortical-L_fracture_risk_50YO": 0.00041235700509667517,
+    "TX-Ribcage-R12-Cortical-R_fracture_risk_50YO": 5.3589565396361394e-08,
+    "any_rib_fracture_risk_50YO": 0.9106883801619119,
+    "expected_fractured_ribs_50YO": 1.7041916966238326,
+    "thorax_risk_AIS1+_50YO": 0.9106883801619117,
+    "thorax_risk_AIS2+_50YO": 0.5758029919640355,
+    "thorax_risk_AIS3+_50YO": 0.1858336138225386,
+    "HIC15_risk_AIS2+": 0.06749700916998991,
+    "HIC15_risk_AIS3+": 0.008877603151784486,
+    "pelvis_peak_resultant_acceleration": 54.98754618990246,
+    "spine_beam_max_tension": 0.1656732597602452,
+    "spine_beam_max_compression": 0.4224554229009674,
+    "shoulder_belt_peak_force": 4.48661653473456,
+    "shoulder_belt_peak_time": 291.55831166233247,
+    "lap_belt_peak_force": 2.7597617330594413,
+    "lap_belt_peak_time": 287.45749149829965,
+    "webbing_belt_peak_force": 4.322819123621255,
+    "webbing_belt_peak_time": 293.7587517503501,
+    "retractor_peak_force": 4.348399218205261,
+    "pretensioner_firing_from_keywords": 1.0,
+    "pretensioner_firing_time": 210.0,
+    "pretensioner_pull_in": 54.926552820610446,
+    "pretensioner_pull_in_time": 222.4444888977796,
+    "payout_after_pretensioning": 0.4699842285422875,
+    "pretensioner_work": 33.46839696534194,
+    "belt_contact_occupant_peak_force": 10.567061687917969,
+    "belt_contact_occupant_peak_time": 290.0,
+    "belt_contact_clavicle_peak_force": 0.0128585876764071,
+    "belt_contact_clavicle_peak_time": 275.0,
     "belt_contact_sternum_peak_force": 0.0,
     "belt_contact_sternum_peak_time": 0.0,
-    "belt_max_force": 4.870898723602295,
-    "belt_max_force_element": 1074388.0,
-    "belt_max_force_time": 248.9059295654297,
-    "quality_hourglass_ratio": 16.117644871993527,
+    "belt_fabric_energy_max": 88.56130235094251,
+    "belt_anchor_peak_force[Anchor (element 1074383)]": 2.7617591987678294,
+    "belt_anchor_peak_force[Retractor (retractor force)]": 4.348399218205261,
+    "belt_anchor_peak_force[Buckle tongue: belt side 1]": 3.603473663330078,
+    "belt_anchor_peak_force[Buckle tongue: belt side 2]": 3.6042914390563965,
+    "limiter_peak_force[Belt - Lap force limiter]": 2.753244563252855,
+    "limiter_peak_force_time[Belt - Lap force limiter]": 288.0,
+    "limiter_payout[Belt - Lap force limiter]": 0.7647902226703421,
+    "limiter_energy[Belt - Lap force limiter]": 1.2954340011189776,
+    "limiter_top_level[Belt - Lap force limiter]": 8.0,
+    "limiter_level[Belt - Lap force limiter]": 3.6,
+    "limiter_level_payout[Belt - Lap force limiter]": 1.0,
+    "limiter_reached[Belt - Lap force limiter]": 0.0,
+    "limiter_peak_force[Belt - Shoulder Force limiter]": 4.492958305556542,
+    "limiter_peak_force_time[Belt - Shoulder Force limiter]": 292.0,
+    "limiter_payout[Belt - Shoulder Force limiter]": 17.39090843191371,
+    "limiter_energy[Belt - Shoulder Force limiter]": 41.52159311002181,
+    "limiter_top_level[Belt - Shoulder Force limiter]": 9.0,
+    "limiter_level[Belt - Shoulder Force limiter]": 6.0,
+    "limiter_level_payout[Belt - Shoulder Force limiter]": 25.0,
+    "limiter_reached[Belt - Shoulder Force limiter]": 0.0,
+    "load_limiter_level": 6.0,
+    "load_limiter_top_level": 9.0,
+    "load_limiter_reached": 0.0,
+    "load_limiter_peak_force": 4.492958305556542,
+    "load_limiter_payout": 17.39090843191371,
+    "limiter_energy": 41.52159311002181,
+    "belt_max_force": 4.523825440331413,
+    "belt_max_force_time": 293.4586917383477,
+    "airbag_DAB_peak_pressure": 6237.5024548654,
+    "airbag_DAB_peak_pressure_time": 212.9424608799233,
+    "airbag_DAB_peak_volume": 59.831317852007686,
+    "airbag_DAB_deployed": 1.0,
+    "airbag_DAB_peak_internal_energy": 25220.44193528829,
+    "airbag_DAB_peak_contact_force": 5.067296728274189,
+    "airbag_DAB_peak_contact_force_time": 319.0,
+    "airbag_SAB_peak_pressure": 101.3000000966,
+    "airbag_SAB_peak_pressure_time": 0.0,
+    "airbag_SAB_peak_volume": 0.030143865234374997,
+    "airbag_SAB_deployed": 0.0,
+    "airbag_SAB_peak_internal_energy": 8.150199890136719,
+    "airbag_SAB_peak_contact_force": 0.0,
+    "airbag_SAB_peak_contact_force_time": 0.0,
+    "airbag_IC_peak_pressure": 101.33140048770001,
+    "airbag_IC_peak_pressure_time": 298.45951304165857,
+    "airbag_IC_peak_volume": 0.2116135399450577,
+    "airbag_IC_deployed": 0.0,
+    "airbag_IC_peak_internal_energy": 57.21254701440956,
+    "airbag_IC_peak_contact_force": 0.0006925702672544,
+    "airbag_IC_peak_contact_force_time": 248.0,
+    "quality_hourglass_ratio": 20.959658118637122,
     "quality_hourglass_ok": 0.0,
-    "quality_added_mass_percent": 0.0085843792284938,
+    "quality_added_mass_percent": 0.0065141399402931,
     "quality_added_mass_ok": 1.0,
-    "quality_added_mass_max": 0.1597819926237035,
-    "quality_energy_ratio_final": 1.0369589479437158,
-    "quality_energy_ratio_extreme": 1.6486668701789693,
-    "quality_energy_ratio_extreme_time": 162.0,
-    "quality_end_time": 449.0,
-    "quality_total_energy_max": 416955.2093914971,
-    "quality_sliding_energy_min": -10820.165873421336,
-    "quality_sliding_energy_max": 721.5225043520526,
-    "quality_hbm_hourglass_ratio": 20.096723822340287,
+    "quality_added_mass_max": 0.1212484091738568,
+    "quality_energy_spikes": 1.0,
+    "quality_energy_spike_time": 382.0,
+    "quality_energy_spike_kinetic": 985553795.6056364,
+    "quality_energy_ratio_final": 1.1841665232557317,
+    "quality_energy_ratio_extreme": 2.503151410439852,
+    "quality_energy_ratio_extreme_time": 381.0,
+    "quality_end_time": 499.0,
+    "quality_total_energy_max": 985564739.4628774,
+    "quality_sliding_energy_min": -9876.099247131133,
+    "quality_sliding_energy_max": 457.4760820632538,
+    "quality_hbm_hourglass_ratio": 23.733833194848977,
     "neck_ligaments_assessed": 34.0,
-    "neck_ligaments_between_limits": 13.0,
-    "neck_ligaments_above_upper": 9.0,
-    "neck_ligament_worst_strain": 158.41,
-    "neck_ligament_worst_ratio": 2.91731123388582,
-    "lumbar_peak_force": 1.0385650685789471,
-    "femur_left_peak_force": 3.166911833718119,
-    "femur_right_peak_force": 2.3972608247564873,
-    "Nij": 0.3520340995472285,
+    "neck_ligaments_between_limits": 4.0,
+    "neck_ligaments_above_upper": 11.0,
+    "neck_ligament_worst_strain": 267.04,
+    "neck_ligament_worst_ratio": 4.917863720073665,
+    "lumbar_peak_force": 0.4979210879591618,
+    "femur_left_peak_force": 1.6684995581129936,
+    "femur_right_peak_force": 1.2777601744113862,
+    "Nij": 0.17449560497003305,
     "Nij_method_measured": 1.0,
-    "Nij_NTE": 0.3520340995472285,
-    "Nij_NTF": 0.04719147490476665,
-    "Nij_NCE": 0.10348225870716665,
-    "Nij_NCF": 0.05604695813776169,
-    "neck_tension_max": 1.8937879136351623,
-    "neck_compression_max": 0.4679807565411702,
-    "neck_flexion_moment_max": 1.1429990116215478,
-    "neck_extension_moment_max": 11.306043907644028,
-    "Nij_calculated": 2.644615111780687
+    "Nij_NTE": 0.17449560497003305,
+    "Nij_NTF": 0.005688002110628387,
+    "Nij_NCE": 0.03612019873722743,
+    "Nij_NCF": 0.00670384444272785,
+    "neck_tension_max": 0.9952669648459824,
+    "neck_compression_max": 0.0429929897002739,
+    "neck_flexion_moment_max": 0.276547922921487,
+    "neck_extension_moment_max": 7.730175985991948,
+    "Nij_calculated": 0.7183610719969346
   },
   "units": {
     "BrIC_check": "-",
     "head_peak_resultant_acceleration": "g",
     "chest_deflection_max": "mm",
-    "TX-Ribcage-R1-Cortical-L_fracture_risk_25YO": "-",
+    "occupant_age": "years",
+    "occupant_age_from_model": "-",
     "TX-Ribcage-R1-Cortical-L_fracture_risk_50YO": "-",
-    "TX-Ribcage-R1-Cortical-L_fracture_risk_75YO": "-",
-    "TX-Ribcage-R1-Cortical-R_fracture_risk_25YO": "-",
     "TX-Ribcage-R1-Cortical-R_fracture_risk_50YO": "-",
-    "TX-Ribcage-R1-Cortical-R_fracture_risk_75YO": "-",
-    "TX-Ribcage-R2-Cortical-L_fracture_risk_25YO": "-",
     "TX-Ribcage-R2-Cortical-L_fracture_risk_50YO": "-",
-    "TX-Ribcage-R2-Cortical-L_fracture_risk_75YO": "-",
-    "TX-Ribcage-R2-Cortical-R_fracture_risk_25YO": "-",
     "TX-Ribcage-R2-Cortical-R_fracture_risk_50YO": "-",
-    "TX-Ribcage-R2-Cortical-R_fracture_risk_75YO": "-",
-    "TX-Ribcage-R3-Cortical-L_fracture_risk_25YO": "-",
     "TX-Ribcage-R3-Cortical-L_fracture_risk_50YO": "-",
-    "TX-Ribcage-R3-Cortical-L_fracture_risk_75YO": "-",
-    "TX-Ribcage-R3-Cortical-R_fracture_risk_25YO": "-",
     "TX-Ribcage-R3-Cortical-R_fracture_risk_50YO": "-",
-    "TX-Ribcage-R3-Cortical-R_fracture_risk_75YO": "-",
-    "TX-Ribcage-R4-Cortical-L_fracture_risk_25YO": "-",
     "TX-Ribcage-R4-Cortical-L_fracture_risk_50YO": "-",
-    "TX-Ribcage-R4-Cortical-L_fracture_risk_75YO": "-",
-    "TX-Ribcage-R4-Cortical-R_fracture_risk_25YO": "-",
     "TX-Ribcage-R4-Cortical-R_fracture_risk_50YO": "-",
-    "TX-Ribcage-R4-Cortical-R_fracture_risk_75YO": "-",
-    "TX-Ribcage-R5-Cortical-L_fracture_risk_25YO": "-",
     "TX-Ribcage-R5-Cortical-L_fracture_risk_50YO": "-",
-    "TX-Ribcage-R5-Cortical-L_fracture_risk_75YO": "-",
-    "TX-Ribcage-R5-Cortical-R_fracture_risk_25YO": "-",
     "TX-Ribcage-R5-Cortical-R_fracture_risk_50YO": "-",
-    "TX-Ribcage-R5-Cortical-R_fracture_risk_75YO": "-",
-    "TX-Ribcage-R6-Cortical-L_fracture_risk_25YO": "-",
     "TX-Ribcage-R6-Cortical-L_fracture_risk_50YO": "-",
-    "TX-Ribcage-R6-Cortical-L_fracture_risk_75YO": "-",
-    "TX-Ribcage-R6-Cortical-R_fracture_risk_25YO": "-",
     "TX-Ribcage-R6-Cortical-R_fracture_risk_50YO": "-",
-    "TX-Ribcage-R6-Cortical-R_fracture_risk_75YO": "-",
-    "TX-Ribcage-R7-Cortical-L_fracture_risk_25YO": "-",
     "TX-Ribcage-R7-Cortical-L_fracture_risk_50YO": "-",
-    "TX-Ribcage-R7-Cortical-L_fracture_risk_75YO": "-",
-    "TX-Ribcage-R7-Cortical-R_fracture_risk_25YO": "-",
     "TX-Ribcage-R7-Cortical-R_fracture_risk_50YO": "-",
-    "TX-Ribcage-R7-Cortical-R_fracture_risk_75YO": "-",
-    "TX-Ribcage-R8-Cortical-L_fracture_risk_25YO": "-",
     "TX-Ribcage-R8-Cortical-L_fracture_risk_50YO": "-",
-    "TX-Ribcage-R8-Cortical-L_fracture_risk_75YO": "-",
-    "TX-Ribcage-R8-Cortical-R_fracture_risk_25YO": "-",
     "TX-Ribcage-R8-Cortical-R_fracture_risk_50YO": "-",
-    "TX-Ribcage-R8-Cortical-R_fracture_risk_75YO": "-",
-    "TX-Ribcage-R9-Cortical-L_fracture_risk_25YO": "-",
     "TX-Ribcage-R9-Cortical-L_fracture_risk_50YO": "-",
-    "TX-Ribcage-R9-Cortical-L_fracture_risk_75YO": "-",
-    "TX-Ribcage-R9-Cortical-R_fracture_risk_25YO": "-",
     "TX-Ribcage-R9-Cortical-R_fracture_risk_50YO": "-",
-    "TX-Ribcage-R9-Cortical-R_fracture_risk_75YO": "-",
-    "TX-Ribcage-R10-Cortical-L_fracture_risk_25YO": "-",
     "TX-Ribcage-R10-Cortical-L_fracture_risk_50YO": "-",
-    "TX-Ribcage-R10-Cortical-L_fracture_risk_75YO": "-",
-    "TX-Ribcage-R10-Cortical-R_fracture_risk_25YO": "-",
     "TX-Ribcage-R10-Cortical-R_fracture_risk_50YO": "-",
-    "TX-Ribcage-R10-Cortical-R_fracture_risk_75YO": "-",
-    "TX-Ribcage-R11-Cortical-L_fracture_risk_25YO": "-",
     "TX-Ribcage-R11-Cortical-L_fracture_risk_50YO": "-",
-    "TX-Ribcage-R11-Cortical-L_fracture_risk_75YO": "-",
-    "TX-Ribcage-R11-Cortical-R_fracture_risk_25YO": "-",
     "TX-Ribcage-R11-Cortical-R_fracture_risk_50YO": "-",
-    "TX-Ribcage-R11-Cortical-R_fracture_risk_75YO": "-",
-    "TX-Ribcage-R12-Cortical-L_fracture_risk_25YO": "-",
     "TX-Ribcage-R12-Cortical-L_fracture_risk_50YO": "-",
-    "TX-Ribcage-R12-Cortical-L_fracture_risk_75YO": "-",
-    "TX-Ribcage-R12-Cortical-R_fracture_risk_25YO": "-",
     "TX-Ribcage-R12-Cortical-R_fracture_risk_50YO": "-",
-    "TX-Ribcage-R12-Cortical-R_fracture_risk_75YO": "-",
-    "any_rib_fracture_risk_25YO": "-",
-    "expected_fractured_ribs_25YO": "-",
-    "thorax_risk_AIS1+_25YO": "-",
-    "thorax_risk_AIS2+_25YO": "-",
-    "thorax_risk_AIS3+_25YO": "-",
     "any_rib_fracture_risk_50YO": "-",
     "expected_fractured_ribs_50YO": "-",
     "thorax_risk_AIS1+_50YO": "-",
     "thorax_risk_AIS2+_50YO": "-",
     "thorax_risk_AIS3+_50YO": "-",
-    "any_rib_fracture_risk_75YO": "-",
-    "expected_fractured_ribs_75YO": "-",
-    "thorax_risk_AIS1+_75YO": "-",
-    "thorax_risk_AIS2+_75YO": "-",
-    "thorax_risk_AIS3+_75YO": "-",
     "HIC15_risk_AIS2+": "-",
     "HIC15_risk_AIS3+": "-",
     "pelvis_peak_resultant_acceleration": "g",
@@ -1360,15 +1448,12 @@
     "lap_belt_peak_time": "ms",
     "webbing_belt_peak_force": "kN",
     "webbing_belt_peak_time": "ms",
+    "retractor_peak_force": "kN",
+    "pretensioner_firing_from_keywords": "-",
     "pretensioner_firing_time": "ms",
     "pretensioner_pull_in": "mm",
     "pretensioner_pull_in_time": "ms",
     "payout_after_pretensioning": "mm",
-    "retractor_peak_force": "kN",
-    "load_limiter_level": "kN",
-    "load_limiter_onset": "ms",
-    "load_limiter_duration": "ms",
-    "limiter_energy": "J",
     "pretensioner_work": "J",
     "belt_contact_occupant_peak_force": "kN",
     "belt_contact_occupant_peak_time": "ms",
@@ -1376,14 +1461,64 @@
     "belt_contact_clavicle_peak_time": "ms",
     "belt_contact_sternum_peak_force": "kN",
     "belt_contact_sternum_peak_time": "ms",
+    "belt_fabric_energy_max": "J",
+    "belt_anchor_peak_force[Anchor (element 1074383)]": "kN",
+    "belt_anchor_peak_force[Retractor (retractor force)]": "kN",
+    "belt_anchor_peak_force[Buckle tongue: belt side 1]": "kN",
+    "belt_anchor_peak_force[Buckle tongue: belt side 2]": "kN",
+    "limiter_peak_force[Belt - Lap force limiter]": "kN",
+    "limiter_peak_force_time[Belt - Lap force limiter]": "ms",
+    "limiter_payout[Belt - Lap force limiter]": "mm",
+    "limiter_energy[Belt - Lap force limiter]": "J",
+    "limiter_top_level[Belt - Lap force limiter]": "kN",
+    "limiter_level[Belt - Lap force limiter]": "kN",
+    "limiter_level_payout[Belt - Lap force limiter]": "mm",
+    "limiter_reached[Belt - Lap force limiter]": "-",
+    "limiter_peak_force[Belt - Shoulder Force limiter]": "kN",
+    "limiter_peak_force_time[Belt - Shoulder Force limiter]": "ms",
+    "limiter_payout[Belt - Shoulder Force limiter]": "mm",
+    "limiter_energy[Belt - Shoulder Force limiter]": "J",
+    "limiter_top_level[Belt - Shoulder Force limiter]": "kN",
+    "limiter_level[Belt - Shoulder Force limiter]": "kN",
+    "limiter_level_payout[Belt - Shoulder Force limiter]": "mm",
+    "limiter_reached[Belt - Shoulder Force limiter]": "-",
+    "load_limiter_level": "kN",
+    "load_limiter_top_level": "kN",
+    "load_limiter_reached": "-",
+    "load_limiter_peak_force": "kN",
+    "load_limiter_payout": "mm",
+    "limiter_energy": "J",
     "belt_max_force": "kN",
-    "belt_max_force_element": "-",
     "belt_max_force_time": "ms",
+    "airbag_DAB_peak_pressure": "kPa",
+    "airbag_DAB_peak_pressure_time": "ms",
+    "airbag_DAB_peak_volume": "L",
+    "airbag_DAB_deployed": "-",
+    "airbag_DAB_peak_internal_energy": "J",
+    "airbag_DAB_peak_contact_force": "kN",
+    "airbag_DAB_peak_contact_force_time": "ms",
+    "airbag_SAB_peak_pressure": "kPa",
+    "airbag_SAB_peak_pressure_time": "ms",
+    "airbag_SAB_peak_volume": "L",
+    "airbag_SAB_deployed": "-",
+    "airbag_SAB_peak_internal_energy": "J",
+    "airbag_SAB_peak_contact_force": "kN",
+    "airbag_SAB_peak_contact_force_time": "ms",
+    "airbag_IC_peak_pressure": "kPa",
+    "airbag_IC_peak_pressure_time": "ms",
+    "airbag_IC_peak_volume": "L",
+    "airbag_IC_deployed": "-",
+    "airbag_IC_peak_internal_energy": "J",
+    "airbag_IC_peak_contact_force": "kN",
+    "airbag_IC_peak_contact_force_time": "ms",
     "quality_hourglass_ratio": "%",
     "quality_hourglass_ok": "-",
     "quality_added_mass_percent": "%",
     "quality_added_mass_ok": "-",
     "quality_added_mass_max": "kg",
+    "quality_energy_spikes": "-",
+    "quality_energy_spike_time": "ms",
+    "quality_energy_spike_kinetic": "J",
     "quality_energy_ratio_final": "-",
     "quality_energy_ratio_extreme": "-",
     "quality_energy_ratio_extreme_time": "ms",
@@ -1413,8 +1548,8 @@
     "Nij_calculated": "-"
   },
   "sample_periods_ms": {
-    "nodout": 0.10009979427559301,
-    "secforc": 0.10009765625
+    "nodout": 0.1000200040007968,
+    "secforc": 0.1000200040007968
   },
   "example": true
 }

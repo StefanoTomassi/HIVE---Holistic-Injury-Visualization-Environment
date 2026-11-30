@@ -262,6 +262,193 @@
             "(0, resultant_force)"
           ]
         }
+      },
+      {
+        "name": "limiter-0_force",
+        "part_of": "BELT",
+        "x": {
+          "type": "DISCRETE",
+          "ID": "limiter-0",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "DISCRETE",
+          "ID": "limiter-0",
+          "array": [
+            "(0, resultant_force)"
+          ]
+        }
+      },
+      {
+        "name": "limiter-0_payout",
+        "part_of": "BELT",
+        "x": {
+          "type": "DISCRETE",
+          "ID": "limiter-0",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "DISCRETE",
+          "ID": "limiter-0",
+          "array": [
+            "(0, displacement)"
+          ]
+        }
+      },
+      {
+        "name": "limiter-1_force",
+        "part_of": "BELT",
+        "x": {
+          "type": "DISCRETE",
+          "ID": "limiter-1",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "DISCRETE",
+          "ID": "limiter-1",
+          "array": [
+            "(0, resultant_force)"
+          ]
+        }
+      },
+      {
+        "name": "limiter-1_payout",
+        "part_of": "BELT",
+        "x": {
+          "type": "DISCRETE",
+          "ID": "limiter-1",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "DISCRETE",
+          "ID": "limiter-1",
+          "array": [
+            "(0, displacement)"
+          ]
+        }
+      },
+      {
+        "name": "anchor-0_force",
+        "part_of": "BELT",
+        "x": {
+          "type": "SEAT_BELT",
+          "ID": "anchor-0",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "SEAT_BELT",
+          "ID": "anchor-0",
+          "array": [
+            "(0, belt_force)"
+          ]
+        }
+      },
+      {
+        "name": "belt_max_force_anywhere",
+        "part_of": "BELT",
+        "x": {
+          "type": "SEAT_BELT",
+          "ID": "allbelts",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "function": {
+            "name": "max_in_row",
+            "param": {
+              "data_vector": {
+                "type": "SEAT_BELT",
+                "ID": "allbelts",
+                "array": [
+                  "(all, belt_force)"
+                ]
+              }
+            }
+          }
+        }
+      },
+      {
+        "name": "fabric-1011000_internal_energy",
+        "part_of": "BELT",
+        "x": {
+          "type": "ENERGY_PART",
+          "ID": "fabric-1011000",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "ENERGY_PART",
+          "ID": "fabric-1011000",
+          "array": [
+            "(0, internal_energy)"
+          ]
+        }
+      },
+      {
+        "name": "fabric-1011010_internal_energy",
+        "part_of": "BELT",
+        "x": {
+          "type": "ENERGY_PART",
+          "ID": "fabric-1011010",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "ENERGY_PART",
+          "ID": "fabric-1011010",
+          "array": [
+            "(0, internal_energy)"
+          ]
+        }
+      },
+      {
+        "name": "fabric-1011020_internal_energy",
+        "part_of": "BELT",
+        "x": {
+          "type": "ENERGY_PART",
+          "ID": "fabric-1011020",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "ENERGY_PART",
+          "ID": "fabric-1011020",
+          "array": [
+            "(0, internal_energy)"
+          ]
+        }
+      },
+      {
+        "name": "fabric-1011200_internal_energy",
+        "part_of": "BELT",
+        "x": {
+          "type": "ENERGY_PART",
+          "ID": "fabric-1011200",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "ENERGY_PART",
+          "ID": "fabric-1011200",
+          "array": [
+            "(0, internal_energy)"
+          ]
+        }
       }
     ]
   }
