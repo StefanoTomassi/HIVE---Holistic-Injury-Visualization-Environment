@@ -11,11 +11,11 @@ Written for two audiences:
 import json
 import math
 import re
-from functools import lru_cache
 from pathlib import Path
-from typing import Dict, List, Optional, Sequence, Tuple
+from typing import Dict, List, Mapping, Optional, Sequence, Tuple
 
 import dash_bootstrap_components as dbc
+import numpy as np
 import plotly.graph_objects as go
 from dash import Dash, Input, Output, State, ctx, dcc, html, no_update, register_page
 from dash.exceptions import PreventUpdate
@@ -35,8 +35,12 @@ from restraint_system_analysis.hbm_criteria import (
 from restraint_system_analysis.neck_ligaments import read_ligament_table
 from restraint_system_analysis.quality import ENERGY_LABELS
 from restraint_system_analysis.hbm_model import load_hbm_dictionary
-from restraint_system_analysis import sampling
-from restraint_system_analysis.seatbelt import cumulative_limiter_energy, load_belt_dictionary
+from restraint_system_analysis import model_requirements, sampling
+from restraint_system_analysis.seatbelt import (
+    BELT_EXTRA_CSV,
+    cumulative_limiter_energy,
+)
+from restraint_system_analysis.airbag import AIRBAG_CSV, read_series_csv
 from GUI.layout.pages import restraint_style as style
 from GUI.layout.Plots.signal_plots import find_measurement_pairs, read_csv_data
 from GUI.layout.pages.whiplash_page import SECTION_BUTTON_STYLE, SECTION_DOT_STYLE
@@ -47,9 +51,10 @@ from restraint_system_analysis.reference_values import (
     FEMUR_LIMITS,
     HIC15_LIMITS,
     HIC_RISK_LOGNORMAL,
+    NECK_LIMITS,
     NIC_LIMITS,
     QUALITY_LIMITS,
-    RIB_RISK_AGES,
+    DEFAULT_OCCUPANT_AGE,
     SOURCES,
     Limit,
     hic_risk,
@@ -59,7 +64,9 @@ RESTRAINT_PAGE_PATH = "/restraint"
 RESTRAINT_RESULTS_STORE_ID = "restraint-hbm-results"
 RESTRAINT_BUTTON_ID = "restraint-system-analysis-button"
 RESTRAINT_STATUS_ID = "restraint-analysis-status"
-RESTRAINT_RIB_AGE_ID = "restraint-rib-age"
+#: Page-only sections (no Dynasaur region of their own: the spine values come
+#: from the LOWER region, the airbag values from abstat/rcforc read directly).
+SPINE, AIRBAG = "SPINE", "AIRBAG"
 SECTION_IDS = {
     "overview": "restraint-overview-section",
     MOTION: "restraint-motion-section",
@@ -67,7 +74,9 @@ SECTION_IDS = {
     NECK: "restraint-neck-section",
     THORAX: "restraint-thorax-section",
     LOWER: "restraint-lower-section",
+    SPINE: "restraint-spine-section",
     BELT: "restraint-belt-section",
+    AIRBAG: "restraint-airbag-section",
     QUALITY: "restraint-quality-section",
     "details": "restraint-details-section",
 }
@@ -78,7 +87,9 @@ SECTION_LABELS = {
     NECK: "Neck",
     THORAX: "Chest",
     LOWER: "Lower body",
+    SPINE: "Spine",
     BELT: "Seatbelt",
+    AIRBAG: "Airbags",
     QUALITY: "Simulation quality",
     "details": "Engineering details",
 }
@@ -165,9 +176,14 @@ def _info(text, icon_id: str, tip_id: Optional[str] = None,
     ], className="ms-2", style={"fontSize": "1rem", "fontWeight": "normal"})
 
 
-def _graph(graph_id: str, caption: str = "") -> html.Div:
-    """A chart; its caption sits behind an (i) icon in the top-left corner."""
-    children = [dcc.Graph(id=graph_id, figure=go.Figure(),
+def _graph(graph_id: str, caption: str = "", height: Optional[str] = None) -> html.Div:
+    """A chart; its caption sits behind an (i) icon in the top-left corner.
+
+    ``height`` fixes the chart height (e.g. "450px"): a responsive chart in a
+    container without a height can otherwise collapse and draw over the content
+    below it."""
+    extra = {"style": {"height": height}} if height else {}
+    children = [dcc.Graph(id=graph_id, figure=go.Figure(), **extra,
                           config=style.graph_config(graph_id.replace("restraint-", "hive_")))]
     if not caption:
         return html.Div(children, className="mb-3")
@@ -224,28 +240,22 @@ layout = html.Div([
                   "flexWrap": "wrap", "gap": "6px"}),
     ], style={"alignItems": "center", "display": "flex", "flexWrap": "wrap", "gap": "8px"},
         className="mb-3"),
+    html.Div([_button(key) for key in SECTION_IDS], className="mb-3"),
     html.Div([
-        html.Div([_button(key) for key in SECTION_IDS]),
-        html.Div([
-            html.Span("Occupant age (used for rib fractures): ",
-                      className="me-2 small"),
-            dcc.Dropdown(id=RESTRAINT_RIB_AGE_ID, clearable=False,
-                         options=[{"label": f"{age} years", "value": age}
-                                  for age in RIB_RISK_AGES],
-                         value=RIB_RISK_AGES[1], style={"width": "130px"}),
-        ], style={"alignItems": "center", "display": "flex"}, className="mb-3"),
-    ]),
-    html.Div([
-        _heading("Summary", "This page estimates how likely the occupant (VIVA+, an average-size "
-               "adult male computer model of the human body) is to be injured in this "
-               "simulated frontal crash. Green means a low chance, orange a medium "
+        _heading("Summary", "This page estimates how likely the occupant (the human body "
+               "model in the simulation, named at the top of the page) is to be injured "
+               "in this simulated frontal crash. Green means a low chance, orange a medium "
                "chance and red a high chance of the injury named on the card.", "summary"),
         html.Div(id="restraint-summary-cards"),
         _ais_explainer(),
-        _graph("restraint-ais-graph",
+        _graph("restraint-ais-graph", height="460px", caption=
                "Each bar is the estimated chance of an injury of at least the given "
-               "severity. Darker bars are more severe injuries. Shaded background: "
-               "green < 10 %, orange 10-50 %, red > 50 %."),
+               "severity. The bar colour shows the severity, from light blue (AIS 1+, "
+               "minor) to dark purple (AIS 4+, severe). The shaded background shows the "
+               "risk level: green < 10 %, orange 10-50 %, red > 50 %. Each body region "
+               "is its own group, e.g. 'Head (HIC)' next to 'Brain (DAMAGE)'; a "
+               "group is missing when its value could not be assessed. Drag to pan, "
+               "scroll on the axis or use the toolbar to zoom."),
         _heading("Compared with crash-test dummy limits", INDICATIVE_NOTE, "dummy",
                  level=html.H4),
         html.Div(id="restraint-overview-table"),
@@ -263,7 +273,8 @@ layout = html.Div([
                      {"label": "Seen from the road (global coordinates)",
                       "value": "global"}]),
         _graph("restraint-motion-graph",
-               "Points are anatomical landmarks of the VIVA+ model (left side). "
+               "Points are anatomical landmarks of the human body model (history "
+               "nodes named in the HBM dictionary). "
                "x: fore-aft position, z: height, both in mm. 'Inside the car' "
                "subtracts the motion of a vehicle-body node, so you see how the "
                "occupant moves relative to the seat and belt."),
@@ -300,9 +311,11 @@ layout = html.Div([
                "(tension 6806 N, compression 6160 N, flexion 310 Nm, extension 135 Nm); "
                "Nij above 1 fails FMVSS 208."),
         _graph("restraint-neck-nic-graph",
-               "NIC compares head and upper-back motion. Above the red line minor "
-               "neck injury (whiplash) becomes likely. NIC was developed for rear "
-               "impacts, so in a frontal crash it is indicative only."),
+               "NIC = 0.2 × relative acceleration + relative velocity² between the "
+               "upper back (T1) and the head (Bostrom 1996). Dashed lines: Euro NCAP "
+               "rear-impact limits (green: higher performance, orange: lower "
+               "performance; Rear Impact Protocol v1.2, high severity pulse). NIC was "
+               "developed for rear impacts, so in a frontal crash it is indicative only."),
         _graph("restraint-neck-acceleration-graph",
                "Fore-aft acceleration of the head and the upper back (T1 vertebra)."),
         _heading("Neck ligaments", "", "neck-ligament", tip_id="restraint-neck-ligament-plain", level=html.H4),
@@ -328,36 +341,83 @@ layout = html.Div([
                "Highest stretch of the bone in each rib. Higher strain means a "
                "higher chance that the rib breaks."),
         _graph("restraint-thorax-rib-risk-graph",
-               "Chance that each rib breaks for the selected age (Larsson 2021)."),
+               "Chance that each rib breaks (Larsson 2021) at the occupant age set in "
+               "the model (*PARAMETER AGE)."),
     ], id=SECTION_IDS[THORAX], style={"display": "none"}),
     html.Div([
         _heading("Lower body", "", "lower", tip_id="restraint-lower-plain"),
         html.Div(id="restraint-lower-metrics"),
         _graph("restraint-lower-pelvis-graph",
-               "How hard the pelvis was accelerated, in g."),
-        _graph("restraint-lower-spine-graph",
-               "Force through each disc of the upper/middle back (thoracic spine). "
-               "Positive: the spine is pulled apart, negative: it is compressed."),
+               "How hard the pelvis was accelerated, in g (pelvis history node, "
+               "CFC 1000). The peak is in the Lower body summary card."),
     ], id=SECTION_IDS[LOWER], style={"display": "none"}),
+    html.Div([
+        _heading("Spine", "", "spine", tip_id="restraint-spine-plain"),
+        html.Div(id="restraint-spine-metrics"),
+        _graph("restraint-spine-graph",
+               "Force through each disc of the upper/middle back (thoracic spine). "
+               "Positive: the spine is pulled apart, negative: it is compressed. There "
+               "is no injury limit for these forces in the human body model."),
+    ], id=SECTION_IDS[SPINE], style={"display": "none"}),
     html.Div([
         _heading("Seatbelt", "", "belt", tip_id="restraint-belt-plain"),
         html.Div(id="restraint-belt-metrics"),
         _graph("restraint-belt-force-graph",
-               "Force in the belt over time at the standard measuring points. The shaded "
-               "band is where the load limiter holds the retractor force nearly constant."),
+               "Force in the belt over time at the standard measuring points. The dashed "
+               "line is the nominal level of the main load limiter (from its curve in the "
+               "model); a dotted line marks when the limiter reached it."),
+        _graph("restraint-belt-limiter-graph",
+               "Force in each load limiter. HIVE finds a limiter as a discrete spring "
+               "whose part title contains 'limiter', or a retractor whose loading curve "
+               "has a knee; fixed element ids can be set in the belt dictionary "
+               "('limiters'). Its nominal level is the force at the knee of the model "
+               "curve, where the curve flattens. The diamond marks when the pay-out "
+               "reached the knee, i.e. when the limiter engaged."),
+        _graph("restraint-belt-limiter-curve-graph",
+               "Limiter force against its pay-out in this run (solid), on top of the "
+               "force/pay-out curve defined in the model (dashed). The circle is the "
+               "nominal limiter level. A run that stays left of the circle never reached "
+               "the limiter level."),
         _graph("restraint-belt-retractor-graph",
-               "Belt pulled into (negative) or paid out of (positive) the retractor. "
-               "Early on the pretensioner pulls the slack in; later the load limiter lets "
-               "belt out so the force on the chest stays capped."),
+               "Belt pulled into (negative) or paid out of (positive) the retractor. The "
+               "pretensioner fires at the time set in the model (*ELEMENT_SEATBELT_"
+               "PRETENSIONER and its sensors); the pull-in is counted from there, so "
+               "slack wound in while the occupant settles is left out."),
+        _graph("restraint-belt-anchor-graph",
+               "Tension in the 1D belt elements attached to the anchors (e.g. the "
+               "lap anchor, the buckle and the retractor). HIVE finds them as the belt ends that do "
+               "not continue through a slip ring; fixed element ids can be set in "
+               "the belt dictionary ('anchors')."),
         _graph("restraint-belt-contact-graph",
                "Contact force between the belt and the occupant, as computed by LS-DYNA "
-               "for each belt contact."),
+               "for each belt contact (rcforc). It is larger than the tension in any "
+               "single belt element: the belt wraps around the chest and pelvis, so the "
+               "body carries the tension of the shoulder and the lap belt, on both sides "
+               "of each wrap (about 2 × tension × sin(wrap angle / 2) per wrap), plus "
+               "friction."),
         _graph("restraint-belt-energy-graph",
-               "Energy absorbed by the load limiter while it pays belt out "
-               "(force × belt paid out)."),
+               "Energy absorbed by each load limiter while it pays belt out "
+               "(force × pay-out)."),
+        _graph("restraint-belt-fabric-graph",
+               "Internal (strain) energy stored in the 2D belt fabric parts (matsum), "
+               "one line per part and their sum."),
         html.H4("What could not be assessed"),
         html.Div(id="restraint-belt-unavailable"),
     ], id=SECTION_IDS[BELT], style={"display": "none"}),
+    html.Div([
+        _heading("Airbags", "", "airbag", tip_id="restraint-airbag-plain"),
+        html.Div(id="restraint-airbag-metrics"),
+        _graph("restraint-airbag-pressure-graph",
+               "Gas pressure inside each airbag (abstat), one line per airbag."),
+        _graph("restraint-airbag-volume-graph",
+               "Volume of each airbag (abstat): how far it has inflated."),
+        _graph("restraint-airbag-energy-graph",
+               "Internal energy of the gas in each airbag (abstat)."),
+        _graph("restraint-airbag-contact-graph",
+               "Contact force between each airbag and the whole occupant (rcforc of the "
+               "'Occupant to …' contacts). rcforc is often saved less often than "
+               "abstat (e.g. every 1 ms), so short peaks may be missed."),
+    ], id=SECTION_IDS[AIRBAG], style={"display": "none"}),
     html.Div([
         _heading("Simulation quality", "Before trusting the injury numbers, check that the simulation itself is "
                "sound. A crash simulation must keep its energy balance: energy that "
@@ -519,10 +579,25 @@ def _metric_cards(items: Sequence[Tuple[str, Optional[float], str, str]]) -> dbc
 
 
 def _values(status: dict) -> Dict[str, float]:
-    """Stored values, without those the run's output rate makes not valid."""
+    """Stored values. When the output rate makes a value not valid, the value
+    itself stays (it is shown flagged, see :func:`_invalid`), but the risks and
+    verdicts built on it are removed."""
     merged = dict(status.get("criteria", {}))
     merged.update(status.get("derived", {}))
-    return sampling.drop_invalid(merged, status)
+    bad = sampling.invalid_keys(status)
+    return {k: v for k, v in merged.items() if k not in bad or "risk" not in k}
+
+
+def _invalid(status: dict) -> Dict[str, str]:
+    """``{value key: short reason}`` of the values the output rate makes not valid."""
+    return sampling.invalid_keys(status, short=True)
+
+
+def _flagged(text: str, key: str, invalid: Dict[str, str]) -> str:
+    """``text`` with a 'not valid' note when ``key`` is not valid."""
+    reason = next((r for name, r in invalid.items()
+                   if name == key or name.endswith(f"_{key}")), None)
+    return f"{text} (not valid: {reason})" if reason else text
 
 
 #: Overview table row -> stored value key.
@@ -531,15 +606,21 @@ _OVERVIEW_KEYS = {"NIC max": "NIC_max", "Chest deflection": "chest_deflection_ma
 
 def _sampling_alert(status: dict) -> Optional[dbc.Alert]:
     """Warn when some criteria are not valid because the output was too coarse."""
-    problems = sampling.problems(status)
-    if not problems:
+    fixes = model_requirements.fixes(status)
+    if not fixes:
         return None
+    problems = sampling.problems(status)
     names = ", ".join(dict.fromkeys(p.check.name for p in problems))
-    detail = sampling.status_rows(status)[0]["missing_reason"]
-    return dbc.Alert([html.B("Some results are not valid: "), names, ". ",
-                      "The simulation saved its data too rarely for these values.",
-                      _info(detail, "restraint-info-sampling", placement="bottom")],
-                     color="warning", className="py-2")
+    head = ([html.B("Some results are not valid: "), names, ". The values are shown, "
+             "but no risk or verdict is given for them. "] if names else
+            [html.B("Some results could not be assessed. ")])
+    return dbc.Alert(head + [
+        html.Span("Change the simulation output and run it again:"),
+        html.Ul([html.Li([html.Code(fix.keyword), ": ", fix.change,
+                          html.Span(f" (needed for {fix.needed_for})",
+                                    className="text-muted")])
+                 for fix in fixes], className="mb-0 mt-1 small"),
+    ], color="warning", className="py-2")
 
 
 def _get(values: Dict[str, float], key: str) -> Optional[float]:
@@ -620,12 +701,27 @@ def _rib_figure(values: Dict[str, float], suffix: str, title: str,
 
 
 # --- Risk summaries ----------------------------------------------------------
-def _risk_rows(values: Dict[str, float], age: int) -> List[Tuple[str, Dict[str, float]]]:
+def _age(values: Dict[str, float]) -> int:
+    """Occupant age of the rib risk: the model's *PARAMETER AGE (stored by the
+    analysis); older results stored 25/50/75 years, of which 50 is used."""
+    age = values.get("occupant_age")
+    return int(round(age)) if age is not None else DEFAULT_OCCUPANT_AGE
+
+
+def _age_text(values: Dict[str, float]) -> str:
+    from_model = values.get("occupant_age_from_model")
+    return (f"{_age(values)} years (from the model's *PARAMETER AGE)" if from_model
+            else f"{_age(values)} years (HIVE default; the model sets no AGE)")
+
+
+def _risk_rows(values: Dict[str, float],
+               age: Optional[int] = None) -> List[Tuple[str, Dict[str, float]]]:
     """(body-region label, {AIS level: probability}) for the AIS chart."""
+    age = _age(values) if age is None else age
     rows = []
     head = {level: _get(values, f"HIC15_risk_{level}") for level in HIC_RISK_LOGNORMAL}
     rows.append(("Head (HIC)", head))
-    rows.append(("Brain (VIVA+ DAMAGE)", {
+    rows.append(("Brain (DAMAGE)", {
         "AIS1+": _get(values, "DAMAGE_risk_AIS1"),
         "AIS2+": _get(values, "DAMAGE_risk_AIS2"),
         "AIS4+": _get(values, "DAMAGE_risk_AIS4+"),
@@ -638,7 +734,7 @@ def _risk_rows(values: Dict[str, float], age: int) -> List[Tuple[str, Dict[str, 
             for label, risks in rows]
 
 
-def _ais_figure(values: Dict[str, float], age: int) -> go.Figure:
+def _ais_figure(values: Dict[str, float], age: Optional[int] = None) -> go.Figure:
     rows = _risk_rows(values, age)
     figure = go.Figure()
     for low, high, color in ((0, 10, style.BAND_FILL["low"]),
@@ -657,6 +753,7 @@ def _ais_figure(values: Dict[str, float], age: int) -> go.Figure:
             text=[f"{v:.0f} %" for v in y], textposition="outside",
             hovertemplate="%{x}<br>" + name + ": %{y:.1f} %<extra></extra>"))
     figure.update_layout(title="Injury risk by severity (AIS)", barmode="group",
+                         dragmode="pan",
                          xaxis=dict(categoryorder="array",
                                     categoryarray=[label for label, _r in rows]),
                          yaxis=dict(title="chance of injury [%]", range=[0, 112]),
@@ -668,56 +765,117 @@ def _summary_card(title: str, probability: Optional[float], headline: str,
                   details: Sequence[str]) -> dbc.Col:
     band, color = _band(probability)
     value = "–" if probability is None else f"{100 * probability:.0f} %"
+    return _card(title, band, color, value, headline, details)
+
+
+def _card(title: str, badge: Optional[str], color: str, value: str, headline: str,
+          details: Sequence[str]) -> dbc.Col:
+    """A summary card: title with badge, big value, one-line meaning, details."""
+    header = [html.B(title)]
+    if badge:
+        header.append(dbc.Badge(badge, color=color, className="ms-2"))
+    text_color = f"text-{color}" if color not in ("", "light") else ""
     return dbc.Col(dbc.Card([
-        dbc.CardHeader(html.Div([html.B(title),
-                                 dbc.Badge(band, color=color, className="ms-2")])),
+        dbc.CardHeader(html.Div(header)),
         dbc.CardBody([
-            html.H2(value, className=f"text-{color} mb-1",
+            html.H2(value, className=f"{text_color} mb-1",
                     style={"fontFamily": style.NUMERIC_FONT}),
             html.Div(headline, className="mb-2"),
-            html.Ul([html.Li(d, className="small text-muted") for d in details],
+            html.Ul([html.Li(d, className="small text-muted") for d in details if d],
                     className="mb-0 ps-3"),
         ]),
-    ], color=color, outline=True, className="h-100"), md=6, lg=3, className="mb-3")
+    ], color=color or None, outline=True, className="h-100"), md=6, lg=3,
+        className="mb-3")
 
 
 def _pct(value: Optional[float]) -> str:
     return "n/a" if value is None else f"{100 * value:.0f} %"
 
 
-def _summary_cards(values: Dict[str, float], age: int,
-                   invalid: Sequence[str] = ()) -> dbc.Row:
+def _summary_cards(values: Dict[str, float], age: Optional[int] = None,
+                   invalid: Optional[Dict[str, str]] = None,
+                   labels: Optional[Mapping[str, dict]] = None) -> dbc.Row:
+    invalid = invalid or {}
+    age = _age(values) if age is None else age
     hic = _get(values, "HIC15")
-    hic_text = ("HIC15 not valid (data saved too rarely)" if "HIC15" in invalid
-                else f"HIC15 = {hic:.0f} (dummy limit 700)" if hic is not None
-                else "HIC15 n/a")
-    pelvis_text = ("Pelvis acceleration not valid (data saved too rarely)"
-                   if "pelvis_peak_resultant_acceleration" in invalid else None)
+    hic_text = (_flagged(f"HIC15 = {hic:.0f} (dummy limit 700)", "HIC15", invalid)
+                if hic is not None else "HIC15 n/a")
+    head_acc = _get(values, "head_peak_resultant_acceleration")
+    head_acc_text = (_flagged(f"Peak head acceleration: {head_acc:.0f} g",
+                              "head_peak_resultant_acceleration", invalid)
+                     if head_acc is not None else "Peak head acceleration n/a")
     expected_ribs = _get(values, f"expected_fractured_ribs_{age}YO")
     pelvis = _get(values, "pelvis_peak_resultant_acceleration")
+    pelvis_text = (_flagged(f"Pelvis peak acceleration: {pelvis:.0f} g",
+                            "pelvis_peak_resultant_acceleration", invalid)
+                   if pelvis is not None else "Pelvis acceleration n/a")
     return dbc.Row([
         _summary_card(
             "Head", _get(values, "HIC15_risk_AIS3+"),
             "chance of a serious head injury (AIS 3+, e.g. skull fracture)",
-            [hic_text,
+            [hic_text, head_acc_text,
              f"Brain injury AIS 4+ (VIVA+): {_pct(_get(values, 'DAMAGE_risk_AIS4+'))}"]),
-        _summary_card(
-            "Neck", _get(values, "NIC_risk"),
-            "chance of a minor neck injury (AIS 1, whiplash-type)",
-            ["NIC is a rear-impact measure: indicative only in a frontal crash",
-             _ligament_line(values),
-             _nij_line(values)]),
+        _neck_card(values, invalid),
         _summary_card(
             "Chest", _get(values, f"thorax_risk_AIS3+_{age}YO"),
             f"chance of a serious chest injury (3+ broken ribs, AIS 3+) at age {age}",
             [f"Expected number of broken ribs: {expected_ribs:.1f}"
              if expected_ribs is not None else "Rib fractures n/a",
+             f"Occupant age: {_age_text(values)}" if expected_ribs is not None else None,
              f"Chest compression: {_get(values, 'chest_deflection_max') or 0:.0f} mm"]),
-        _lower_body_card(values, pelvis_text or (
-            f"Pelvis peak acceleration: {pelvis:.0f} g" if pelvis else "Pelvis n/a")),
-        _restraint_card(values),
+        _lower_body_card(values, pelvis_text),
+        _spine_card(values),
+        _restraint_card(values, labels),
+        _airbag_card(values),
         _quality_card(values),
     ])
+
+
+def _nic_text(values: Dict[str, float], invalid: Dict[str, str]) -> str:
+    nic = _get(values, "NIC_max")
+    if nic is None:
+        return "NIC n/a"
+    limits = " / ".join(f"{limit.value:g}" for limit in NIC_LIMITS.values())
+    return _flagged(f"NIC = {nic:.0f} m²/s² (Euro NCAP rear-impact limits {limits}; "
+                    "indicative in a frontal crash)", "NIC_max", invalid)
+
+
+def _neck_card(values: Dict[str, float], invalid: Dict[str, str]) -> dbc.Col:
+    """Nij (FMVSS 208, frontal) is the verdict; NIC is a rear-impact measure."""
+    nij = values.get("Nij")
+    nic_risk = _get(values, "NIC_risk")
+    nic_line = _nic_text(values, invalid)
+    if nij is None or _get(invalid, "Nij"):
+        nij_line = (_flagged(_nij_line(values), "Nij", invalid) if nij is not None
+                    else _nij_line(values))
+        return _summary_card(
+            "Neck", nic_risk, "chance of a minor neck injury (AIS 1, whiplash-type, NIC)",
+            [nic_line, "NIC is a rear-impact measure: indicative only in a frontal crash",
+             _ligament_line(values), nij_line])
+    limit = NECK_LIMITS["Nij FMVSS 208"].value
+    label, color = ("Within limit", "success") if nij <= limit else ("Over limit", "danger")
+    how = ("measured (neck load cell)" if values.get("Nij_method_measured")
+           else "calculated from head motion (indicative)")
+    return _card("Neck", label, color, f"Nij {nij:.2f}",
+                 f"neck force and bending (Nij), {how}; FMVSS 208 limit {limit:g}",
+                 [nic_line, f"Minor neck injury from NIC (AIS 1, VIVA+): {_pct(nic_risk)}",
+                  _ligament_line(values)])
+
+
+def _spine_card(values: Dict[str, float]) -> dbc.Col:
+    """Thoracic and lumbar spine forces (engineering values, no injury limit)."""
+    tension = values.get("spine_beam_max_tension")
+    compression = values.get("spine_beam_max_compression")
+    lumbar = values.get("lumbar_peak_force")
+    peak = max([v for v in (tension, compression) if v is not None], default=None)
+    return _card("Spine", "No limit" if peak is not None else None, "secondary",
+                 "n/a" if peak is None else f"{peak:.1f} kN",
+                 "highest thoracic disc force (no injury limit for the human model)",
+                 [f"Thoracic spine: max tension {tension:.1f} kN, max compression "
+                  f"{compression:.1f} kN" if tension is not None and compression is not None
+                  else "Thoracic spine forces n/a",
+                  "Lumbar (L2) n/a" if lumbar is None
+                  else f"Lumbar (L2) peak force: {lumbar:.1f} kN"])
 
 
 def _lower_body_card(values: Dict[str, float], pelvis_line: str) -> dbc.Col:
@@ -726,8 +884,10 @@ def _lower_body_card(values: Dict[str, float], pelvis_line: str) -> dbc.Col:
              if k in values]
     if not femur:
         return _summary_card("Lower body", None,
-                             "no injury risk function available for this simulation",
-                             [pelvis_line, _load_cell_line(values)])
+                             "no femur load cell, so no verdict for the lower body",
+                             [pelvis_line,
+                              "Femur forces need load cells in the simulation "
+                              "(*DATABASE_CROSS_SECTION + *DATABASE_SECFORC)"])
     peak = max(femur)
     exceeded = [label for label, limit in FEMUR_LIMITS.items() if peak > limit.value]
     if not exceeded:
@@ -737,33 +897,55 @@ def _lower_body_card(values: Dict[str, float], pelvis_line: str) -> dbc.Col:
     else:
         label, color = "Near limit", "warning"
     limits = ", ".join(f"{name} {limit.value:g} kN" for name, limit in FEMUR_LIMITS.items())
-    lumbar = values.get("lumbar_peak_force")
-    lumbar_line = "Lumbar (L2) n/a" if lumbar is None else f"Lumbar (L2) peak force: {lumbar:.1f} kN"
-    return dbc.Col(dbc.Card([
-        dbc.CardHeader(html.Div([html.B("Lower body"),
-                                 dbc.Badge(label, color=color, className="ms-2")])),
-        dbc.CardBody([
-            html.H2(f"{peak:.1f} kN", className=f"text-{color} mb-1",
-                    style={"fontFamily": style.NUMERIC_FONT}),
-            html.Div("peak femur force; no injury risk curve, so compared with "
-                     "crash-test dummy limits", className="mb-2"),
-            html.Ul([html.Li(line, className="small text-muted") for line in (
-                f"Femur limits: {limits}"
-                + (f" (exceeded: {', '.join(exceeded)})" if exceeded else " (all met)"),
-                pelvis_line, lumbar_line)], className="mb-0 ps-3"),
-        ]),
-    ], color=color, outline=True, className="h-100"), md=6, lg=3, className="mb-3")
+    return _card("Lower body", label, color, f"{peak:.1f} kN",
+                 "peak femur force; no injury risk curve, so compared with "
+                 "crash-test dummy limits",
+                 [f"Femur limits: {limits}"
+                  + (f" (exceeded: {', '.join(exceeded)})" if exceeded else " (all met)"),
+                  pelvis_line])
 
 
-def _restraint_card(values: Dict[str, float]) -> dbc.Col:
+def _limiter_line(values: Dict[str, float]) -> str:
+    """One line on the load limiter: nominal level and whether it was reached."""
+    level = _get(values, "load_limiter_level")
+    peak = _get(values, "load_limiter_peak_force")
+    payout = _get(values, "load_limiter_payout")
+    if level is None:
+        return ("Load limiter: none found in the model" if peak is None
+                else f"Load limiter: peak {peak:.2f} kN (no nominal level in the model)")
+    if peak is None or _get(values, "load_limiter_reached") is None:
+        # results of an analysis before "restraint-4" (level guessed from the curve)
+        return (f"Load limiter: {level:.2f} kN (older analysis, estimated from the "
+                "retractor force; press \"Analyse again\" for the model's limiter)")
+    onset = _get(values, "load_limiter_onset")
+    if _get(values, "load_limiter_reached") and onset is not None:
+        return (f"Load limiter: {level:.1f} kN level reached at {onset:.0f} ms"
+                + (f", pay-out {payout:.0f} mm" if payout is not None else ""))
+    return (f"Load limiter: {level:.1f} kN level not reached (peak {peak:.2f} kN"
+            + (f", pay-out {payout:.0f} mm" if payout is not None else "") + ")")
+
+
+def _occupant_text(status: Optional[dict]) -> str:
+    """'Occupant model: <name> (<HBM main file>)', from the results of this run."""
+    occupant = dict((status or {}).get("occupant", {}))
+    name, file = occupant.get("model", ""), occupant.get("file", "")
+    if not name and not file:
+        return ""
+    return "Occupant model: " + (f"{name} ({file})" if name and file else name or file)
+
+
+def _restraint_card(values: Dict[str, float],
+                    labels: Optional[Mapping[str, dict]] = None) -> dbc.Col:
     """Engineering summary of the seatbelt (no injury risk, so no traffic light)."""
-    shoulder = _get(values, "shoulder_belt_peak_force")
+    peaks = _role_peaks(values, r"^([a-z]+)_belt_peak_force$")
+    role, shoulder = max(peaks, key=lambda item: item[1]) if peaks else ("", None)
+    where = str((labels or {}).get(role, {}).get("label", role))
     level = _get(values, "load_limiter_level")
     pull_in = _get(values, "pretensioner_pull_in")
     if shoulder is None and level is None:
         lines = ["No seatbelt outputs in this run (needs *DATABASE_SBTOUT)"]
     else:
-        lines = [f"Load limiter: {level:.2f} kN" if level is not None else "Load limiter n/a",
+        lines = [_limiter_line(values),
                  f"Pretensioner pull-in: {pull_in:.0f} mm" if pull_in is not None
                  else "Pretensioner n/a"]
     return dbc.Col(dbc.Card([
@@ -771,8 +953,8 @@ def _restraint_card(values: Dict[str, float]) -> dbc.Col:
         dbc.CardBody([
             html.H2("n/a" if shoulder is None else f"{shoulder:.2f} kN",
                     className="mb-1", style={"fontFamily": style.NUMERIC_FONT}),
-            html.Div("peak shoulder belt force (engineering value, no injury limit)",
-                     className="mb-2"),
+            html.Div(f"highest peak belt force{f' ({where})' if where else ''} "
+                     "(engineering value, no injury limit)", className="mb-2"),
             html.Ul([html.Li(line, className="small text-muted") for line in lines],
                     className="mb-0 ps-3"),
         ]),
@@ -987,21 +1169,28 @@ def _all_values_table(store: Optional[dict]) -> html.Div:
 # computer; the browser only draws them (Scattergl uses WebGL).
 
 
-@lru_cache(maxsize=1)
-def _belt_dictionary() -> dict:
-    return load_belt_dictionary()
+def _belt_labels(store: Optional[dict]) -> Dict[str, dict]:
+    """``{role: {"label", "sensor"}}`` stored with the results of this run."""
+    return dict((_load_status(store) or {}).get("belt_labels", {}))
 
 
-def _belt_label(name: str) -> str:
-    """Readable label for a BELT visualization name."""
-    spec = _belt_dictionary()
+def _belt_role(name: str) -> str:
     match = re.match(r"(?:contact-)?([a-z]+)_", name)
-    role = match.group(1) if match else name
-    for section in ("belt_elements", "sliprings", "retractors", "contacts"):
-        entry = dict(spec.get(section, {})).get(role)
-        if entry:
-            return str(entry.get("label", role))
-    return name.replace("_", " ")
+    return match.group(1) if match else name
+
+
+def _belt_label(name: str, labels: Mapping[str, dict]) -> str:
+    """Readable label for a BELT visualization name (role label of this run)."""
+    role = _belt_role(name)
+    entry = labels.get(role)
+    return str(entry.get("label", role)) if entry else role
+
+
+def _role_peaks(values: Dict[str, float], pattern: str) -> List[Tuple[str, float]]:
+    """``[(role, value)]`` for derived keys like ``<role>_belt_peak_force``."""
+    regex = re.compile(pattern)
+    return [(m.group(1), v) for k, v in values.items()
+            for m in [regex.match(k)] if m and v is not None]
 
 
 def _belt_card(label: str, value: Optional[float], unit: str, hint: str) -> dbc.Col:
@@ -1013,53 +1202,168 @@ def _belt_card(label: str, value: Optional[float], unit: str, hint: str) -> dbc.
     ]), className="h-100"), md=4, lg=3, className="mb-2")
 
 
-def _belt_cards(values: Dict[str, float]) -> dbc.Row:
+def _belt_cards(values: Dict[str, float], labels: Mapping[str, dict]) -> dbc.Row:
     peak_element = _get(values, "belt_max_force_element")
     peak_t = _get(values, "belt_max_force_time")
-    onset = _get(values, "load_limiter_onset")
-    duration = _get(values, "load_limiter_duration")
     fired = _get(values, "pretensioner_firing_time")
+    fired_from = ("from the keywords" if _get(values, "pretensioner_firing_from_keywords")
+                  else "estimated from the fastest pull-in")
     payout = _get(values, "payout_after_pretensioning")
-    occupant = _get(values, "belt_contact_occupant_peak_force")
-    shoulder_t = _get(values, "shoulder_belt_peak_time")
+    level = _get(values, "load_limiter_level")
+    top = _get(values, "load_limiter_top_level")
+    contacts = _role_peaks(values, r"^belt_contact_([a-z]+)_peak_force$")
+    contact = max(contacts, key=lambda item: item[1]) if contacts else None
+
+    def label(role: str) -> str:
+        return str(labels.get(role, {}).get("label", role))
+
+    def belt_hint(role: str) -> str:
+        time = _get(values, f"{role}_belt_peak_time")
+        sensor = labels.get(role, {}).get("sensor", "")
+        return ", ".join(part for part in (
+            f"at {time:.0f} ms" if time is not None else "",
+            f"{sensor} position" if sensor else "") if part)
+
     return dbc.Row([
-        _belt_card("Shoulder belt force (peak)", _get(values, "shoulder_belt_peak_force"), "kN",
-                   f"at {shoulder_t:.0f} ms, above the occupant (B3-like)"
-                   if shoulder_t is not None else ""),
-        _belt_card("Lap belt force (peak)", _get(values, "lap_belt_peak_force"), "kN",
-                   "outboard, near the anchor (B6-like)"),
+        _belt_card(f"Belt force (peak): {label(role)}", value, "kN", belt_hint(role))
+        for role, value in _role_peaks(values, r"^([a-z]+)_belt_peak_force$")
+    ] + [
         _belt_card("Highest belt force anywhere", _get(values, "belt_max_force"), "kN",
-                   f"element {peak_element:.0f} at {peak_t:.0f} ms (over all 1D belt elements)"
+                   f"tension in element {peak_element:.0f} at {peak_t:.0f} ms (highest "
+                   "over all 1D belt elements, sbtout)"
                    if peak_element is not None and peak_t is not None
-                   else "over all 1D belt elements"),
-        _belt_card("Load-limiter level", _get(values, "load_limiter_level"), "kN",
-                   f"from {onset:.0f} ms for {duration:.0f} ms"
-                   if onset is not None and duration is not None else ""),
+                   else "tension, highest over all 1D belt elements"),
+        _belt_card("Load-limiter force (peak)", _get(values, "load_limiter_peak_force"), "kN",
+                   _limiter_line(values).replace("Load limiter: ", "")
+                   + (f"; model curve {level:.1f} \u2192 {top:.1f} kN"
+                      if level is not None and top is not None else "")),
+        _belt_card("Load-limiter pay-out", _get(values, "load_limiter_payout"), "mm",
+                   "limiter deflection (deforc) or retractor pull-out"),
         _belt_card("Pretensioner pull-in", _get(values, "pretensioner_pull_in"), "mm",
-                   f"fires at {fired:.1f} ms" if fired is not None else ""),
+                   f"fires at {fired:.1f} ms ({fired_from})" if fired is not None else ""),
         _belt_card("Load-limiter energy", _get(values, "limiter_energy"), "J",
-                   f"belt paid out after pretensioning: {payout:.1f} mm"
-                   if payout is not None else ""),
+                   "force \u00d7 pay-out of the limiter"
+                   + (f"; retractor paid out {payout:.1f} mm after pretensioning"
+                      if payout is not None else "")),
         _belt_card("Pretensioner work", _get(values, "pretensioner_work"), "J",
                    "energy spent pulling the slack in"),
-        _belt_card("Belt \u2192 occupant contact (peak)", occupant, "kN",
-                   "all belt contact with the body"),
+        _belt_card("Belt contact with the body (peak)",
+                   contact[1] if contact else None, "kN",
+                   (f"{label(contact[0])}; " if contact else "")
+                   + "resultant contact force (rcforc), the largest of the belt contacts; "
+                   "larger than any belt tension because the belt wraps around the body"),
+        _belt_card("Belt fabric energy (peak)", _get(values, "belt_fabric_energy_max"), "J",
+                   "internal energy of the 2D webbing parts (matsum, summed)"),
+    ] + [
+        _belt_card(f"Anchor force: {label}", value, "kN", "peak (sbtout)")
+        for label, value in _anchor_peaks(values)
     ], className="mb-3")
+
+
+
+def _anchor_peaks(values: Dict[str, float]) -> List[Tuple[str, float]]:
+    prefix = "belt_anchor_peak_force["
+    return [(name[len(prefix):-1], value) for name, value in values.items()
+            if name.startswith(prefix)]
+
+
+def _series_figure(series: Dict[str, Tuple[np.ndarray, np.ndarray]], title: str,
+                   y_title: str, colors: Sequence[str] = (),
+                   dashed: Sequence[str] = ()) -> go.Figure:
+    """Line chart of ``{name: (time, values)}``."""
+    figure = go.Figure()
+    for index, (name, (time, data)) in enumerate(series.items()):
+        line = dict(width=3 if name in dashed else 2)
+        if colors:
+            line["color"] = colors[index % len(colors)]
+        if name in dashed:
+            line["dash"] = "dash"
+        figure.add_trace(go.Scattergl(x=time, y=data, mode="lines", name=name, line=line))
+    figure.update_layout(title=title, xaxis_title="time [ms]", yaxis_title=y_title,
+                         **GRAPH_LAYOUT)
+    if not series:
+        figure.add_annotation(text="no data in this run", showarrow=False,
+                              xref="paper", yref="paper", x=0.5, y=0.5)
+    return figure
+
+
+def _extra_series(store: Optional[dict],
+                  file_name: str) -> Dict[str, Tuple[np.ndarray, np.ndarray]]:
+    if not store or not store.get("output_dir"):
+        return {}
+    return read_series_csv(Path(store["output_dir"]) / file_name)
+
+
+def _belt_anchor_figure(store: Optional[dict]) -> go.Figure:
+    series = {name.split("|", 1)[1]: data
+              for name, data in _extra_series(store, BELT_EXTRA_CSV).items()
+              if name.startswith("anchor|")}
+    return _series_figure(series, "Belt force at the anchors", "force [kN]")
+
+
+def _fabric_energy_figure(store: Optional[dict]) -> go.Figure:
+    series = {name.split("|", 1)[1]: data
+              for name, data in _extra_series(store, BELT_EXTRA_CSV).items()
+              if name.startswith("fabric|")}
+    total = [name for name in series if name.startswith("Sum")]
+    return _series_figure(series, "Internal energy of the belt webbing", "energy [J]",
+                          dashed=total)
+
+
+# --- Airbags ------------------------------------------------------------------
+def _airbag_names(values: Dict[str, float]) -> List[str]:
+    return [name[len("airbag_"):-len("_peak_volume")] for name in values
+            if name.startswith("airbag_") and name.endswith("_peak_volume")]
+
+
+def _airbag_card(values: Dict[str, float]) -> Optional[dbc.Col]:
+    """Airbag summary (engineering values, no injury limit)."""
+    names = _airbag_names(values)
+    if not names:
+        return None
+    deployed = [n for n in names if values.get(f"airbag_{n}_deployed")]
+    forces = [(values[f"airbag_{n}_peak_contact_force"], n) for n in names
+              if f"airbag_{n}_peak_contact_force" in values]
+    peak, which = max(forces) if forces else (None, "")
+    lines = [f"Deployed: {', '.join(deployed) if deployed else 'none'} "
+             f"(of {', '.join(names)})"]
+    for n in deployed:
+        lines.append(f"{n}: peak pressure {values.get(f'airbag_{n}_peak_pressure', 0):.0f} "
+                     f"kPa (absolute), volume {values.get(f'airbag_{n}_peak_volume', 0):.0f} L")
+    headline = "highest airbag-to-occupant contact force"
+    if which:
+        headline += f" ({which})"
+    return _card("Airbags", None, "", "n/a" if peak is None else f"{peak:.2f} kN",
+                 headline + "; engineering value, no injury limit", lines)
+
+
+#: (series suffix in the airbag CSV, chart title, y-axis title)
+AIRBAG_CHARTS = (
+    ("_pressure [kPa]", "Airbag pressure (absolute)", "pressure [kPa]"),
+    ("_volume [L]", "Airbag volume", "volume [L]"),
+    ("_internal_energy [J]", "Gas internal energy", "energy [J]"),
+    ("_contact_force [kN]", "Airbag to occupant contact force", "force [kN]"),
+)
+
+
+def _airbag_figures(store: Optional[dict]) -> List[go.Figure]:
+    series = _extra_series(store, AIRBAG_CSV)
+    out = []
+    for suffix, title, unit in AIRBAG_CHARTS:
+        chosen = {name[:-len(suffix)]: data for name, data in series.items()
+                  if name.endswith(suffix)}
+        out.append(_series_figure(chosen, title, unit, colors=style.AIRBAG_COLORS))
+    return out
 
 
 def _belt_force_figure(store: Optional[dict], values: Dict[str, float]) -> go.Figure:
     series = _signals(store, BELT, r"_belt_force$") + _signals(store, BELT, r"_retractor_force$")
+    labels = _belt_labels(store)
     figure = go.Figure()
     for name, time, data, _unit in series:
-        figure.add_trace(go.Scattergl(x=time, y=data, mode="lines", name=_belt_label(name)))
-    onset = _get(values, "load_limiter_onset")
-    duration = _get(values, "load_limiter_duration")
-    level = _get(values, "load_limiter_level")
-    if onset is not None and duration is not None:
-        figure.add_vrect(x0=onset, x1=onset + duration, line_width=0, layer="below",
-                         fillcolor=style.BELT_COLORS["plateau"],
-                         annotation_text=f"load limiter \u2248 {level:.2f} kN" if level else "",
-                         annotation_position="top left")
+        figure.add_trace(go.Scattergl(x=time, y=data, mode="lines",
+                                      name=_belt_label(name, labels)))
+    _mark_limiter(figure, values)
     figure.update_layout(title="Belt forces", xaxis_title="time [ms]",
                          yaxis_title="force [kN]", **GRAPH_LAYOUT)
     if not series:
@@ -1070,10 +1374,11 @@ def _belt_force_figure(store: Optional[dict], values: Dict[str, float]) -> go.Fi
 
 def _retractor_figure(store: Optional[dict], values: Dict[str, float]) -> go.Figure:
     series = _signals(store, BELT, r"_retractor_pull_out$")
+    labels = _belt_labels(store)
     figure = go.Figure()
     for name, time, data, _unit in series:
         figure.add_trace(go.Scattergl(x=time, y=data, mode="lines",
-                                      name=f"{_belt_label(name)}: pull-out"))
+                                      name=f"{_belt_label(name, labels)}: pull-out"))
     fired = _get(values, "pretensioner_firing_time")
     pulled = _get(values, "pretensioner_pull_in_time")
     if fired is not None and pulled is not None:
@@ -1088,37 +1393,134 @@ def _retractor_figure(store: Optional[dict], values: Dict[str, float]) -> go.Fig
 
 def _belt_contact_figure(store: Optional[dict]) -> go.Figure:
     series = _signals(store, BELT, r"^contact-.*_resultant_force$")
+    labels = _belt_labels(store)
     figure = go.Figure()
-    quiet = []
+    quiet, loaded = [], []
     for name, time, data, _unit in series:
-        figure.add_trace(go.Scattergl(x=time, y=data, mode="lines", name=_belt_label(name)))
+        label = _belt_label(name, labels)
+        figure.add_trace(go.Scattergl(x=time, y=data, mode="lines", name=label))
         finite = [v for v in data if v == v]
-        if not finite or max(finite) < 0.05:
-            quiet.append(_belt_label(name))
+        (quiet if not finite or max(finite) < 0.05 else loaded).append(label)
     figure.update_layout(title="Belt-to-body contact force", xaxis_title="time [ms]",
                          yaxis_title="contact force [kN]", **GRAPH_LAYOUT)
     if quiet:
         figure.add_annotation(
-            text="Near zero: " + ", ".join(quiet) + ". In this model the whole-body "
-                 "belt contact takes that load.",
+            text="Near zero: " + ", ".join(quiet) + "."
+                 + (" The belt load goes through: " + ", ".join(loaded) + "."
+                    if loaded else ""),
             showarrow=False, xref="paper", yref="paper", x=0, y=1.08, xanchor="left",
             font=dict(size=11))
     return figure
 
 
-def _limiter_energy_figure(store: Optional[dict]) -> go.Figure:
-    import numpy as np
+def _mark_limiter(figure: go.Figure, values: Dict[str, float]) -> None:
+    """Dashed line at the nominal limiter level; a dotted line where it was reached."""
+    level = _get(values, "load_limiter_level")
+    if level is None:
+        return
+    reached = _get(values, "load_limiter_reached")
+    figure.add_hline(y=level, line_dash="dash", line_color=style.LIMITER_MARK_COLOR,
+                     annotation_text=f"limiter level {level:.1f} kN"
+                     + ("" if reached else " (not reached)"),
+                     annotation_position="top left")
+    onset = _get(values, "load_limiter_onset")
+    if reached and onset is not None:
+        figure.add_vline(x=onset, line_dash="dot", line_color=style.LIMITER_MARK_COLOR,
+                         annotation_text=f"limiter engaged {onset:.0f} ms",
+                         annotation_position="bottom right")
 
+
+def _limiter_parts(store: Optional[dict]) -> Dict[str, Dict[str, Tuple[np.ndarray, np.ndarray]]]:
+    """``{kind: {label: (x, y)}}`` for kind limiter / limiterpayout / limitercurve."""
+    out: Dict[str, Dict[str, Tuple[np.ndarray, np.ndarray]]] = {}
+    for name, data in _extra_series(store, BELT_EXTRA_CSV).items():
+        kind, _sep, label = name.partition("|")
+        if kind.startswith("limiter"):
+            out.setdefault(kind, {})[label] = data
+    return out
+
+
+def _limiter_force_figure(store: Optional[dict], values: Dict[str, float]) -> go.Figure:
+    """Limiter force over time, nominal level dashed, engagement marked."""
+    parts = _limiter_parts(store)
     figure = go.Figure()
-    force = _signals(store, BELT, r"_retractor_force$")
-    pull = _signals(store, BELT, r"_retractor_pull_out$")
-    if force and pull and len(force[0][1]) == len(pull[0][1]):
-        time = np.asarray(force[0][1], dtype=float)
-        energy = cumulative_limiter_energy(time, np.asarray(force[0][2], dtype=float),
-                                           np.asarray(pull[0][2], dtype=float))
-        figure.add_trace(go.Scattergl(x=time, y=energy, mode="lines", name="limiter energy",
-                                      line=dict(color=style.SECTION_COLORS["belt"], width=3)))
-    figure.update_layout(title="Energy absorbed by the load limiter", xaxis_title="time [ms]",
+    for index, (label, (time, force)) in enumerate(parts.get("limiter", {}).items()):
+        color = style.LIMITER_COLORS[index % len(style.LIMITER_COLORS)]
+        figure.add_trace(go.Scattergl(x=time, y=force, mode="lines", name=label,
+                                      line=dict(color=color)))
+        level = _get(values, f"limiter_level[{label}]")
+        if level is not None:
+            reached = _get(values, f"limiter_reached[{label}]")
+            figure.add_hline(y=level, line_dash="dash", line_color=color, line_width=1,
+                             annotation_text=f"{label}: level {level:.1f} kN"
+                             + ("" if reached else " (not reached)"),
+                             annotation_position="top left", annotation_font_size=10)
+        onset = _get(values, f"limiter_onset[{label}]")
+        if onset is not None:
+            k = int(np.argmin(np.abs(time - onset)))
+            figure.add_trace(go.Scatter(
+                x=[onset], y=[force[k]], mode="markers+text", showlegend=False,
+                marker=dict(size=11, symbol="diamond", color=color),
+                text=[f"engaged {onset:.0f} ms"], textposition="top right"))
+    figure.update_layout(title="Load limiters: force", xaxis_title="time [ms]",
+                         yaxis_title="force [kN]", **GRAPH_LAYOUT)
+    if not parts.get("limiter"):
+        figure.add_annotation(text="no load limiter found in the model", showarrow=False,
+                              xref="paper", yref="paper", x=0.5, y=0.5)
+    return figure
+
+
+def _limiter_curve_figure(store: Optional[dict], values: Dict[str, float]) -> go.Figure:
+    """Force against pay-out: the run (solid) on the model's curve (dashed)."""
+    parts = _limiter_parts(store)
+    figure = go.Figure()
+    for index, (label, (_time, force)) in enumerate(parts.get("limiter", {}).items()):
+        color = style.LIMITER_COLORS[index % len(style.LIMITER_COLORS)]
+        payout = parts.get("limiterpayout", {}).get(label)
+        curve = parts.get("limitercurve", {}).get(label)
+        knee_x = _get(values, f"limiter_level_payout[{label}]")
+        knee_y = _get(values, f"limiter_level[{label}]")
+        if curve is not None and curve[0].size:
+            keep = curve[0] >= 0
+            x, y = curve[0][keep], curve[1][keep]
+            reach = float(np.nanmax(payout[1])) if payout is not None else 0.0
+            limit = max(2.0 * reach, 1.5 * (knee_x or 0.0), 1.0)
+            if x.size and x[-1] > limit:                # cut the long tail of the curve
+                k = int(np.argmax(x > limit))
+                x, y = np.append(x[:k], limit), np.append(y[:k], np.interp(limit, x, y))
+            figure.add_trace(go.Scatter(x=x, y=y, mode="lines", name=f"{label}: model curve",
+                                        line=dict(color=color, dash="dash")))
+        if payout is not None:
+            n = min(payout[1].size, force.size)
+            figure.add_trace(go.Scattergl(x=payout[1][:n], y=force[:n], mode="lines",
+                                          name=f"{label}: this run", line=dict(color=color)))
+        if knee_x is not None and knee_y is not None:
+            figure.add_trace(go.Scatter(
+                x=[knee_x], y=[knee_y], mode="markers+text", showlegend=False,
+                marker=dict(size=10, symbol="circle-open", color=color, line=dict(width=2)),
+                text=[f"limiter level {knee_y:.1f} kN"], textposition="bottom right"))
+    figure.update_layout(title="Load limiters: force vs pay-out", xaxis_title="pay-out [mm]",
+                         yaxis_title="force [kN]", **GRAPH_LAYOUT)
+    if not parts.get("limiter"):
+        figure.add_annotation(text="no load limiter found in the model", showarrow=False,
+                              xref="paper", yref="paper", x=0.5, y=0.5)
+    return figure
+
+
+def _limiter_energy_figure(store: Optional[dict]) -> go.Figure:
+    """Running energy absorbed by each limiter (force x pay-out)."""
+    parts = _limiter_parts(store)
+    figure = go.Figure()
+    for index, (label, (time, force)) in enumerate(parts.get("limiter", {}).items()):
+        payout = parts.get("limiterpayout", {}).get(label)
+        if payout is None:
+            continue
+        n = min(payout[1].size, force.size)
+        energy = cumulative_limiter_energy(time[:n], force[:n], payout[1][:n])
+        figure.add_trace(go.Scattergl(
+            x=time[:n], y=energy, mode="lines", name=label,
+            line=dict(color=style.LIMITER_COLORS[index % len(style.LIMITER_COLORS)], width=3)))
+    figure.update_layout(title="Energy absorbed by the load limiters", xaxis_title="time [ms]",
                          yaxis_title="energy [J]", **GRAPH_LAYOUT)
     return figure
 
@@ -1311,6 +1713,7 @@ def _quality_checks(values: Dict[str, float]) -> html.Div:
         value = _get(values, key)
         return "n/a" if value is None else fmt.format(value)
     hourglass, added = QUALITY_LIMITS["hourglass"], QUALITY_LIMITS["added_mass"]
+    spikes = _get(values, "quality_energy_spikes") or 0
     rows = [
         ("Hourglass energy (full model)", number("quality_hourglass_ratio", "{:.1f} %"),
          f"< {hourglass.value:g} {hourglass.unit}",
@@ -1323,10 +1726,18 @@ def _quality_checks(values: Dict[str, float]) -> html.Div:
          "monitored, no limit", dbc.Badge("Info", color="info")),
         ("Energy ratio at the end", number("quality_energy_ratio_final", "{:.3f}"),
          "close to 1", dbc.Badge("Info", color="info")),
-        ("Energy ratio furthest from 1",
+        ("Energy ratio furthest from 1" + (" (one-sample spikes left out)" if spikes else ""),
          number("quality_energy_ratio_extreme", "{:.2f}") + " at "
          + number("quality_energy_ratio_extreme_time", "{:.0f} ms"),
          "close to 1", dbc.Badge("Info", color="info")),
+        ("One-sample energy spikes",
+         "none" if not spikes else
+         f"{spikes:.0f}, first at " + number("quality_energy_spike_time", "{:.0f} ms")
+         + (", kinetic energy " + number("quality_energy_spike_kinetic", "{:.3g} J")
+            if _get(values, "quality_energy_spike_kinetic") is not None else ""),
+         "none; else check d3hsp and the model at that time",
+         dbc.Badge("Check", color="warning") if spikes else _check_badge(
+             None if _get(values, "quality_energy_spikes") is None else 1.0)),
         ("Lowest contact sliding energy", number("quality_sliding_energy_min", "{:.0f} J"),
          "should not be clearly negative", dbc.Badge("Info", color="info")),
         ("Simulation end time", number("quality_end_time", "{:.0f} ms"),
@@ -1340,8 +1751,12 @@ def _quality_checks(values: Dict[str, float]) -> html.Div:
                            for a, b, c, d in rows])], bordered=True, size="sm"),
         html.Div(["Limits: Euro NCAP CP 551", _info(
             "Euro NCAP CP 551 v1.1, sec. 5.2.1. CP 551 also asks for less than 10 mm "
-            "H-point settling in the first 5 ms; VIVA+ has no H-point history node, so "
-            "that check is not made here.", "restraint-info-cp551")],
+            "H-point settling in the first 5 ms; that needs an H-point history node, "
+            "which HIVE does not look for, so that check is not made here. A one-sample spike is a single output value "
+            "more than 10 times off the median of the 5 samples on each side (HIVE's "
+            "screening rule, no standard). A real energy change builds up over several "
+            "output steps, so a spike points at an output glitch or a sudden model event "
+            "(e.g. a prescribed curve ending).", "restraint-info-cp551")],
             className="text-muted small mb-3"),
     ])
 
@@ -1468,9 +1883,8 @@ def register_callbacks(app: Dash) -> None:
         Output("restraint-overview-table", "children"),
         Output("restraint-unavailable", "children"),
         Input(RESTRAINT_RESULTS_STORE_ID, "data"),
-        Input(RESTRAINT_RIB_AGE_ID, "value"),
     )
-    def update_overview(store: Optional[dict], age: int):
+    def update_overview(store: Optional[dict]):
         if not store:
             return ("No analysis run yet. Start it from the main page.",
                     None, go.Figure(), None, None)
@@ -1479,7 +1893,8 @@ def register_callbacks(app: Dash) -> None:
                     None, go.Figure(), None, None)
         status = _load_status(store)
         values = _values(status)
-        invalid = sampling.invalid_keys(status)
+        invalid = _invalid(status)
+        age = _age(values)
         rows = [
             ("HIC15", _get(values, "HIC15"), "-", HIC15_LIMITS),
             ("BrIC", _get(values, "BrIC"), "-", BRIC_LIMITS),
@@ -1493,13 +1908,19 @@ def register_callbacks(app: Dash) -> None:
                                      html.Th("Limits (indicative)")]))]
                 + [html.Tbody([html.Tr([
                     html.Td(name),
-                    html.Td("not valid" if _get(invalid, _OVERVIEW_KEYS.get(name, name)) else
-                            "n/a" if value is None else f"{value:.3g} {unit}"),
-                    html.Td(_limit_badges(index, value, limits)),
+                    html.Td("n/a" if value is None else
+                            f"{value:.3g} {unit} (not valid)"
+                            if _get(invalid, _OVERVIEW_KEYS.get(name, name))
+                            else f"{value:.3g} {unit}"),
+                    html.Td(_limit_badges(
+                        index, None if _get(invalid, _OVERVIEW_KEYS.get(name, name))
+                        else value, limits)),
                 ]) for index, (name, value, unit, limits) in enumerate(rows)])],
                 bordered=True, size="sm",
             ),
-            html.Div(["Red: limit exceeded · green: limit met", _info(
+            html.Div(["Red: limit exceeded · green: limit met · grey: not evaluated "
+                      "(no value, or not valid because the output was saved too rarely)",
+                      _info(
                 "Hover a limit badge to see where the limit comes from.",
                 "restraint-info-badges")], className="text-muted small mb-3"),
         ])
@@ -1515,7 +1936,11 @@ def register_callbacks(app: Dash) -> None:
             message = html.Span(["Results ready", _info(
                 f"Results folder: {store.get('output_dir')}", "restraint-info-results",
                 placement="bottom")])
-        return (message, [_sampling_alert(status), _summary_cards(values, age, invalid)],
+        occupant = _occupant_text(status)
+        if occupant:
+            message = html.Span([message, html.Br(), html.Span(occupant, className="small")])
+        return (message, [_sampling_alert(status),
+                          _summary_cards(values, age, invalid, _belt_labels(store))],
                 _ais_figure(values, age), table, _unavailable(status))
 
     @app.callback(
@@ -1539,18 +1964,26 @@ def register_callbacks(app: Dash) -> None:
         values = _values(status)
         hic = _get(values, "HIC15")
         risk = _get(values, "HIC15_risk_AIS3+")
+        invalid = _invalid(status)
+        hic_valid = not _get(invalid, "HIC15")
         plain = _plain(
             "HIC measures how violently the head is shaken by a blow; crash-test "
             "dummies must stay below 700. "
-            + (f"Here HIC is {hic:.0f}, which corresponds to a {_pct(risk)} chance of a "
-               "serious head injury." if hic is not None else "HIC was not evaluated.")
+            + ("HIC was not evaluated." if hic is None else
+               f"Here HIC is {hic:.0f}, which corresponds to a {_pct(risk)} chance of a "
+               "serious head injury." if hic_valid else
+               _flagged(f"Here HIC is {hic:.0f}, but it is not valid", "HIC15", invalid)
+               + ", so no injury risk is given.")
             + " BrIC and DAMAGE describe brain strain from head rotation.")
         cards = _metric_cards([
-            ("HIC15", hic, "", "head impact severity (limit 700)"),
+            ("HIC15", hic, "", _flagged("head impact severity (limit 700)", "HIC15",
+                                        invalid)),
             ("Serious head injury (AIS 3+)", risk, "%", "from HIC (NHTSA)"),
             ("BrIC", _get(values, "BrIC"), "", "brain rotation (1.0 = critical)"),
             ("Peak head acceleration",
-             _get(values, "head_peak_resultant_acceleration"), "g", "1 g = gravity"),
+             _get(values, "head_peak_resultant_acceleration"), "g",
+             _flagged("CFC 1000, 1 g = gravity", "head_peak_resultant_acceleration",
+                      invalid)),
             ("Brain injury AIS 1+ (DAMAGE)", _get(values, "DAMAGE_risk_AIS1"), "%",
              "VIVA+ risk function"),
             ("Brain injury AIS 2+ (DAMAGE)", _get(values, "DAMAGE_risk_AIS2"), "%",
@@ -1562,7 +1995,7 @@ def register_callbacks(app: Dash) -> None:
         return (
             plain,
             html.Div([cards, _unavailable(status, HEAD)]),
-            _hic_risk_figure(hic),
+            _hic_risk_figure(hic if hic_valid else None),
             _time_figure(_signals(store, HEAD, r"resultant_acceleration"),
                          "Head acceleration", "acceleration"),
             _time_figure(_signals(store, HEAD, r"head_r[xyz]_velocity"),
@@ -1584,18 +2017,26 @@ def register_callbacks(app: Dash) -> None:
         status = _load_status(store)
         values = _values(status)
         nic = _get(values, "NIC_max")
+        invalid = _invalid(status)
+        higher, lower = (limit.value for limit in NIC_LIMITS.values())
         plain = _plain(
-            "NIC measures the whip-like motion between head and upper back. Values "
-            "above 15 suggest a risk of minor neck injury. "
-            + (f"Here NIC is {nic:.0f}." if nic is not None else "NIC was not evaluated."))
+            "NIC measures the whip-like motion between head and upper back. It was "
+            "made for rear impacts (whiplash): Euro NCAP rates it good below "
+            f"{higher:g} and poor above {lower:g} m²/s² in its rear-impact test. In a "
+            "frontal crash it is indicative only, and it jumps when the head hits "
+            "something, because it adds 0.2 × the head-to-T1 acceleration. "
+            + (_flagged(f"Here NIC is {nic:.0f}.", "NIC_max", invalid)
+               if nic is not None else "NIC was not evaluated."))
         nij = values.get("Nij")
         measured = values.get("Nij_method_measured")
         method = ("measured (load cell)" if measured else "calculated from head motion "
                   "(indicative)") if nij is not None else ""
         cards = _metric_cards([
-            ("Nij", nij, "", f"limit 1.0 (FMVSS 208), {method}" if method else
-             "needs a neck load cell or the head mass (d3hsp)"),
-            ("NIC max", nic, "m²/s²", "tolerance 15"),
+            ("Nij", nij, "", _flagged(f"limit 1.0 (FMVSS 208), {method}", "Nij", invalid)
+             if method else "needs a neck load cell or the head mass (d3hsp)"),
+            ("NIC max", nic, "m²/s²",
+             _flagged(f"Euro NCAP rear impact {higher:g} / {lower:g}; frontal: "
+                      "indicative", "NIC_max", invalid)),
             ("Minor neck injury (AIS 1)", _get(values, "NIC_risk"), "%",
              "VIVA+ risk function"),
         ] + ([("Nij, calculated (cross-check)", values["Nij_calculated"], "",
@@ -1607,8 +2048,9 @@ def register_callbacks(app: Dash) -> None:
         nic_series = _signals(store, NECK, r"(^|_)NIC$")
         figure = _time_figure(nic_series, "Neck Injury Criterion over time", "NIC")
         for label, limit in NIC_LIMITS.items():
-            figure.add_hline(y=limit.value, line_dash="dash", line_color=style.DANGER,
-                             annotation_text=f"{label} ({limit.value:g})")
+            figure.add_hline(y=limit.value, line_dash="dash",
+                             line_color=LIMIT_COLORS.get(limit.band, style.DANGER),
+                             annotation_text=f"{label} ({limit.value:g}, rear impact)")
         return (
             plain,
             html.Div([cards, _unavailable(status, NECK)]),
@@ -1633,23 +2075,24 @@ def register_callbacks(app: Dash) -> None:
         Output("restraint-thorax-rib-strain-graph", "figure"),
         Output("restraint-thorax-rib-risk-graph", "figure"),
         Input(RESTRAINT_RESULTS_STORE_ID, "data"),
-        Input(RESTRAINT_RIB_AGE_ID, "value"),
     )
-    def update_thorax(store: Optional[dict], age: int):
+    def update_thorax(store: Optional[dict]):
         status = _load_status(store)
         values = _values(status)
+        age = _age(values)
         expected = _get(values, f"expected_fractured_ribs_{age}YO")
         serious = _get(values, f"thorax_risk_AIS3+_{age}YO")
         plain = _plain(
             "The seat belt loads the chest. Older bones break more easily, so the "
-            "risk depends on the age chosen at the top of the page. "
+            f"risk depends on age; here it is {_age_text(values)}. The age is an "
+            "input of the simulation, so HIVE does not change it. "
             + (f"For a {age}-year-old about {expected:.1f} ribs are expected to break; "
                f"the chance of 3 or more broken ribs (serious, AIS 3) is "
                f"{_pct(serious)}." if expected is not None else ""))
         cards = _metric_cards([
             ("Chest compression", _get(values, "chest_deflection_max"), "mm",
              "mid-sternum to T8"),
-            ("Expected broken ribs", expected, "", f"age {age}"),
+            ("Expected broken ribs", expected, "", f"age {age} (model)"),
             ("At least 1 broken rib", _get(values, f"thorax_risk_AIS1+_{age}YO"), "%",
              "AIS 1+"),
             ("3 or more broken ribs", serious, "%", "AIS 3+ (serious)"),
@@ -1670,23 +2113,54 @@ def register_callbacks(app: Dash) -> None:
         Output("restraint-lower-plain", "children"),
         Output("restraint-lower-metrics", "children"),
         Output("restraint-lower-pelvis-graph", "figure"),
-        Output("restraint-lower-spine-graph", "figure"),
         Input(RESTRAINT_RESULTS_STORE_ID, "data"),
     )
     def update_lower(store: Optional[dict]):
         status = _load_status(store)
         values = _values(status)
+        invalid = _invalid(status)
+        pelvis = _get(values, "pelvis_peak_resultant_acceleration")
         plain = _plain(
-            "No injury risk can be given for the legs and lower back yet: the "
-            "simulation has no virtual load cells there. The pelvis acceleration and "
-            "the forces in the spine discs are shown for engineers.")
+            "No injury risk function exists for the pelvis and legs of the human body "
+            "model. The femur force is compared with crash-test dummy limits when the "
+            "simulation has femur load cells; the pelvis acceleration is shown for "
+            "engineers.")
         cards = _metric_cards([
-            ("Pelvis peak acceleration",
-             _get(values, "pelvis_peak_resultant_acceleration"), "g", "1 g = gravity"),
+            ("Pelvis peak acceleration", pelvis, "g",
+             _flagged("pelvis history node, 1 g = gravity",
+                      "pelvis_peak_resultant_acceleration", invalid)),
+            ("Femur left peak force", values.get("femur_left_peak_force"), "kN",
+             "load cell (secforc)"),
+            ("Femur right peak force", values.get("femur_right_peak_force"), "kN",
+             "load cell (secforc)"),
+        ])
+        return (
+            plain,
+            html.Div([cards, _unavailable(status, LOWER)]),
+            _time_figure(_signals(store, LOWER, r"pelvis"),
+                         "Pelvis acceleration", "acceleration"),
+        )
+
+    @app.callback(
+        Output("restraint-spine-plain", "children"),
+        Output("restraint-spine-metrics", "children"),
+        Output("restraint-spine-graph", "figure"),
+        Input(RESTRAINT_RESULTS_STORE_ID, "data"),
+    )
+    def update_spine(store: Optional[dict]):
+        status = _load_status(store)
+        values = _values(status)
+        plain = _plain(
+            "The forces through the discs of the back show how the belt and the seat "
+            "load the spine. There is no injury limit for them in the human body "
+            "model, so they are engineering values.")
+        cards = _metric_cards([
             ("Thoracic spine max tension", _get(values, "spine_beam_max_tension"), "kN",
              "discs pulled apart"),
             ("Thoracic spine max compression",
              _get(values, "spine_beam_max_compression"), "kN", "discs pressed together"),
+            ("Lumbar (L2) peak force", values.get("lumbar_peak_force"), "kN",
+             "load cell (secforc)"),
         ])
         spine = _signals(store, LOWER, r"_axial$")
         colors = sample_colorscale("Viridis", [i / max(len(spine) - 1, 1)
@@ -1694,13 +2168,7 @@ def register_callbacks(app: Dash) -> None:
         spine_figure = _time_figure(spine, "Thoracic spine disc forces (top to bottom)",
                                     "axial force", colors=colors)
         spine_figure.update_layout(legend_title_text="Disc level:")
-        return (
-            plain,
-            html.Div([cards, _unavailable(status, LOWER)]),
-            _time_figure(_signals(store, LOWER, r"pelvis"),
-                         "Pelvis acceleration", "acceleration"),
-            spine_figure,
-        )
+        return plain, cards, spine_figure
 
     @app.callback(
         Output("restraint-details-files", "children"),
@@ -1723,9 +2191,13 @@ def register_callbacks(app: Dash) -> None:
         Output("restraint-belt-plain", "children"),
         Output("restraint-belt-metrics", "children"),
         Output("restraint-belt-force-graph", "figure"),
+        Output("restraint-belt-limiter-graph", "figure"),
+        Output("restraint-belt-limiter-curve-graph", "figure"),
         Output("restraint-belt-retractor-graph", "figure"),
         Output("restraint-belt-contact-graph", "figure"),
         Output("restraint-belt-energy-graph", "figure"),
+        Output("restraint-belt-anchor-graph", "figure"),
+        Output("restraint-belt-fabric-graph", "figure"),
         Output("restraint-belt-unavailable", "children"),
         Input(RESTRAINT_RESULTS_STORE_ID, "data"),
     )
@@ -1733,14 +2205,49 @@ def register_callbacks(app: Dash) -> None:
         status = _load_status(store)
         values = _values(status)
         plain = _plain(
-            "The belt holds the occupant to the seat. In the first milliseconds the "
-            "pretensioner pulls the slack out of the belt; when the force on the chest "
-            "reaches a set level the load limiter lets belt out so the force stays capped "
-            "instead of rising further.")
-        return (plain, _belt_cards(values),
-                _belt_force_figure(store, values), _retractor_figure(store, values),
+            "The belt holds the occupant to the seat. When the crash starts the "
+            "pretensioner pulls the slack out of the belt; when the belt force reaches "
+            "the load limiter's level the limiter lets belt out so the force stays "
+            "capped instead of rising further.")
+        return (plain, _belt_cards(values, _belt_labels(store)),
+                _belt_force_figure(store, values), _limiter_force_figure(store, values),
+                _limiter_curve_figure(store, values), _retractor_figure(store, values),
                 _belt_contact_figure(store), _limiter_energy_figure(store),
+                _belt_anchor_figure(store), _fabric_energy_figure(store),
                 _unavailable(status, BELT))
+
+    @app.callback(
+        Output("restraint-airbag-plain", "children"),
+        Output("restraint-airbag-metrics", "children"),
+        Output("restraint-airbag-pressure-graph", "figure"),
+        Output("restraint-airbag-volume-graph", "figure"),
+        Output("restraint-airbag-energy-graph", "figure"),
+        Output("restraint-airbag-contact-graph", "figure"),
+        Input(RESTRAINT_RESULTS_STORE_ID, "data"),
+    )
+    def update_airbag(store: Optional[dict]):
+        status = _load_status(store)
+        values = _values(status)
+        names = _airbag_names(values)
+        plain = _plain(
+            "The airbags inflate with gas when the crash sensor fires and catch the "
+            "occupant. Pressure, volume and gas energy come from the airbag output "
+            "(abstat); the force on the occupant from the airbag contacts (rcforc). "
+            "There is no injury limit for these values.")
+        cards = _metric_cards([
+            (f"{n} peak pressure", values.get(f"airbag_{n}_peak_pressure"), "kPa",
+             "absolute" + (" (not deployed)" if not values.get(f"airbag_{n}_deployed")
+                           else f", at {values.get(f'airbag_{n}_peak_pressure_time', 0):.0f} ms"))
+            for n in names
+        ] + [
+            (f"{n} contact force (peak)", values.get(f"airbag_{n}_peak_contact_force"), "kN",
+             f"at {values[f'airbag_{n}_peak_contact_force_time']:.0f} ms"
+             if f"airbag_{n}_peak_contact_force_time" in values else "no contact output")
+            for n in names
+        ]) if names else html.Div("No airbag output (abstat) in this run.",
+                                  className="text-muted mb-2")
+        return (plain, html.Div([cards, _unavailable(status, "AIRBAG")]),
+                *_airbag_figures(store))
 
     @app.callback(
         Output("restraint-quality-checks", "children"),

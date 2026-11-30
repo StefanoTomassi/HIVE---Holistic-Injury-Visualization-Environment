@@ -56,8 +56,9 @@ def main() -> None:
     restraint_page.register_callbacks(app)
     project_page.register_callbacks(app)
     compare_page.register_callbacks(app)
-    # "Compare two simulations" card at the end of the main page
-    select_data.layout.children.append(compare_page.home_card())
+    # "HIVE workspace" home card at the top of the main page: opens the workspace
+    # page, which lists the analysed simulations and compares two of them
+    select_data.layout.children.insert(0, project_page.home_card())
 
     @app.callback(
         Output("url", "pathname"),

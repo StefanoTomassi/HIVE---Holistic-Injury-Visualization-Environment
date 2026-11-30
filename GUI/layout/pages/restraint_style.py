@@ -25,9 +25,9 @@ NEUTRAL = "#5f6b76"
 
 #: Transparent fills for risk bands drawn behind bar charts.
 BAND_FILL = {
-    "low": "rgba(31, 157, 85, 0.08)",
-    "medium": "rgba(217, 119, 6, 0.08)",
-    "high": "rgba(214, 69, 69, 0.08)",
+    "low": "rgba(31, 157, 85, 0.10)",
+    "medium": "rgba(217, 119, 6, 0.10)",
+    "high": "rgba(214, 69, 69, 0.10)",
 }
 
 #: Limit lines: regulatory/tolerance = red, lower performance = amber,
@@ -39,12 +39,14 @@ LIMIT_COLORS = {
     "higher_performance": SUCCESS,
 }
 
-#: Sequential severity palette (light -> dark) so that worse = darker.
+#: Sequential severity palette (light -> dark) so that worse = darker. One hue
+#: family (ColorBrewer BuPu), so the bars never look like the green / orange /
+#: red risk bands drawn behind them.
 AIS_COLORS = {
-    "AIS1+": "#f6c87a",
-    "AIS2+": WARNING,
-    "AIS3+": DANGER,
-    "AIS4+": "#7a1f1f",
+    "AIS1+": "#9ebcda",
+    "AIS2+": "#8c96c6",
+    "AIS3+": "#8856a7",
+    "AIS4+": "#810f7c",
 }
 
 # --- Categorical colours (same Okabe-Ito based set as the whiplash page) -----
@@ -56,6 +58,8 @@ SECTION_COLORS = {
     "thorax": "#cc78bc",
     "lower": "#ca9161",
     "belt": "#e69f00",
+    "spine": "#009e73",
+    "airbag": "#0072b2",
     "quality": "#949494",
     "details": NEUTRAL,
 }
@@ -83,6 +87,10 @@ LIGAMENT_STATUS_COLORS = {
 }
 
 #: Seatbelt charts: shaded load-limiter plateau and pretensioner phase.
+#: Load limiters (shoulder, lap, ...): Okabe-Ito vermillion, bluish green, purple.
+LIMITER_COLORS = ("#d55e00", "#009e73", "#cc79a7")
+#: Main limiter level on the belt force chart (neutral: the lines there are belts).
+LIMITER_MARK_COLOR = "#555555"
 BELT_COLORS = {
     "plateau": "rgba(217, 119, 6, 0.10)",
     "pretension": "rgba(0, 87, 184, 0.08)",
@@ -125,3 +133,6 @@ def graph_config(filename: str) -> dict:
         "modeBarButtonsToRemove": ["lasso2d", "select2d"],
         "toImageButtonOptions": {"format": "svg", "filename": filename, "scale": 2},
     }
+
+#: One line per airbag (Okabe-Ito, colour-blind safe), in the order found.
+AIRBAG_COLORS = ("#0072b2", "#d55e00", "#009e73", "#cc79a7", "#e69f00")

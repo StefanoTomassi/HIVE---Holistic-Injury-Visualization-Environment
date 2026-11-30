@@ -1,4 +1,4 @@
-"""Compare two simulations, A and B (``/compare`` and a card on the main page).
+"""Compare two simulations, A and B (``/compare``; opened from the HIVE workspace page).
 
 The numbers come from ``restraint_system_analysis.compare``. The charts reuse the
 restraint page's figure helpers, drawn for A and B on the same axes (A solid,
@@ -25,7 +25,7 @@ from restraint_system_analysis import sampling
 
 COMPARE_PAGE_PATH = "/compare"
 COMPARE_STORE_ID = "compare-store"
-PAGE, HOME = "compare", "home-compare"  # id prefixes of the two pickers
+PAGE = "compare"  # id prefix of the two pickers
 A_COLOR, B_COLOR = style.colorway()[0], style.WARNING
 A_SHADES = (A_COLOR, "#5b9bd5", "#0b2e59", "#9cc3ee")
 B_SHADES = (B_COLOR, "#f2a65a", "#8a4b00", "#f8cf9c")
@@ -41,7 +41,8 @@ VERDICT_LOOK = {  # text, colour, symbol
 }
 OVERVIEW = "overview"
 TABS = ((OVERVIEW, "All values"), (cmp.HEAD, "Head"), (cmp.NECK, "Neck"),
-        (cmp.THORAX, "Chest"), (cmp.LOWER, "Lower body"), (cmp.BELT, "Seatbelt"),
+        (cmp.THORAX, "Chest"), (cmp.LOWER, "Lower body"), (cmp.SPINE, "Spine"),
+        (cmp.BELT, "Seatbelt"), (cmp.AIRBAG, "Airbags"),
         (cmp.QUALITY, "Simulation quality"), ("motion", "Occupant motion"))
 SIMILAR_HELP = (
     f"Changes smaller than {100 * cmp.SIMILAR_RELATIVE:.0f} % (or, for risks, smaller "
@@ -124,21 +125,6 @@ def _pickers(prefix: str, swap: bool) -> dbc.Row:
     cols = [dbc.Col(_picker(prefix, *SIDES[0]), xs=12, md=True), middle,
             dbc.Col(_picker(prefix, *SIDES[1]), xs=12, md=True)]
     return dbc.Row([c for c in cols if c is not None], className="g-2 align-items-stretch")
-
-
-def home_card() -> dbc.Card:
-    """'Compare two simulations' card for the main page (styled like its cards)."""
-    return dbc.Card(dbc.CardBody([
-        html.H4("Compare two simulations", className="card-title"),
-        html.P("Put two restraint analyses side by side: which body regions got better "
-               "or worse, and by how much. A run that has not been analysed yet can be "
-               "analysed from here.", className="card-text"),
-        _study_bar(HOME),
-        _pickers(HOME, swap=False),
-        html.Div(id=f"{HOME}-message", className="small mt-2"),
-        dbc.Button("Compare", id=f"{HOME}-go", color="primary", className="mt-2",
-                   disabled=True),
-    ]))
 
 
 SHIFT_RANGE_MS = 500
@@ -534,15 +520,25 @@ def _tab_content(tab: str, a: dict, b: dict, shift_a: float = 0.0,
             _graph(pair(lambda s: rp._time_figure(rp._signals(s, rp.LOWER, r"pelvis"),
                                                   "Pelvis acceleration", "acceleration")),
                    "pelvis"),
+        ]
+    if tab == "spine":
+        return [
             _graph(pair(lambda s: rp._time_figure(rp._signals(s, rp.LOWER, r"_axial$"),
-                                                  "Lumbar spine disc forces", "force")),
+                                                  "Thoracic spine disc forces", "force")),
                    "spine"),
         ]
+    if tab == "airbag":
+        figures = [pair(lambda s, i=i: rp._airbag_figures(s)[i])
+                   for i in range(len(rp.AIRBAG_CHARTS))]
+        return [_graph(figure, f"airbag_{i}") for i, figure in enumerate(figures)]
     if tab == "belt":
         return [
             _graph(pair(lambda s: rp._belt_force_figure(s, {})), "belt_force"),
+            _graph(pair(lambda s: rp._limiter_force_figure(s, {})), "limiter_force"),
             _graph(pair(lambda s: rp._retractor_figure(s, {})), "retractor"),
             _graph(pair(rp._limiter_energy_figure), "limiter"),
+            _graph(pair(rp._belt_anchor_figure), "anchors"),
+            _graph(pair(rp._fabric_energy_figure), "fabric"),
         ]
     if tab == "quality":
         return [
@@ -566,7 +562,8 @@ def _tab_content(tab: str, a: dict, b: dict, shift_a: float = 0.0,
 
 #: tab -> chart group of :func:`_tab_content`
 _CHART_KEYS = {cmp.HEAD: "head", cmp.NECK: "neck", cmp.THORAX: "chest", cmp.LOWER: "lower",
-               cmp.BELT: "belt", cmp.QUALITY: "quality", "motion": "motion"}
+               cmp.SPINE: "spine", cmp.BELT: "belt", cmp.AIRBAG: "airbag",
+               cmp.QUALITY: "quality", "motion": "motion"}
 
 
 def _tab(tab: str, a: dict, b: dict, rows: Sequence[cmp.Row],
@@ -723,9 +720,8 @@ def _register_study_bar(app: Dash, prefix: str, store_id: str) -> None:
 def register_callbacks(app: Dash) -> None:
     from GUI.layout.pages.project_page import PROJECT_STORE_ID
 
-    for prefix in (PAGE, HOME):
-        _register_study_bar(app, prefix, PROJECT_STORE_ID)
-        _register_picker(app, prefix, PROJECT_STORE_ID)
+    _register_study_bar(app, PAGE, PROJECT_STORE_ID)
+    _register_picker(app, PAGE, PROJECT_STORE_ID)
 
     # --- compare page ---
     @app.callback(
@@ -806,43 +802,6 @@ def register_callbacks(app: Dash) -> None:
         if not ctx.triggered_id or not any(clicks or []):
             raise PreventUpdate
         return ctx.triggered_id["region"]
-
-    # --- main-page card ---
-    @app.callback(
-        Output(f"{HOME}-a", "options"), Output(f"{HOME}-b", "options"),
-        Output(f"{HOME}-a", "value"), Output(f"{HOME}-b", "value"),
-        Output(f"{HOME}-message", "children"),
-        Input("url", "pathname"),
-        Input(PROJECT_STORE_ID, "data"), State(COMPARE_STORE_ID, "data"),
-    )
-    def fill_home(path, project_store, wanted):
-        if path != "/":
-            raise PreventUpdate
-        wanted = {} if ctx.triggered_id == PROJECT_STORE_ID else (wanted or {})
-        options = _options(project_store, [wanted.get("a"), wanted.get("b")])
-        return (options, options) + _initial_pair(options, wanted) + (
-            _empty_message(options),)
-
-    @app.callback(
-        Output(f"{HOME}-go", "disabled"),
-        Input(f"{HOME}-a", "value"), Input(f"{HOME}-b", "value"),
-        Input(f"{HOME}-a-info", "children"), Input(f"{HOME}-b-info", "children"),
-    )
-    def enable_home(folder_a, folder_b, _info_a, _info_b):
-        return not (folder_a and folder_b and _has_results(Path(folder_a))
-                    and _has_results(Path(folder_b)))
-
-    @app.callback(
-        Output(COMPARE_STORE_ID, "data", allow_duplicate=True),
-        Output("url", "pathname", allow_duplicate=True),
-        Input(f"{HOME}-go", "n_clicks"),
-        State(f"{HOME}-a", "value"), State(f"{HOME}-b", "value"),
-        prevent_initial_call=True,
-    )
-    def go_compare(n_clicks, folder_a, folder_b):
-        if not n_clicks:
-            raise PreventUpdate
-        return {"a": folder_a, "b": folder_b}, COMPARE_PAGE_PATH
 
 
 def _initial_pair(options: List[dict], wanted: dict) -> Tuple[Optional[str], Optional[str]]:

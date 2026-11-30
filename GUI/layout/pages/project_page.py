@@ -1,12 +1,14 @@
-"""HIVE workspace page (``/project``): studies and their analysed simulations.
+"""HIVE workspace page (``/project``): analysed simulations, results, comparison.
 
 HIVE keeps its own files in a workspace: one folder per study, one subfolder
 ``<date>_<simulation>`` per analysed simulation, holding a copy of the main and
 environment keys, the Dynasaur ``.def`` files and the results (see
 ``core.project``). New simulations are added by running an analysis from the
-main page; this page shows what is there, reopens results, re-runs an analysis
-and adds measured reference data to a study. All work is done in Python; the
-page only shows it.
+main page. This page lists what is there: "Show results" opens the stored
+results at once (no new Dynasaur run), "Analyse again" re-runs an analysis,
+and two ticked simulations are compared on the compare page. The main page
+only links here (:func:`home_card`). All work is done in Python; the page only
+shows it.
 """
 
 import os
@@ -32,14 +34,46 @@ FOLDER_HELP = [
 ]
 
 
-def _plain(text: str) -> dbc.Alert:
-    return dbc.Alert([html.B("In plain words: "), text], color="light", className="border")
+#: Look of the main-page home card: accent border and a light tint of the theme's
+#: primary colour (``--hive-primary`` from ``GUI/theme/hive_theme.py``), so it
+#: stands apart from the plain module cards in every theme, light or dark.
+HOME_CARD_STYLE = {
+    "border": "2px solid var(--hive-primary)",
+    "borderLeftWidth": "8px",
+    "background": "color-mix(in srgb, var(--hive-primary) 9%, transparent)",
+}
 
 
-def _card(title: str, help_text: str, body: list) -> dbc.Card:
-    return dbc.Card(dbc.CardBody([html.H4(title, className="card-title"),
-                                  html.P(help_text, className="text-muted small")] + body),
-                    className="mb-3")
+def home_card() -> dbc.Card:
+    """Main-page 'home' card: the workspace, its current study, and a way in."""
+    return dbc.Card(dbc.CardBody([
+        html.H3("HIVE workspace", className="card-title mb-2"),
+        html.P("Every simulation you analysed is kept here with its results: open them "
+               "at once, analyse them again, or compare two of them.",
+               className="card-text mb-2"),
+        html.Div(id="home-workspace-summary", className="small mb-3"),
+        dbc.Button("Open HIVE workspace", href=PROJECT_PAGE_PATH, color="primary",
+                   size="lg"),
+    ]), className="mb-4 shadow-sm", style=HOME_CARD_STYLE)
+
+
+def _home_summary(store: Optional[dict]) -> list:
+    """One line on the main page: current study, its simulations, last analysis."""
+    if _workspace(store) is None:
+        return [html.B("No workspace chosen yet."), " Open the workspace to choose one."]
+    study = _study(store)
+    if study is None:
+        return ["No study chosen yet. Open the workspace to pick or create one."]
+    sims = list(study.simulations())
+    stamps = [(sim.processed / "restraint_hbm_status.json") for sim in sims]
+    done = [p.stat().st_mtime for p in stamps if p.is_file()]
+    parts = [html.Span("Study ", className="text-muted"), html.B(study.name),
+             f" \u00b7 {len(sims)} simulation{'s' if len(sims) != 1 else ''}, "
+             f"{len(done)} analysed"]
+    if done:
+        parts.append(" \u00b7 last analysis " + time.strftime(
+            "%d %b %Y, %H:%M", time.localtime(max(done))))
+    return parts
 
 
 layout = html.Div([
@@ -47,37 +81,38 @@ layout = html.Div([
     # Fires the page's callbacks when the page opens (the project store lives in
     # the app layout, so it alone does not trigger them).
     dcc.Store(id="project-page-opened", data=True),
-    _plain("HIVE keeps its own files here: for every simulation you analyse, a copy of "
-           "the input keys that describe it, the files Dynasaur needs, and all results. "
-           "Your simulation files are never changed, and the large result files "
-           "(binout, d3plot) and the human body model are not copied."),
-    dbc.Alert([
-        html.B("To analyse a new simulation: "),
-        "go to the main page, press ", html.I("Run restraint system analysis"),
-        ", choose the simulation folder, and in step 4 choose this workspace and a "
-        "study. HIVE creates the simulation's folder in the study by itself.",
-    ], color="info", className="small"),
-    _card("Workspace", "The folder that holds all your studies. You choose it once.", [
+    dbc.Card(dbc.CardBody([
+        html.P(["Every simulation you analysed, with its results stored. ",
+                html.B("Show results"), " opens them at once, without running Dynasaur "
+                "again. ", html.B("Tick two"), " and press ", html.B("Compare selected"),
+                " to put them side by side. To add a simulation, press ",
+                html.I("Run restraint system analysis"), " on the main page and choose "
+                "this workspace and a study in step 4."], className="card-text"),
         dbc.Row([
-            dbc.Col(html.Div(id="project-workspace-path", className="small"), md=8),
+            dbc.Col(html.Span("Workspace", className="fw-bold small"), width="auto",
+                    style={"minWidth": "80px"}),
+            dbc.Col(html.Div(id="project-workspace-path", className="small"), md=7),
             dbc.Col(dbc.Button("Choose workspace…", id="project-choose-workspace",
                                color="secondary", outline=True, size="sm"),
                     width="auto"),
-        ], className="g-2 align-items-center"),
-    ]),
-    _card("Study", "A study groups the simulations that belong together, e.g. one "
-                   "test configuration and its variants.", [
+        ], className="g-2 align-items-center mb-2"),
         dbc.Row([
+            dbc.Col(html.Span("Study", className="fw-bold small"), width="auto",
+                    style={"minWidth": "80px"}),
             dbc.Col(dcc.Dropdown(id="project-study", placeholder="Choose a study",
-                                 clearable=False), md=5),
+                                 clearable=False), md=4),
             dbc.Col(dbc.Input(id="project-new-study", placeholder="or a new study name",
-                              type="text"), md=4),
-            dbc.Col(dbc.Button("Create", id="project-create-study", color="primary"),
-                    width="auto"),
+                              type="text", size="sm"), md=3),
+            dbc.Col(dbc.Button("Create", id="project-create-study", color="secondary",
+                               outline=True, size="sm"), width="auto"),
         ], className="g-2 align-items-center"),
         html.Div(id="project-message", className="mt-2"),
-    ]),
-    html.Div(id="project-study-view"),
+        html.Div(id="project-study-view", className="mt-3"),
+        html.P("HIVE keeps a copy of the input keys that describe each simulation, the "
+               "files Dynasaur needs, and all results. Your simulation files are never "
+               "changed, and the large result files (binout, d3plot) and the human body "
+               "model are not copied.", className="small text-muted mb-0 mt-2"),
+    ]), className="mb-3"),
 ])
 
 register_page(__name__, path=PROJECT_PAGE_PATH, layout=layout, title="HIVE workspace")
@@ -143,7 +178,8 @@ def _last_analysis(sim) -> str:
 
 def _simulation_rows(study) -> List:
     rows = []
-    for sim in study.simulations():
+    # newest first: folder names start with the analysis date
+    for sim in sorted(study.simulations(), key=lambda s: s.name, reverse=True):
         source = sim.source_dir
         info = sim.read_info()
         envs = info.get("environment_keys", {})
@@ -155,7 +191,8 @@ def _simulation_rows(study) -> List:
                     title="Tick two analysed simulations to compare them",
                     style={"width": "2em"}),
             html.Td([html.B(sim.name),
-                     html.Div(html.Code(str(source) if source else "?"), className="small")]),
+                     html.Div(html.Code(str(source) if source else "?"), className="small",
+                              style={"wordBreak": "break-all"})]),
             html.Td([html.Div(html.Code(Path(info.get("main_keyword", "?")).name)),
                      html.Div(f"{len(envs)} environment keys", className="small text-muted")]),
             html.Td(_last_analysis(sim), className="small"),
@@ -180,10 +217,12 @@ def _study_view(study) -> html.Div:
                                             html.Th("Last analysis"), html.Th("")])),
                         html.Tbody(rows)], size="sm", bordered=True)
              if rows else html.P("No simulation analysed in this study yet. Start one "
-                                 "from the main page (see the blue box above).",
+                                 "with \"Run restraint system analysis\" on the main page.",
                                  className="small"))
     return html.Div([
-        _card(f"Simulations in '{study.name}'", str(study.root), [
+        html.H5(f"Simulations in '{study.name}'", className="mb-0"),
+        html.Div(html.Code(str(study.root)), className="small text-muted mb-2"),
+        html.Div([
             table,
             html.Div([
                 dbc.Button("Compare selected", id="project-compare", color="primary",
@@ -191,9 +230,6 @@ def _study_view(study) -> html.Div:
                 html.Span("Tick two analysed simulations to compare them.",
                           className="small text-muted ms-2"),
             ], className="mb-2", style={"display": "flex", "alignItems": "center"}),
-            dbc.Checkbox(id="project-reuse", value=False,
-                         label="'Analyse again' may show the earlier results when the "
-                               "simulation has not changed (no new Dynasaur run)."),
             html.Div(id="project-analyse-message", className="mt-2"),
             dbc.Accordion([dbc.AccordionItem(
                 dbc.Table(html.Tbody([html.Tr([html.Td(html.Code(name)), html.Td(text)])
@@ -228,6 +264,16 @@ def register_callbacks(app: Dash) -> None:
             raise PreventUpdate
         hive_workspace.save_settings(workspace=str(Path(folder)))
         return dict(store or {}, workspace=str(Path(folder)), study=None)
+
+    @app.callback(
+        Output("home-workspace-summary", "children"),
+        Input("url", "pathname"),
+        Input(PROJECT_STORE_ID, "data"),
+    )
+    def show_home_summary(path, store):
+        if path != "/":
+            raise PreventUpdate
+        return _home_summary(store)
 
     @app.callback(
         Output("project-workspace-path", "children"),
@@ -300,12 +346,11 @@ def register_callbacks(app: Dash) -> None:
         Input({"type": "project-show", "sim": ALL}, "n_clicks"),
         Input({"type": "project-rerun", "sim": ALL}, "n_clicks"),
         Input({"type": "project-open", "sim": ALL}, "n_clicks"),
-        State("project-reuse", "value"),
         State(PROJECT_STORE_ID, "data"),
         State("project-study", "value"),
         prevent_initial_call=True,
     )
-    def act_on_simulation(_show, _rerun, _open, reuse, store, value):
+    def act_on_simulation(_show, _rerun, _open, store, value):
         if not ctx.triggered or not ctx.triggered[0].get("value"):
             raise PreventUpdate
         study = _study(dict(store or {}, study=value or (store or {}).get("study")))
@@ -326,7 +371,8 @@ def register_callbacks(app: Dash) -> None:
             return results.to_store(), "/restraint", None
 
         try:
-            results = analyse_simulation(study, name, reuse=bool(reuse))
+            # 'Analyse again' always runs a fresh analysis ('Show results' opens the stored one)
+            results = analyse_simulation(study, name, reuse=False)
         except Exception as error:  # show any backend failure on the page
             return no_update, no_update, dbc.Alert(
                 f"Analysis of {name} failed: {type(error).__name__}: {error}",
