@@ -99,6 +99,33 @@ def _series(meta, values, name: str) -> Optional[Tuple[np.ndarray, np.ndarray]]:
     return None
 
 
+#: One-sample spike: a sample that differs from the median of its
+#: ``SPIKE_WINDOW`` neighbours on each side by more than ``SPIKE_FACTOR`` times
+#: that median. HIVE's own screening rule (no standard defines one): a real
+#: energy change builds up over several output steps, a corrupt or transient
+#: output value does not.
+SPIKE_FACTOR = 10.0
+SPIKE_WINDOW = 5
+#: Channels screened for spikes.
+SPIKE_CHANNELS = ("kinetic_energy", "total_energy", "energy_ratio")
+
+
+def spike_indices(values: np.ndarray, factor: float = SPIKE_FACTOR,
+                  window: int = SPIKE_WINDOW) -> np.ndarray:
+    """Indices of isolated one-sample spikes in ``values``."""
+    out = []
+    for i in range(values.size):
+        lo, hi = max(0, i - window), min(values.size, i + window + 1)
+        neighbours = np.concatenate([values[lo:i], values[i + 1:hi]])
+        if neighbours.size < 2:
+            continue
+        median = float(np.median(neighbours))
+        scale = abs(median) if median != 0 else float(np.max(np.abs(neighbours)))
+        if scale > 0 and abs(values[i] - median) > factor * scale:
+            out.append(i)
+    return np.array(out, dtype=int)
+
+
 def _ratio_percent(numerator: np.ndarray, denominator: np.ndarray) -> float:
     top = float(np.max(denominator)) if denominator.size else 0.0
     return 100.0 * float(np.max(numerator)) / top if top > 0 else float("nan")
@@ -129,12 +156,28 @@ def compute_quality(region_csv: Optional[str]) -> Dict[str, Tuple[str, str, floa
     mass = get("added_mass")
     if mass:
         derived["quality_added_mass_max"] = (QUALITY, "kg", float(np.max(mass[1])))
+    spike_times = set()
+    for name in SPIKE_CHANNELS:
+        data = get(name)
+        if data:
+            spike_times.update(float(data[0][i]) for i in spike_indices(data[1]))
+    derived["quality_energy_spikes"] = (QUALITY, "-", float(len(spike_times)))
+    if spike_times:
+        derived["quality_energy_spike_time"] = (QUALITY, "ms", min(spike_times))
+        kinetic = get("kinetic_energy")
+        if kinetic:
+            k = int(np.argmin(np.abs(kinetic[0] - min(spike_times))))
+            derived["quality_energy_spike_kinetic"] = (QUALITY, "J", float(kinetic[1][k]))
     ratio = get("energy_ratio")
     if ratio:
         derived["quality_energy_ratio_final"] = (QUALITY, "-", float(ratio[1][-1]))
-        k = int(np.argmax(np.abs(ratio[1] - 1.0)))
-        derived["quality_energy_ratio_extreme"] = (QUALITY, "-", float(ratio[1][k]))
-        derived["quality_energy_ratio_extreme_time"] = (QUALITY, "ms", float(ratio[0][k]))
+        # The extreme ignores one-sample spikes; they are reported on their own.
+        clean = ~np.isin(ratio[0], sorted(spike_times))
+        time, value = ratio[0][clean], ratio[1][clean]
+        if value.size:
+            k = int(np.argmax(np.abs(value - 1.0)))
+            derived["quality_energy_ratio_extreme"] = (QUALITY, "-", float(value[k]))
+            derived["quality_energy_ratio_extreme_time"] = (QUALITY, "ms", float(time[k]))
         derived["quality_end_time"] = (QUALITY, "ms", float(ratio[0][-1]))
     total = get("total_energy")
     if total:

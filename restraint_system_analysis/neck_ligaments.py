@@ -142,8 +142,13 @@ def assess_neck_ligaments(run_dir: Path, model: HbmModel, dictionary: Mapping[st
                                          "VIVA+ neck ligament parts not found in the model")
     d3plot = find_d3plot(run_dir)
     if d3plot is None:
-        return {}, None, CriterionStatus(name, NECK, False,
-                                         "needs the d3plot of the run (ligament strain)")
+        # The VIVA+ ligament shells are not in the HBM's elout history sets and
+        # their nodes are not in nodout, so binout cannot replace the d3plot.
+        return {}, None, CriterionStatus(
+            name, NECK, False,
+            "needs the d3plot of the run (*DATABASE_BINARY_D3PLOT): the VIVA+ ligament "
+            "shells are not in the binout history (elout) and their nodes are not in "
+            "nodout")
     strains = read_ligament_strains(d3plot, parts)
     if not strains:
         return {}, None, CriterionStatus(name, NECK, False,

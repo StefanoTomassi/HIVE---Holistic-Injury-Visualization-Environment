@@ -34,7 +34,7 @@ from restraint_system_analysis.hbm_criteria import (
 from restraint_system_analysis.hbm_model import load_hbm_dictionary, read_hbm_model
 from restraint_system_analysis.reference_values import (
     HIC_RISK_LOGNORMAL,
-    RIB_RISK_AGES,
+    DEFAULT_OCCUPANT_AGE,
     bric,
     fractured_rib_distribution,
     hic_risk,
@@ -188,6 +188,26 @@ def read_dynasaur_csv(path: str) -> Tuple[pd.DataFrame, pd.DataFrame]:
     return metadata, values
 
 
+def csv_series(path: Optional[str]) -> Dict[str, Tuple[np.ndarray, np.ndarray]]:
+    """``{visualization name: (time, value)}`` of a Dynasaur region CSV (NaN rows
+    of shorter series removed); empty when the file is missing."""
+    if not path or not Path(path).is_file():
+        return {}
+    try:
+        metadata, values = read_dynasaur_csv(path)
+    except (ValueError, pd.errors.EmptyDataError):  # empty or unreadable file
+        return {}
+    out: Dict[str, Tuple[np.ndarray, np.ndarray]] = {}
+    for column in range(1, metadata.shape[1]):
+        if "time" in str(metadata.iloc[2, column]).lower():
+            continue
+        time = values.iloc[:, column - 1].to_numpy(dtype=float)
+        value = values.iloc[:, column].to_numpy(dtype=float)
+        keep = ~np.isnan(time) & ~np.isnan(value)
+        out[str(metadata.iloc[1, column]).strip()] = (time[keep], value[keep])
+    return out
+
+
 def find_signal(metadata: pd.DataFrame, values: pd.DataFrame,
                 name: str) -> Optional[Tuple[np.ndarray, np.ndarray, str]]:
     """Find a visualization by name; return (time, value, unit-label)."""
@@ -269,28 +289,34 @@ def compute_derived(bundle: CriteriaBundle, region_csvs: Dict[str, str],
             deflection = distance[0] - distance
             derived["chest_deflection_max"] = (THORAX, "mm", float(np.nanmax(deflection)))
 
+    # The rib risk uses the age the model was built for (VIVA+ *PARAMETER AGE,
+    # which also sets the rib material): it is an input, not a page setting.
+    model_age = bundle.occupant_age if bundle.occupant_age is not None else DEFAULT_OCCUPANT_AGE
+    age = int(round(model_age))
+    if bundle.rib_groups:
+        derived["occupant_age"] = (THORAX, "years", float(model_age))
+        derived["occupant_age_from_model"] = (
+            THORAX, "-", 1.0 if bundle.occupant_age_from_model else 0.0)
     for rib in bundle.rib_groups:
         strain = criteria.get(f"{rib}_max_strain")
         if strain is None:
             continue
-        for age in RIB_RISK_AGES:
-            derived[f"{rib}_fracture_risk_{age}YO"] = (
-                THORAX, "-", rib_fracture_risk(strain, age))
+        derived[f"{rib}_fracture_risk_{age}YO"] = (
+            THORAX, "-", rib_fracture_risk(strain, model_age))
     if bundle.rib_groups:
-        for age in RIB_RISK_AGES:
-            risks = [derived[key][2] for key in derived
-                     if key.endswith(f"_fracture_risk_{age}YO")]
-            if risks:
-                # Probability of >=1 fractured rib, ribs assumed independent.
-                derived[f"any_rib_fracture_risk_{age}YO"] = (
-                    THORAX, "-", 1.0 - float(np.prod([1.0 - r for r in risks])))
-                # Number of fractured ribs -> thorax AIS (AIS 2005).
-                distribution = fractured_rib_distribution(risks)
-                derived[f"expected_fractured_ribs_{age}YO"] = (
-                    THORAX, "-", float(sum(k * p for k, p in enumerate(distribution))))
-                for level in (1, 2, 3):
-                    derived[f"thorax_risk_AIS{level}+_{age}YO"] = (
-                        THORAX, "-", float(sum(distribution[level:])))
+        risks = [derived[key][2] for key in derived
+                 if key.endswith(f"_fracture_risk_{age}YO")]
+        if risks:
+            # Probability of >=1 fractured rib, ribs assumed independent.
+            derived[f"any_rib_fracture_risk_{age}YO"] = (
+                THORAX, "-", 1.0 - float(np.prod([1.0 - r for r in risks])))
+            # Number of fractured ribs -> thorax AIS (AIS 2005).
+            distribution = fractured_rib_distribution(risks)
+            derived[f"expected_fractured_ribs_{age}YO"] = (
+                THORAX, "-", float(sum(k * p for k, p in enumerate(distribution))))
+            for level in (1, 2, 3):
+                derived[f"thorax_risk_AIS{level}+_{age}YO"] = (
+                    THORAX, "-", float(sum(distribution[level:])))
 
     hic = criteria.get("HIC15")
     if hic is not None:

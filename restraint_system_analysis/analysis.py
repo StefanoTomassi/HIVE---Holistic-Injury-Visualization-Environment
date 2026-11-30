@@ -25,7 +25,14 @@ from restraint_system_analysis.hbm import (
     write_definitions,
     write_derived_csv,
 )
-from restraint_system_analysis.hbm_criteria import BELT, QUALITY, CriteriaBundle, build_all
+from restraint_system_analysis.hbm_criteria import (
+    AIRBAG,
+    BELT,
+    LOADS,
+    QUALITY,
+    CriteriaBundle,
+    build_all,
+)
 from restraint_system_analysis.hbm_model import load_hbm_dictionary, read_hbm_model
 from restraint_system_analysis.project_results import (
     ANALYSIS_VERSION,
@@ -38,6 +45,38 @@ from restraint_system_analysis.project_results import (
 LOAD_CELL_STATUSES = ("Nij / neck forces", "Femur axial force", "Lumbar forces")
 
 
+def _occupant(model, dictionary) -> dict:
+    """Which human body model the run uses: the dictionary's model name and the
+    HBM main file found among the includes (e.g. ``vivaplus-50M_out.key``)."""
+    from fnmatch import fnmatch
+
+    pattern = str(dictionary.get("hbm_main_file_glob", ""))
+    files = [inc.path.name for inc in model.files
+             if pattern and fnmatch(inc.path.name.lower(), pattern.lower())]
+    return {"model": str(dictionary.get("model", "")), "file": files[0] if files else ""}
+
+
+def _labels(belt_dictionary) -> dict:
+    """Display labels of the belt roles used in this analysis (stored with the
+    results, so the page never shows another model's names)."""
+    out = {}
+    for section in ("belt_elements", "sliprings", "retractors", "contacts"):
+        for role, entry in dict((belt_dictionary or {}).get(section, {})).items():
+            out[role] = {"label": str(entry.get("label", role)),
+                         "sensor": str(entry.get("sensor", ""))}
+    return out
+
+
+def _neck_nodes(model, dictionary) -> dict:
+    """History nodes the neck loads need: OC left/right, head CoG, head sensor."""
+    roles = dictionary.get("nodes", {})
+    nodes = {key: model.nodes.get(str(roles.get(name, "")))
+             for key, name in (("oc_left", "oc_left"), ("oc_right", "oc_right"),
+                               ("head_cog", "head_accel_global"),
+                               ("head_sensor_local", "head_cog_local"))}
+    return {k: v for k, v in nodes.items() if v is not None}
+
+
 def _neck_and_load_cells(files, model, dictionary, output_dir, derived, results, statuses):
     """Nij (measured or calculated) and femur/lumbar peaks; updates ``derived``.
 
@@ -45,19 +84,14 @@ def _neck_and_load_cells(files, model, dictionary, output_dir, derived, results,
     removed from ``statuses``."""
     from restraint_system_analysis import neck_loads
 
-    roles = dictionary.get("nodes", {})
-    nodes = {key: model.nodes.get(str(roles.get(name, "")))
-             for key, name in (("oc_left", "oc_left"), ("oc_right", "oc_right"),
-                               ("head_cog", "head_accel_global"),
-                               ("head_sensor_local", "head_cog_local"))}
+    nodes = _neck_nodes(model, dictionary)
     prefix = str(dictionary.get("head_part_prefix", "HE-"))
     head_parts = [pid for name, pid in model.parts.items() if name.startswith(prefix)]
     d3hsp = Path(files.simulation_dir) / "d3hsp"
     try:
         values, results.neck_loads_csv, notes = neck_loads.assess_neck_loads(
-            files.simulation_dir, d3hsp if d3hsp.is_file() else None,
-            {k: v for k, v in nodes.items() if v is not None}, head_parts, model.files,
-            output_dir)
+            results.region_csvs.get(LOADS), d3hsp if d3hsp.is_file() else None,
+            nodes, head_parts, model.files, output_dir)
     except Exception as error:  # optional: report it, keep the other results
         values, notes = {}, [f"could not compute: {type(error).__name__}: {error}"]
     derived.update(values)
@@ -96,10 +130,15 @@ def run_restraint_analysis(files: SimulationFiles,
 
     bundle = CriteriaBundle()
     if plan.hbm:
+        from restraint_system_analysis import neck_loads
+
         bundle.extend(build_all(model, dictionary, regions))
+        # nodout/secforc channels of the neck loads and load cells, read by Dynasaur
+        bundle.extend(neck_loads.build_load_requests(_neck_nodes(model, dictionary)))
 
     belt_dictionary = None
     belt_system = None
+    belt_hardware = None
     if plan.seatbelt:
         from restraint_system_analysis import seatbelt
 
@@ -107,7 +146,20 @@ def run_restraint_analysis(files: SimulationFiles,
         belt_dictionary = seatbelt.load_belt_dictionary()
         belt_system = seatbelt.read_belt_system(model.files)
         has_sbtout = seatbelt.run_has_sbtout(files.simulation_dir)
+        from restraint_system_analysis.belt_hardware import read_belt_hardware
+
+        belt_hardware = read_belt_hardware(model.files, belt_dictionary)
         bundle.extend(seatbelt.build_seatbelt(model, belt_dictionary, has_sbtout, belt_system))
+        bundle.extend(seatbelt.build_belt_extras(belt_system, model.files, belt_dictionary,
+                                                 has_sbtout, belt_hardware))
+
+    airbag_names = []
+    if plan.airbag:
+        from restraint_system_analysis import airbag
+
+        airbag_bundle, airbag_objects = airbag.build_airbag(model.files, belt_dictionary)
+        bundle.extend(airbag_bundle)
+        airbag_names = list(airbag_objects)
 
     if plan.quality:
         from restraint_system_analysis import quality
@@ -137,8 +189,31 @@ def run_restraint_analysis(files: SimulationFiles,
     if plan.seatbelt and belt_dictionary is not None:
         from restraint_system_analysis import seatbelt
 
-        derived.update(seatbelt.compute_belt_derived(results.region_csvs.get(BELT), belt_dictionary))
-        derived.update(seatbelt.peak_belt_force_anywhere(files.simulation_dir))
+        derived.update(seatbelt.compute_belt_derived(
+            results.region_csvs.get(BELT), belt_dictionary,
+            belt_hardware.firing_time if belt_hardware else None))
+        try:
+            derived.update(seatbelt.assess_belt_extras(
+                results.region_csvs.get(BELT), files.simulation_dir, output_dir,
+                belt_dictionary, belt_hardware))
+        except Exception as error:  # optional: report it, keep the other results
+            statuses.append(CriterionStatus(
+                "Belt anchor forces / fabric energy", BELT, False,
+                f"could not compute: {type(error).__name__}: {error}"))
+    if plan.airbag and airbag_names:
+        from restraint_system_analysis import airbag
+
+        progress.update(0.94, "Airbag pressure, volume and contact forces")
+        try:
+            airbag_values, airbag_statuses = airbag.assess_airbags(
+                results.region_csvs.get(AIRBAG), output_dir, airbag_names)
+            derived.update(airbag_values)
+            statuses.extend(CriterionStatus(name, airbag.REGION, ok, reason)
+                            for name, ok, reason in airbag_statuses)
+        except Exception as error:  # optional: report it, keep the other results
+            statuses.append(CriterionStatus(
+                "Airbags", "AIRBAG", False,
+                f"could not compute: {type(error).__name__}: {error}"))
     if plan.quality:
         from restraint_system_analysis import quality
 
@@ -168,6 +243,8 @@ def run_restraint_analysis(files: SimulationFiles,
 
     for failure in criteria_failures + viz_failures:
         name = failure.split(":", 1)[0]
+        if name.startswith((f"{LOADS}_", f"{AIRBAG}_")):
+            continue  # optional outputs: their modules report what is missing
         statuses.append(CriterionStatus(name, "EVALUATION", False, failure))
     results.statuses = statuses
     results.status_json = output_dir / STATUS_JSON
@@ -181,11 +258,13 @@ def run_restraint_analysis(files: SimulationFiles,
         "analyses": asdict(plan),
         "hbm_offsets": asdict(model.offsets),
         "missing_includes": model.missing_includes,
+        "occupant": _occupant(model, dictionary),
+        "belt_labels": _labels(belt_dictionary),
         "statuses": [asdict(status) for status in statuses],
         "criteria": criteria_values,
         "derived": results.derived,
         "units": {name: unit for name, (_r, unit, _v) in derived.items()},
-        sampling.STATUS_KEY: sampling.read_sample_periods(files.simulation_dir),
+        sampling.STATUS_KEY: sampling.read_sample_periods(results.region_csvs),
     }, indent=2), encoding="utf-8")
     try:
         record_in_project(files)

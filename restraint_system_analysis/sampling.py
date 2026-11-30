@@ -15,7 +15,7 @@ and the compare page marks them as not comparable.
 import json
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Dict, List, Optional, Sequence, Tuple
+from typing import Dict, List, Mapping, Optional, Sequence, Tuple
 
 import numpy as np
 
@@ -28,7 +28,9 @@ from restraint_system_analysis.reference_values import (
 #: Key in the status JSON: {"nodout": ms or None, "secforc": ms or None}.
 STATUS_KEY = "sample_periods_ms"
 NODOUT, SECFORC = "nodout", "secforc"
-_OUTPUT_CARD = {NODOUT: "*DATABASE_NODOUT", SECFORC: "*DATABASE_SECFORC"}
+#: Keyword card that sets the output interval of each binout output.
+OUTPUT_CARD = {NODOUT: "*DATABASE_NODOUT", SECFORC: "*DATABASE_SECFORC"}
+_OUTPUT_CARD = OUTPUT_CARD
 
 #: LS-DYNA writes at the first time step after each output interval, so the
 #: measured interval is a little longer than DT (0.1001 ms for DT = 0.1). This
@@ -85,23 +87,22 @@ def _period(time: np.ndarray) -> Optional[float]:
     return float(np.median(np.diff(time)))
 
 
-def read_sample_periods(run_dir: Path) -> Dict[str, Optional[float]]:
-    """Median output interval (ms) of nodout and secforc in the run's binout files."""
-    from lasso.dyna import Binout
-
-    from restraint_system_analysis.neck_loads import _binouts
+def read_sample_periods(region_csvs: Mapping[str, str]) -> Dict[str, Optional[float]]:
+    """Median output interval (ms) of nodout and secforc, from the time vectors
+    of the channels Dynasaur read (region CSVs: LOADS first, else HEAD)."""
+    from restraint_system_analysis.hbm import csv_series
+    from restraint_system_analysis.hbm_criteria import LOADS
 
     periods: Dict[str, Optional[float]] = {NODOUT: None, SECFORC: None}
-    for path in _binouts(Path(run_dir)):
-        try:
-            binout = Binout(path)
-            present = binout.read()
-            for output in (NODOUT, SECFORC):
-                if periods[output] is None and output in present:
-                    periods[output] = _period(binout.read(output, "time"))
-        except Exception:  # an unreadable file part: try the next one
-            continue
-        if None not in periods.values():
+    loads = csv_series((region_csvs or {}).get(LOADS))
+    for name, (time, _value) in loads.items():
+        output = NODOUT if name.startswith("n") else SECFORC if name.startswith("s") else None
+        if output and periods[output] is None:
+            periods[output] = _period(time)
+    if periods[NODOUT] is None:
+        head = csv_series((region_csvs or {}).get(HEAD))
+        for time, _value in head.values():
+            periods[NODOUT] = _period(time)
             break
     return periods
 
@@ -186,8 +187,8 @@ def status_rows(status: dict, region: Optional[str] = None) -> List[dict]:
 def ensure_checked(status_json: Path) -> None:
     """Add the sample periods to results stored before this check existed.
 
-    The simulation folder is read once; the periods are then saved in the status
-    JSON (HIVE's own output file). Nothing happens when the run is not there."""
+    The periods come from the stored Dynasaur CSVs and are then saved in the
+    status JSON (HIVE's own output file)."""
     status_json = Path(status_json)
     try:
         status = json.loads(status_json.read_text(encoding="utf-8"))
@@ -195,16 +196,20 @@ def ensure_checked(status_json: Path) -> None:
         return
     if STATUS_KEY in status:
         return
-    run_dir = Path(status.get("simulation_dir") or "")
-    if not status.get("simulation_dir") or not any(run_dir.glob("binout*")):
+    from restraint_system_analysis.hbm_criteria import REGIONS
+
+    folder = status_json.parent
+    csvs = {region: str(folder / f"restraint_hbm_{region.lower()}.csv") for region in REGIONS
+            if (folder / f"restraint_hbm_{region.lower()}.csv").is_file()}
+    if not csvs:
         return
-    status[STATUS_KEY] = read_sample_periods(run_dir)
+    status[STATUS_KEY] = read_sample_periods(csvs)
     try:
         status_json.write_text(json.dumps(status, indent=2), encoding="utf-8")
     except OSError:
         pass
 
 
-__all__ = ["CHECKS", "STATUS_KEY", "Check", "Problem", "drop_invalid", "ensure_checked",
+__all__ = ["CHECKS", "OUTPUT_CARD", "STATUS_KEY", "Check", "Problem", "drop_invalid", "ensure_checked",
            "invalid_keys", "max_period_ms", "problems", "read_sample_periods",
            "status_rows"]

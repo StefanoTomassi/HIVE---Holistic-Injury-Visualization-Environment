@@ -17,8 +17,10 @@ the belt entities. Changes made while merging:
 Measured quantities (``*DATABASE_SBTOUT`` and ``*DATABASE_RCFORC``): belt
 force at the shoulder and lap measuring elements, retractor force and
 pull-out, slip-ring slip, and the belt-to-occupant contact forces. Values
-derived here: pretensioner firing time and pull-in, load-limiter level, onset
-and duration, payout, limiter energy and pretensioner work.
+derived here: pretensioner pull-in and work (counted from the firing time in
+the keywords), and per load limiter (``belt_hardware``, force and pay-out from
+deforc or sbtout) the peak force, pay-out, energy and the time its nominal
+level was reached.
 """
 
 import glob
@@ -32,6 +34,7 @@ import numpy as np
 
 from core.io.create_objects import create_objects
 from core.io.keyword_reader import get_dyna_contact, get_dyna_seatbelt
+from restraint_system_analysis.belt_hardware import BeltHardware, Limiter
 from restraint_system_analysis.context import CriterionStatus, HbmModel, ResolvedInclude
 from restraint_system_analysis.hbm_criteria import (
     BELT,
@@ -45,8 +48,6 @@ from restraint_system_analysis.include_resolver import iter_keyword_blocks
 MODULE_NAME = "seatbelt"
 BELT_DICTIONARY_PATH = Path(__file__).with_name("generic_cockpit_belt_dictionary.json")
 SBTOUT_HINT = "add *DATABASE_SBTOUT to the run (belt, retractor and slip-ring outputs)"
-PULL_IN_THRESHOLD_MM = 1.0   # pretensioner counted as fired below -1 mm pull-out
-PLATEAU_FRACTION = 0.95      # load-limiter plateau: retractor force >= 95 % of its max
 
 
 # --- Keyword reading ---------------------------------------------------------
@@ -203,29 +204,6 @@ def run_has_sbtout(run_dir: Path) -> bool:
     return False
 
 
-def peak_belt_force_anywhere(run_dir: Path) -> Dict[str, Tuple[str, str, float]]:
-    """Highest force over all 1D belt elements in sbtout: value, element and time."""
-    try:
-        from lasso.dyna import Binout
-    except ImportError:
-        return {}
-    for path in sorted(glob.glob(str(Path(run_dir) / "binout*"))):
-        try:
-            binout = Binout(path)
-            if "sbtout" not in binout.read():
-                continue
-            time = np.asarray(binout.read("sbtout", "time"), dtype=float)
-            ids = np.asarray(binout.read("sbtout", "belt_ids"), dtype=int).reshape(-1)
-            force = np.asarray(binout.read("sbtout", "belt_force"), dtype=float).reshape(time.size, -1)
-        except Exception:  # unreadable split file: try the next one
-            continue
-        k, j = np.unravel_index(int(np.nanargmax(force)), force.shape)
-        return {"belt_max_force": (BELT, "kN", float(force[k, j])),
-                "belt_max_force_element": (BELT, "-", float(ids[j])),
-                "belt_max_force_time": (BELT, "ms", float(time[k]))}
-    return {}
-
-
 # --- Dynasaur definitions ----------------------------------------------------
 def load_belt_dictionary(path: Optional[Path] = None) -> dict:
     return json.loads(Path(path or BELT_DICTIONARY_PATH).read_text(encoding="utf-8"))
@@ -336,37 +314,63 @@ def _signal(meta, values, name: str) -> Optional[Tuple[np.ndarray, np.ndarray]]:
     return (time[mask], data[mask]) if mask.any() else None
 
 
-def retractor_metrics(time: np.ndarray, force: np.ndarray,
-                      pull_out: np.ndarray) -> Dict[str, Tuple[str, float]]:
-    """Pretensioner, load limiter and energy values from retractor histories.
+def _pull_in_episode(pull_out: np.ndarray, start: int = 0) -> Optional[Tuple[int, int]]:
+    """``(first, last)`` sample of the fastest pull-in after ``start``.
 
-    ``pull_out`` is negative while the pretensioner pulls belt in and rises
-    again when the load limiter pays belt out. Force in kN, length in mm, so
-    force x length is in J.
+    A pretensioner pulls the belt in within a few ms, much faster than the
+    retractor winding in slack while the occupant settles or rebounds. The
+    episode is the run of falling pull-out samples around the steepest one.
+    """
+    d_pull = np.diff(pull_out[start:])
+    if d_pull.size == 0:
+        return None
+    k = int(np.argmin(d_pull))
+    if d_pull[k] >= 0:
+        return None
+    first, last = k, k + 1
+    while first > 0 and d_pull[first - 1] < 0:
+        first -= 1
+    while last < d_pull.size and d_pull[last] < 0:
+        last += 1
+    return start + first, start + last
+
+
+def retractor_metrics(time: np.ndarray, force: np.ndarray, pull_out: np.ndarray,
+                      firing_time: Optional[float] = None
+                      ) -> Dict[str, Tuple[str, float]]:
+    """Pretensioner values and the retractor peak force.
+
+    ``pull_out`` is negative while the belt is pulled in. ``firing_time`` is
+    the pretensioner firing time from the keywords
+    (:func:`belt_hardware.read_belt_hardware`). The pull-in is the fastest
+    pull-in episode after firing, counted from the belt position at firing, so
+    slack wound in while the occupant settles or rebounds is left out. Without
+    a firing time, the firing is the start of the fastest pull-in episode of
+    the whole run. Force in kN, length in mm, so force x length is in J.
+    The load limiter is assessed separately (:func:`belt_hardware.limiter_metrics`).
     """
     out: Dict[str, Tuple[str, float]] = {}
     if time.size < 2:
         return out
-    fired = np.nonzero(pull_out < -PULL_IN_THRESHOLD_MM)[0]
-    i_min = int(np.argmin(pull_out))
-    if fired.size:
-        out["pretensioner_firing_time"] = ("ms", float(time[fired[0]]))
-        out["pretensioner_pull_in"] = ("mm", float(-pull_out[i_min]))
-        out["pretensioner_pull_in_time"] = ("ms", float(time[i_min]))
+    out["retractor_peak_force"] = ("kN", float(np.nanmax(force)))
+    from_keywords = firing_time is not None
+    out["pretensioner_firing_from_keywords"] = ("-", float(from_keywords))
+    start = int(np.searchsorted(time, firing_time)) if from_keywords else 0
+    if start >= time.size - 1:
+        return out
+    episode = _pull_in_episode(pull_out, start)
+    if episode is None:
+        return out
+    first, i_min = episode
+    if not from_keywords:
+        start = first
+    out["pretensioner_firing_time"] = ("ms", float(firing_time if from_keywords
+                                                   else time[start]))
+    out["pretensioner_pull_in"] = ("mm", float(pull_out[start] - pull_out[i_min]))
+    out["pretensioner_pull_in_time"] = ("ms", float(time[i_min]))
     out["payout_after_pretensioning"] = ("mm", float(pull_out[i_min:].max() - pull_out[i_min]))
-
-    f_max = float(np.nanmax(force))
-    out["retractor_peak_force"] = ("kN", f_max)
-    plateau = force >= PLATEAU_FRACTION * f_max
-    if plateau.any() and f_max > 0:
-        idx = np.nonzero(plateau)[0]
-        out["load_limiter_level"] = ("kN", float(np.median(force[plateau])))
-        out["load_limiter_onset"] = ("ms", float(time[idx[0]]))
-        out["load_limiter_duration"] = ("ms", float(time[idx[-1]] - time[idx[0]]))
-
-    d_pull = np.diff(pull_out)
-    f_mid = 0.5 * (force[1:] + force[:-1])
-    out["limiter_energy"] = ("J", float(np.sum(f_mid * np.clip(d_pull, 0, None))))
+    d_pull = np.diff(pull_out[start:i_min + 1])
+    f_mid = 0.5 * (force[start + 1:i_min + 1] + force[start:i_min])
     out["pretensioner_work"] = ("J", float(np.sum(f_mid * np.clip(-d_pull, 0, None))))
     return out
 
@@ -379,9 +383,11 @@ def cumulative_limiter_energy(time: np.ndarray, force: np.ndarray,
     return np.concatenate([[0.0], np.cumsum(f_mid * d_pull)])
 
 
-def compute_belt_derived(region_csv: Optional[str],
-                         belt_dictionary: Mapping[str, object]) -> Dict[str, Tuple[str, str, float]]:
-    """``{name: (region, unit, value)}`` for the seatbelt."""
+def compute_belt_derived(region_csv: Optional[str], belt_dictionary: Mapping[str, object],
+                         firing_time: Optional[float] = None
+                         ) -> Dict[str, Tuple[str, str, float]]:
+    """``{name: (region, unit, value)}`` for the seatbelt. ``firing_time``: the
+    pretensioner firing time from the keywords, if known."""
     from restraint_system_analysis.hbm import read_dynasaur_csv
 
     derived: Dict[str, Tuple[str, str, float]] = {}
@@ -398,7 +404,8 @@ def compute_belt_derived(region_csv: Optional[str],
         force = _signal(meta, values, f"{role}_retractor_force")
         pull = _signal(meta, values, f"{role}_retractor_pull_out")
         if force and pull and len(force[0]) == len(pull[0]):
-            for name, (unit, value) in retractor_metrics(force[0], force[1], pull[1]).items():
+            for name, (unit, value) in retractor_metrics(force[0], force[1], pull[1],
+                                                         firing_time).items():
                 derived[name] = (BELT, unit, value)
     for role in dict(belt_dictionary.get("contacts", {})):
         sig = _signal(meta, values, f"{_contact_name(role)}_resultant_force")
@@ -407,3 +414,287 @@ def compute_belt_derived(region_csv: Optional[str],
             derived[f"belt_contact_{role}_peak_force"] = (BELT, "kN", float(sig[1][k]))
             derived[f"belt_contact_{role}_peak_time"] = (BELT, "ms", float(sig[0][k]))
     return {k: v for k, v in derived.items() if not math.isnan(v[2])}
+
+
+# --- Anchor forces and fabric energy -----------------------------------------
+#: Belt ends closer than this to another belt end are joined (two coincident
+#: nodes), not anchored. HIVE geometric tolerance, not an engineering limit.
+JOINED_END_TOL_MM = 2.0
+#: Belt ends closer than this to a 2D webbing node are the 1D-2D transition of
+#: a mixed belt, not an anchor. HIVE geometric tolerance (the webbing in the
+#: generic cockpit is about 50 mm wide).
+TRANSITION_TOL_MM = 30.0
+#: Time histories of the anchor forces and the fabric energy.
+BELT_EXTRA_CSV = "restraint_belt_extra.csv"
+
+
+def read_node_coordinates(files: Sequence[ResolvedInclude],
+                          node_ids: Sequence[int]) -> Dict[int, np.ndarray]:
+    """Coordinates of ``node_ids`` (offset IDs) from the ``*NODE`` cards."""
+    wanted = set(node_ids)
+    found: Dict[int, np.ndarray] = {}
+    for include in files:
+        off = include.offsets.node
+        try:
+            blocks = iter_keyword_blocks(include.path, lambda k: k == "*NODE")
+            for _keyword, lines in blocks:
+                for line in lines:
+                    nid = _int(line[:8])
+                    if nid is None or nid + off not in wanted:
+                        continue
+                    try:
+                        found[nid + off] = np.array(
+                            [float(line[8:24]), float(line[24:40]), float(line[40:56])])
+                    except ValueError:
+                        continue
+        except OSError:
+            continue
+        if len(found) == len(wanted):
+            break
+    return found
+
+
+def belt_anchor_elements(system: BeltSystem, files: Sequence[ResolvedInclude],
+                         belt_dictionary: Mapping[str, object]) -> Dict[str, int]:
+    """``{label: 1D belt element}`` of the elements attached to an anchor.
+
+    The belt dictionary's ``anchors`` block ({role: {"id", "label"}}) wins.
+    Otherwise the anchors are the free ends of the 1D belt chains: an end node
+    used by one 1D element only, that is not joined to another end and is not
+    the transition to the 2D webbing. The retractor element is left out (its
+    force is the retractor force of sbtout).
+    """
+    fixed = dict(belt_dictionary.get("anchors", {}))
+    if fixed:
+        return {str(entry.get("label", role)): int(entry["id"])
+                for role, entry in fixed.items()}
+    ends = free_belt_ends(system)
+    retractor_elements = {r.get("element") for r in system.retractors.values()}
+    two_d_nodes = {n for _pid, nodes in system.two_d.values() for n in nodes}
+    coords = read_node_coordinates(files, [n for _e, n in ends] + list(two_d_nodes))
+    return classify_anchors(ends, coords, two_d_nodes, retractor_elements)
+
+
+def free_belt_ends(system: BeltSystem) -> List[Tuple[int, int]]:
+    """(element, node) of the 1D belt nodes used by one 1D element only."""
+    use: Dict[int, int] = {}
+    for _pid, nodes in system.one_d.values():
+        for node in nodes:
+            use[node] = use.get(node, 0) + 1
+    return [(eid, node) for eid, (_pid, nodes) in system.one_d.items()
+            for node in nodes if use[node] == 1]
+
+
+def classify_anchors(ends: Sequence[Tuple[int, int]], coords: Mapping[int, np.ndarray],
+                     two_d_nodes, retractor_elements) -> Dict[str, int]:
+    """The free ends that are neither joined to another end nor the 2D transition."""
+    fabric = np.array([coords[n] for n in two_d_nodes if n in coords])
+    anchors: Dict[str, int] = {}
+    for eid, node in ends:
+        if eid in retractor_elements or node not in coords:
+            continue
+        point = coords[node]
+        joined = any(other != node and other in coords
+                     and np.linalg.norm(coords[other] - point) <= JOINED_END_TOL_MM
+                     for _e, other in ends)
+        near_fabric = bool(fabric.size) and float(np.min(
+            np.linalg.norm(fabric - point, axis=1))) <= TRANSITION_TOL_MM
+        if not joined and not near_fabric:
+            anchors[f"Anchor (element {eid})"] = eid
+    return anchors
+
+
+def _read_ring_forces(run_dir: Path, slipring_id: int
+                      ) -> Optional[Tuple[np.ndarray, np.ndarray, np.ndarray]]:
+    """Belt force on both sides of one slip ring (sbtout ``ring_fb1``/``ring_fb2``).
+
+    Read here because Dynasaur's SLIP_RING object offers only ``ring_slip``
+    (checked: "has no data with the identifier : ring_fb1")."""
+    try:
+        from lasso.dyna import Binout
+    except ImportError:
+        return None
+    for path in sorted(glob.glob(str(Path(run_dir) / "binout*"))):
+        try:
+            binout = Binout(path)
+            if "sbtout" not in binout.read():
+                continue
+            time = np.asarray(binout.read("sbtout", "time"), dtype=float).reshape(-1)
+            ids = np.asarray(binout.read("sbtout", "slipring_ids"), dtype=int).reshape(-1)
+            column = np.where(ids == int(slipring_id))[0]
+            if not column.size:
+                return None
+            j = int(column[0])
+            sides = [np.asarray(binout.read("sbtout", key), dtype=float)
+                     .reshape(time.size, -1)[:, j] for key in ("ring_fb1", "ring_fb2")]
+            return time, sides[0], sides[1]
+        except Exception:  # unreadable split file: try the next one
+            continue
+    return None
+
+
+#: Dynasaur object with every 1D belt element (highest force over all of them).
+ALL_BELTS = "allbelts"
+#: Name prefixes of the extra BELT visualizations.
+ANCHOR_PREFIX, FABRIC_PREFIX, LIMITER_PREFIX = "anchor-", "fabric-", "limiter-"
+MAX_ANYWHERE = "belt_max_force_anywhere"
+
+
+def build_belt_extras(system: Optional[BeltSystem], files: Sequence[ResolvedInclude],
+                      belt_dictionary: Mapping[str, object], has_sbtout: bool = True,
+                      hardware: Optional[BeltHardware] = None) -> CriteriaBundle:
+    """Dynasaur requests (region ``BELT``): anchor element forces, the highest
+    force over all 1D belt elements (``max_in_row``), the internal energy of
+    each webbing part (matsum) and the force and pay-out of each discrete-spring
+    load limiter (deforc)."""
+    bundle = CriteriaBundle()
+    for index, limiter in enumerate(hardware.limiters if hardware else []):
+        if limiter.kind != "discrete":
+            continue                       # retractor limiters: sbtout channels
+        name = f"{LIMITER_PREFIX}{index}"
+        bundle.objects.append({"type": "DISCRETE", "name": name, "id": [limiter.element]})
+        bundle.visualizations.append(visualization(
+            f"{name}_force", BELT, _channel("DISCRETE", name, "time"),
+            _channel("DISCRETE", name, "resultant_force"), f"force [kN]|{limiter.label}"))
+        bundle.visualizations.append(visualization(
+            f"{name}_payout", BELT, _channel("DISCRETE", name, "time"),
+            _channel("DISCRETE", name, "displacement"), f"pay-out [mm]|{limiter.label}"))
+    if system is not None and system.one_d and has_sbtout:
+        anchors = belt_anchor_elements(system, files, belt_dictionary)
+        for index, (label, eid) in enumerate(anchors.items()):
+            name = f"{ANCHOR_PREFIX}{index}"
+            bundle.objects.append({"type": "SEAT_BELT", "name": name, "id": [eid]})
+            bundle.visualizations.append(visualization(
+                f"{name}_force", BELT, _channel("SEAT_BELT", name, "time"),
+                _channel("SEAT_BELT", name, "belt_force"), f"belt force [kN]|{label}"))
+        bundle.objects.append({"type": "SEAT_BELT", "name": ALL_BELTS,
+                               "id": sorted(system.one_d)})
+        bundle.visualizations.append(visualization(
+            MAX_ANYWHERE, BELT, _channel("SEAT_BELT", ALL_BELTS, "time"),
+            {"function": {"name": "max_in_row", "param": {"data_vector": {
+                "type": "SEAT_BELT", "ID": ALL_BELTS, "array": ["(all, belt_force)"]}}}},
+            "belt force [kN]"))
+    for pid, label in dict(belt_dictionary.get("webbing_parts", {})).items():
+        name = f"{FABRIC_PREFIX}{pid}"
+        bundle.objects.append({"type": "ENERGY_PART", "name": name, "id": [int(pid)]})
+        bundle.visualizations.append(visualization(
+            f"{name}_internal_energy", BELT, _channel("ENERGY_PART", name, "time"),
+            _channel("ENERGY_PART", name, "internal_energy"), f"internal energy [J]|{label}"))
+    return bundle
+
+
+def _limiter_series(limiter: Limiter, index: int, series: Mapping[str, tuple],
+                    belt_dictionary: Mapping[str, object]):
+    """``(time, force, pay-out)`` of one limiter from the Dynasaur BELT CSV."""
+    if limiter.kind == "discrete":
+        force = series.get(f"{LIMITER_PREFIX}{index}_force")
+        payout = series.get(f"{LIMITER_PREFIX}{index}_payout")
+    else:
+        role = next((r for r, e in dict(belt_dictionary.get("retractors", {})).items()
+                     if int(e.get("id", -1)) == limiter.element), None)
+        force = series.get(f"{role}_retractor_force")
+        payout = series.get(f"{role}_retractor_pull_out")
+    if force is None or payout is None:
+        return None
+    n = min(force[1].size, payout[1].size)
+    return force[0][:n], force[1][:n], payout[1][:n]
+
+
+def assess_limiters(series: Mapping[str, tuple], hardware: Optional[BeltHardware],
+                    belt_dictionary: Mapping[str, object],
+                    columns: Dict[str, Tuple[np.ndarray, np.ndarray]]
+                    ) -> Dict[str, Tuple[str, str, float]]:
+    """Limiter values per limiter (``limiter_<value>[label]``) and, for the
+    limiter carrying the highest force, the page summary keys
+    (``load_limiter_*``, ``limiter_energy``). Adds force, pay-out and the
+    model's force/pay-out curve to ``columns``."""
+    from restraint_system_analysis.belt_hardware import limiter_metrics
+
+    derived: Dict[str, Tuple[str, str, float]] = {}
+    main: Optional[Dict[str, Tuple[str, float]]] = None
+    for index, limiter in enumerate(hardware.limiters if hardware else []):
+        data = _limiter_series(limiter, index, series, belt_dictionary)
+        if data is None:
+            continue
+        time, force, payout = data
+        metrics = limiter_metrics(limiter, time, force, payout)
+        columns[f"limiter|{limiter.label}"] = (time, force)
+        columns[f"limiterpayout|{limiter.label}"] = (time, payout)
+        columns[f"limitercurve|{limiter.label}"] = (limiter.deflection, limiter.force)
+        for key, (unit, value) in metrics.items():
+            derived[f"limiter_{key}[{limiter.label}]"] = (BELT, unit, value)
+        if main is None or metrics["peak_force"][1] > main["peak_force"][1]:
+            main = metrics
+    if main is not None:
+        for key, name in (("level", "load_limiter_level"), ("top_level", "load_limiter_top_level"),
+                          ("reached", "load_limiter_reached"), ("onset", "load_limiter_onset"),
+                          ("peak_force", "load_limiter_peak_force"),
+                          ("payout", "load_limiter_payout"), ("energy", "limiter_energy")):
+            if key in main:
+                derived[name] = (BELT, main[key][0], main[key][1])
+    return derived
+
+
+def assess_belt_extras(belt_csv: Optional[str], run_dir: Path, output_dir: Path,
+                       belt_dictionary: Mapping[str, object],
+                       hardware: Optional[BeltHardware] = None
+                       ) -> Dict[str, Tuple[str, str, float]]:
+    """Anchor forces, highest belt force and fabric energy from the Dynasaur BELT
+    CSV (plus the buckle slip-ring forces, which Dynasaur does not offer); writes
+    the histories to :data:`BELT_EXTRA_CSV` and returns the peak values."""
+    from restraint_system_analysis.airbag import write_series_csv
+    from restraint_system_analysis.hbm import csv_series, read_dynasaur_csv
+
+    series = csv_series(belt_csv)
+    labels: Dict[str, str] = {}
+    if belt_csv and Path(belt_csv).is_file():
+        meta, _values = read_dynasaur_csv(belt_csv)
+        for column in range(1, meta.shape[1]):
+            text = str(meta.iloc[2, column])
+            if "|" in text:
+                labels[str(meta.iloc[1, column]).strip()] = text.split("|", 1)[1]
+    columns: Dict[str, Tuple[np.ndarray, np.ndarray]] = {}
+    derived: Dict[str, Tuple[str, str, float]] = {}
+
+    retractors = {str(entry.get("label", role)): role for role, entry in
+                  dict(belt_dictionary.get("retractors", {})).items()}
+    for name, data in series.items():
+        if name.startswith(ANCHOR_PREFIX):
+            columns["anchor|" + labels.get(name, name)] = data
+    for label, role in retractors.items():
+        data = series.get(f"{role}_retractor_force")
+        if data is not None:
+            columns[f"anchor|{label} (retractor force)"] = data
+    buckle = dict(belt_dictionary.get("sliprings", {})).get("buckle")
+    if buckle:
+        ring = _read_ring_forces(run_dir, int(buckle["id"]))
+        if ring is not None:
+            for side, values in (("1", ring[1]), ("2", ring[2])):
+                columns[f"anchor|{buckle.get('label', 'Buckle')}: belt side {side}"] = (
+                    ring[0], values)
+
+    fabric = {labels.get(n, n): data for n, data in series.items()
+              if n.startswith(FABRIC_PREFIX)}
+    total = None
+    for label, (time, values) in fabric.items():
+        columns["fabric|" + label] = (time, values)
+        if "1D" not in label:
+            total = values.copy() if total is None else total[:values.size] + values[:total.size]
+            total_time = time[:total.size]
+    if total is not None:
+        columns["fabric|Sum of the fabric (2D) parts"] = (total_time, total)
+        derived["belt_fabric_energy_max"] = (BELT, "J", float(np.nanmax(total)))
+
+    for name, (_time, values) in columns.items():
+        kind, label = name.split("|", 1)
+        if kind == "anchor" and values.size:
+            derived["belt_anchor_peak_force[%s]" % label] = (
+                BELT, "kN", float(np.nanmax(values)))
+    derived.update(assess_limiters(series, hardware, belt_dictionary, columns))
+    anywhere = series.get(MAX_ANYWHERE)
+    if anywhere is not None and anywhere[1].size:
+        k = int(np.nanargmax(anywhere[1]))
+        derived["belt_max_force"] = (BELT, "kN", float(anywhere[1][k]))
+        derived["belt_max_force_time"] = (BELT, "ms", float(anywhere[0][k]))
+    write_series_csv(columns, Path(output_dir) / BELT_EXTRA_CSV)
+    return derived

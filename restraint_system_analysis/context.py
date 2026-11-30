@@ -60,7 +60,7 @@ class AnalysisPlan:
     """Select the analysis areas to run for one simulation."""
 
     seatbelt: bool = True
-    airbag: bool = False
+    airbag: bool = True  # runs only when the binout has abstat
     hbm: bool = True
     vehicle_parts: bool = False
     #: Simulation quality check (energy balance, hourglass, added mass).
@@ -114,6 +114,11 @@ class HbmModel:
     offsets: IdOffsets = field(default_factory=IdOffsets)
     files: List[ResolvedInclude] = field(default_factory=list)
     missing_includes: List[str] = field(default_factory=list)
+    #: Occupant age from the HBM's ``*PARAMETER AGE`` (VIVA+ sets the rib
+    #: material from it); None when the model does not define one.
+    age: Optional[float] = None
+    #: HBM ID file (``00_vivaplus_IDs.def``) used for the part groups, if found.
+    ids_def: Optional[Path] = None
 
 
 @dataclass(frozen=True)

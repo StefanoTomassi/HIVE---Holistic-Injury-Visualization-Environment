@@ -59,6 +59,11 @@ SOURCES: Dict[str, str] = {
         "Takhounts EG et al. Development of Brain Injury Criteria (BrIC). "
         "Stapp Car Crash J 57:243-266, 2013"
     ),
+    "EuroNCAP_Rear": (
+        "Euro NCAP Crash Protection - Rear Impact Protocol, version 1.2, July 2026, "
+        "sec. 3.1.2 (front seat dynamic assessment criteria and limits, high "
+        "severity pulse)"
+    ),
     "Bostrom1996": (
         "Bostrom O et al. A new neck injury criterion candidate based on injury "
         "findings in the cervical spinal ganglia after experimental neck "
@@ -173,9 +178,13 @@ HEAD_DAMAGE_RISK = {
 }
 
 # --- Neck --------------------------------------------------------------------
+#: Euro NCAP rear-impact (whiplash) limits, high severity pulse. NIC is a
+#: rear-impact criterion: in a frontal crash these lines are indicative only.
 NIC_LIMITS = {
-    "NIC tolerance": Limit(15.0, "m^2/s^2", "Bostrom1996", "tolerance",
-                           "proposed for AIS1 (rear impact); indicative in frontal"),
+    "Euro NCAP higher": Limit(13.0, "m^2/s^2", "EuroNCAP_Rear", "higher_performance",
+                              "rear impact, high severity pulse"),
+    "Euro NCAP lower": Limit(23.0, "m^2/s^2", "EuroNCAP_Rear", "lower_performance",
+                             "rear impact, high severity pulse"),
 }
 #: VIVA+ NIC risk sigmoid (20_neck_injury_criteria.def).
 NIC_RISK_SIGMOID = {"k": 0.21, "x0": 15.952380952380953}
@@ -211,7 +220,9 @@ CHEST_DEFLECTION_LIMITS = {
 }
 #: Larsson 2021 age-dependent rib fracture risk (VIVA+ ls_user_function.py).
 RIB_RISK_ERF = {"a": 0.3026, "b": -2.9866, "c": -0.013}
-RIB_RISK_AGES = (25, 50, 75)
+#: Age used when the model does not define one: VIVA+ default ``*PARAMETER R AGE
+#: 50.`` (vivaplus-50M.key line 66).
+DEFAULT_OCCUPANT_AGE = 50
 
 # --- Lower body --------------------------------------------------------------
 FEMUR_LIMITS = {

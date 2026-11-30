@@ -12,7 +12,7 @@
     "buckle": {"id": 100001, "label": "Buckle tongue"}
   },
   "retractors": {
-    "retractor": {"id": 1000002, "label": "Retractor / load limiter"}
+    "retractor": {"id": 1000002, "label": "Retractor"}
   },
   "webbing_parts": {
     "1011000": "Diagonal (shoulder) webbing",

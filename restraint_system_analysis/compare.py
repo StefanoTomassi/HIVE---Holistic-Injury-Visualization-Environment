@@ -23,9 +23,12 @@ BETTER, WORSE, SIMILAR, NOT_COMPARABLE, INFO = (
 #: kinds of value
 RISK, LOWER_IS_BETTER, PASS_FAIL, DESCRIPTIVE = "risk", "lower", "pass", "info"
 
-HEAD, NECK, THORAX, LOWER, BELT, QUALITY = (
-    "Head", "Neck", "Chest", "Lower body", "Seatbelt", "Simulation quality")
-REGIONS = (HEAD, NECK, THORAX, LOWER, BELT, QUALITY)
+HEAD, NECK, THORAX, LOWER, SPINE, BELT, AIRBAG, QUALITY = (
+    "Head", "Neck", "Chest", "Lower body", "Spine", "Seatbelt", "Airbags",
+    "Simulation quality")
+REGIONS = (HEAD, NECK, THORAX, LOWER, SPINE, BELT, AIRBAG, QUALITY)
+#: Default occupant age of results stored before the age was read from the model.
+DEFAULT_AGE = 50
 
 
 @dataclass(frozen=True)
@@ -38,7 +41,7 @@ class Item:
     scale: float = 1.0  # stored value * scale = shown value
 
 
-def catalogue(age: int = 50) -> List[Item]:
+def catalogue(age: int = DEFAULT_AGE, airbags: Sequence[str] = ()) -> List[Item]:
     """The values compared, region by region, most important first."""
     return [
         Item(HEAD, "Serious head injury (AIS 3+), from HIC", "HIC15_risk_AIS3+", "%", RISK, 100),
@@ -61,14 +64,33 @@ def catalogue(age: int = 50) -> List[Item]:
         Item(THORAX, "Chest deflection", "chest_deflection_max", "mm", LOWER_IS_BETTER),
         Item(LOWER, "Femur force, left", "femur_left_peak_force", "kN", LOWER_IS_BETTER),
         Item(LOWER, "Femur force, right", "femur_right_peak_force", "kN", LOWER_IS_BETTER),
-        Item(LOWER, "Lumbar force (L2)", "lumbar_peak_force", "kN", LOWER_IS_BETTER),
         Item(LOWER, "Peak pelvis acceleration", "pelvis_peak_resultant_acceleration", "g",
+             LOWER_IS_BETTER),
+        Item(SPINE, "Lumbar force (L2)", "lumbar_peak_force", "kN", LOWER_IS_BETTER),
+        Item(SPINE, "Thoracic spine max tension", "spine_beam_max_tension", "kN",
+             LOWER_IS_BETTER),
+        Item(SPINE, "Thoracic spine max compression", "spine_beam_max_compression", "kN",
              LOWER_IS_BETTER),
         Item(BELT, "Shoulder belt peak force", "shoulder_belt_peak_force", "kN", DESCRIPTIVE),
         Item(BELT, "Lap belt peak force", "lap_belt_peak_force", "kN", DESCRIPTIVE),
-        Item(BELT, "Load limiter level", "load_limiter_level", "kN", DESCRIPTIVE),
+        Item(BELT, "Load limiter level (model)", "load_limiter_level", "kN", DESCRIPTIVE),
+        Item(BELT, "Load limiter peak force", "load_limiter_peak_force", "kN", DESCRIPTIVE),
+        Item(BELT, "Load limiter pay-out", "load_limiter_payout", "mm", DESCRIPTIVE),
         Item(BELT, "Energy absorbed by the limiter", "limiter_energy", "J", DESCRIPTIVE),
         Item(BELT, "Pretensioner pull-in", "pretensioner_pull_in", "mm", DESCRIPTIVE),
+        Item(BELT, "Belt to occupant contact force", "belt_contact_occupant_peak_force",
+             "kN", DESCRIPTIVE),
+        Item(BELT, "Belt fabric internal energy", "belt_fabric_energy_max", "J",
+             DESCRIPTIVE),
+    ] + [
+        item for name in airbags for item in (
+            Item(AIRBAG, f"{name} peak pressure", f"airbag_{name}_peak_pressure", "kPa",
+                 DESCRIPTIVE),
+            Item(AIRBAG, f"{name} peak volume", f"airbag_{name}_peak_volume", "L",
+                 DESCRIPTIVE),
+            Item(AIRBAG, f"{name} contact force on the occupant",
+                 f"airbag_{name}_peak_contact_force", "kN", DESCRIPTIVE))
+    ] + [
         Item(QUALITY, "Hourglass energy check", "quality_hourglass_ok", "", PASS_FAIL),
         Item(QUALITY, "Added mass check", "quality_added_mass_ok", "", PASS_FAIL),
         Item(QUALITY, "Final energy ratio", "quality_energy_ratio_final", "", DESCRIPTIVE),
@@ -155,7 +177,7 @@ def _calculated_nij_key(values: Dict[str, float]) -> str:
 
 
 def compare_values(values_a: Dict[str, float], values_b: Dict[str, float],
-                   age: int = 50, invalid_a: Optional[Dict[str, str]] = None,
+                   age: Optional[int] = None, invalid_a: Optional[Dict[str, str]] = None,
                    invalid_b: Optional[Dict[str, str]] = None) -> List[Row]:
     """Rows of B against A.
 
@@ -169,10 +191,23 @@ def compare_values(values_a: Dict[str, float], values_b: Dict[str, float],
     methods = [v.get("Nij_method_measured") for v in (values_a, values_b)]
     mixed = None not in methods and bool(methods[0]) != bool(methods[1])
     rows = []
-    for item in catalogue(age):
-        a, b = lookup(values_a, item.key), lookup(values_b, item.key)
-        keys = (item.key, item.key)
+    # Rib risk at the occupant age each model was built for (*PARAMETER AGE).
+    ages = [age if age is not None else int(round(v.get("occupant_age", DEFAULT_AGE)))
+            for v in (values_a, values_b)]
+    airbags = sorted({name[len("airbag_"):-len("_peak_volume")]
+                      for v in (values_a, values_b) for name in v
+                      if name.startswith("airbag_") and name.endswith("_peak_volume")})
+    for item in catalogue(ages[0], airbags):
+        key_b = item.key.replace(f"_{ages[0]}YO", f"_{ages[1]}YO")
+        a, b = lookup(values_a, item.key), lookup(values_b, key_b)
+        keys = (item.key, key_b)
         note = ""
+        if key_b != item.key and (a is not None or b is not None):
+            rows.append(Row(item, a if a is None else a * item.scale,
+                            b if b is None else b * item.scale, NOT_COMPARABLE,
+                            f"different occupant age in the models (A {ages[0]}, "
+                            f"B {ages[1]} years)"))
+            continue
         if mixed and item.key in NECK_LOAD_KEYS:
             if item.key == "Nij":
                 a, b = _calculated_nij(values_a), _calculated_nij(values_b)

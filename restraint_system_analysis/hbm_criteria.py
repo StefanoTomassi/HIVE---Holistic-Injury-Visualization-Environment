@@ -13,6 +13,7 @@ from core.io.create_objects import create_objects
 from restraint_system_analysis.context import CriterionStatus, HbmModel
 from restraint_system_analysis.reference_values import (
     BRIC_CRITICAL_OMEGA,
+    DEFAULT_OCCUPANT_AGE,
     HEAD_DAMAGE_PARAMETERS,
     HEAD_DAMAGE_RISK,
     NIC_RISK_SIGMOID,
@@ -27,7 +28,12 @@ MOTION = "MOTION"
 BELT = "BELT"
 #: Simulation quality (energy balance, hourglass, added mass; built by ``quality.py``).
 QUALITY = "QUALITY"
-REGIONS = (HEAD, NECK, THORAX, LOWER, MOTION, BELT, QUALITY)
+#: Airbag time histories (abstat, rcforc; built by ``airbag.py``).
+AIRBAG = "AIRBAG"
+#: Raw load-cell (secforc) and head-node (nodout) channels for the neck loads,
+#: Nij and the femur/lumbar forces (built by ``neck_loads.py``).
+LOADS = "LOADS"
+REGIONS = (HEAD, NECK, THORAX, LOWER, MOTION, BELT, QUALITY, AIRBAG, LOADS)
 #: Side-view animation uses the x (fore-aft) and z (vertical) coordinates.
 MOTION_AXES = ("x", "z")
 
@@ -62,6 +68,9 @@ class CriteriaBundle:
     roles: Dict[str, str] = field(default_factory=dict)
     rib_groups: List[str] = field(default_factory=list)
     spine_beams: List[str] = field(default_factory=list)
+    #: Occupant age for the rib fracture risk (from the model's *PARAMETER AGE).
+    occupant_age: Optional[float] = None
+    occupant_age_from_model: bool = False
 
     def add_node(self, model: HbmModel, name: str) -> None:
         if any(obj["name"] == name for obj in self.objects):
@@ -79,6 +88,9 @@ class CriteriaBundle:
         self.roles.update(other.roles)
         self.rib_groups += other.rib_groups
         self.spine_beams += other.spine_beams
+        if other.occupant_age is not None:
+            self.occupant_age = other.occupant_age
+            self.occupant_age_from_model = other.occupant_age_from_model
 
 
 # --- Dynasaur JSON helpers ---------------------------------------------------
@@ -251,11 +263,19 @@ def build_thorax(
                     node_vector(node, f"{axis}_coordinate"), "coordinate"))
         bundle.statuses.append(CriterionStatus("Chest deflection", THORAX, True))
 
+    bundle.occupant_age_from_model = model.age is not None
+    bundle.occupant_age = model.age if model.age is not None else DEFAULT_OCCUPANT_AGE
     available = [name for name in rib_group_names if name in model.part_groups]
     if not available:
+        if model.ids_def is None:
+            reason = ("rib part groups not found: the VIVA+ ID file 00_vivaplus_IDs.def "
+                      "(model/postprocess/Dynasaur) is not in the model folders or near "
+                      "the VIVA+ include files; add the VIVA+ model folder as a model folder")
+        else:
+            reason = (f"rib part groups not found: {model.ids_def.name} has no "
+                      "TX-Ribcage-R*-Cortical-* parts that exist in this model's *PART cards")
         bundle.statuses.append(CriterionStatus(
-            "Rib strain / fracture risk", THORAX, False,
-            "rib part groups not found (00_vivaplus_IDs.def not in model folders?)"))
+            "Rib strain / fracture risk", THORAX, False, reason))
         return bundle
     for name in available:
         bundle.objects.append({"type": "OBJECT", "name": name,

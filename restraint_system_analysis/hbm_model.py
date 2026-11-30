@@ -28,7 +28,12 @@ _WANTED_PREFIXES = (
     "*DATABASE_HISTORY_BEAM_SET",
     "*SET_BEAM",
     "*PART",
+    "*PARAMETER",
 )
+#: ``*PARAMETER`` card defining the occupant age, e.g. ``R AGE            50.``
+_AGE_PARAMETER = re.compile(r"^\s*R?\s*AGE\s+([-+0-9.eE]+)", re.IGNORECASE)
+#: How many folders above the HBM include files are searched for the ID file.
+_IDS_DEF_PARENT_LEVELS = 3
 
 
 def load_hbm_dictionary(path: PathLike = DICTIONARY_PATH) -> dict:
@@ -134,6 +139,44 @@ def _find_file(name: str, folders: Sequence[Path]) -> Optional[Path]:
     return None
 
 
+def parse_age(lines: Sequence[str]) -> Optional[float]:
+    """Occupant age of a ``*PARAMETER`` block, or None."""
+    for line in lines:
+        match = _AGE_PARAMETER.match(line)
+        if match:
+            try:
+                return float(match.group(1))
+            except ValueError:
+                return None
+    return None
+
+
+def _find_ids_def(name: str, folders: Sequence[Path], files: Sequence[ResolvedInclude],
+                  pattern: str, hbm_offsets: IdOffsets) -> Optional[Path]:
+    """The HBM ID file in the model folders, else near the HBM's include files.
+
+    VIVA+ ships it in ``model/postprocess/Dynasaur``, next to the model folders,
+    so a run whose model folder points only at the run itself still finds it.
+    """
+    found = _find_file(name, folders)
+    if found is not None:
+        return found
+    # The HBM's own files: its main file, and every include read with the HBM's
+    # ID offsets (e.g. .../vivaplus/model/common/vivaplus-elements.k).
+    hbm_files = [f.path for f in files if fnmatch.fnmatch(f.path.name, pattern)
+                 or (hbm_offsets.node and f.offsets.node == hbm_offsets.node)]
+    searched = set(folders)
+    for path in hbm_files:
+        for parent in list(path.parents)[:_IDS_DEF_PARENT_LEVELS]:
+            if parent in searched:
+                continue
+            searched.add(parent)
+            found = _find_file(name, [parent])
+            if found is not None:
+                return found
+    return None
+
+
 def read_hbm_model(
     main_keyword: PathLike,
     model_dirs: Sequence[PathLike],
@@ -180,6 +223,10 @@ def read_hbm_model(
                         title or f"beam_set_{set_id}",
                         [element + offsets.element for element in elements],
                     )
+            elif keyword.startswith("*PARAMETER"):
+                age = parse_age(lines)
+                if age is not None:
+                    model.age = age
             elif keyword == "*PART" or keyword.startswith("*PART_"):
                 for name, part_id in get_dyna_parts({"*PART": lines}).items():
                     model.parts[name] = int(part_id) + offsets.part
@@ -190,7 +237,10 @@ def read_hbm_model(
             model.beam_sets[title] = elements
 
     ids_def_name = str(dictionary.get("dynasaur_ids_def", ""))
-    ids_def = _find_file(ids_def_name, folders) if ids_def_name else None
+    ids_def = (_find_ids_def(ids_def_name, folders, files,
+                             str(dictionary.get("hbm_main_file_glob", "*")), model.offsets)
+               if ids_def_name else None)
+    model.ids_def = ids_def
     if ids_def is not None:
         known_parts = set(model.parts.values())
         for name, part_ids in read_part_groups(ids_def, model.offsets.part).items():

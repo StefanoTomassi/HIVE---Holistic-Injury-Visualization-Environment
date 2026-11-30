@@ -25,9 +25,12 @@ values of the 50th percentile male in ``reference_values.NIJ_CRITICAL``; forces
 and moments are filtered with CFC 600 (SAE J211-1) before Nij is formed.
 
 Units: model mm, ms, kg -> forces kN, moments kN*mm (= N*m).
+
+Data: the nodout and secforc channels are read by Dynasaur (region ``LOADS``,
+see :func:`build_load_requests`); this module only computes with them. The
+head mass properties come from d3hsp, which Dynasaur does not read.
 """
 
-import glob
 import math
 import re
 from dataclasses import dataclass, field
@@ -231,7 +234,7 @@ def inverse_dynamics(time: np.ndarray, oc_left: np.ndarray, oc_right: np.ndarray
         to_global = np.einsum("nji,jk->nik", frames, q)  # sensor axes -> global
         omega = cfc_filter(np.einsum("nij,nj->ni", to_global, sensor_omega), dt)
         alpha = cfc_filter(np.einsum("nij,nj->ni", to_global, sensor_alpha), dt)
-        notes.append(f"head rotation from the VIVA+ local head sensor "
+        notes.append(f"head rotation from the local head sensor node "
                      f"(axis fit residual {100 * residual:.0f} %)")
     else:
         alpha = np.gradient(omega, time, axis=0)
@@ -246,7 +249,7 @@ def inverse_dynamics(time: np.ndarray, oc_left: np.ndarray, oc_right: np.ndarray
     i_omega = np.einsum("nij,nj->ni", inertia, omega)
     euler = np.einsum("nij,nj->ni", inertia, alpha) + np.cross(omega, i_omega)
     moment = euler - np.cross(oc - centre, force)  # kN*mm = N*m, neck on head at OC
-    notes = [f"head mass {head.mass:.2f} kg from {head.parts_found} VIVA+ head parts (d3hsp)",
+    notes = [f"head mass {head.mass:.2f} kg from {head.parts_found} head parts (d3hsp)",
              "ignores contact on the head (airbag, chin on chest)"] + notes
     if not gravity:
         notes.append("no *LOAD_BODY found: gravity not included")
@@ -289,72 +292,126 @@ def nij(loads: NeckLoads) -> Dict[str, float]:
 
 
 # --- reading the run ------------------------------------------------------------
-def _binouts(run_dir: Path) -> List[str]:
-    return sorted(glob.glob(str(Path(run_dir) / "binout*")))
+#: Region of the raw load-cell and head-node channels (one Dynasaur CSV).
+LOADS = "LOADS"
+NODE_CHANNELS = ("x_coordinate", "y_coordinate", "z_coordinate",
+                 "x_acceleration", "y_acceleration", "z_acceleration",
+                 "rx_velocity", "ry_velocity", "rz_velocity",
+                 "rx_acceleration", "ry_acceleration", "rz_acceleration")
+SECTION_CHANNELS = ("x_force", "y_force", "z_force", "x_moment", "y_moment", "z_moment",
+                    "x_centroid", "y_centroid", "z_centroid")
+#: Kinds of node data and their nodout channels.
+NODE_KINDS = {
+    "position": ("x_coordinate", "y_coordinate", "z_coordinate"),
+    "acceleration": ("x_acceleration", "y_acceleration", "z_acceleration"),
+    "angular_velocity": ("rx_velocity", "ry_velocity", "rz_velocity"),
+    "angular_acceleration": ("rx_acceleration", "ry_acceleration", "rz_acceleration"),
+}
+#: What each neck node is used for (only these channels are requested).
+NODE_ROLE_KINDS = {
+    "oc_left": ("position",), "oc_right": ("position",),
+    "head_cog": ("position", "acceleration"),
+    "head_sensor_local": ("angular_velocity", "angular_acceleration"),
+}
+#: Section kinds: the neck needs force, moment and centroid; the femur and
+#: lumbar load cells only the force.
+SECTION_KINDS = {"force": ("x_force", "y_force", "z_force"),
+                 "moment": ("x_moment", "y_moment", "z_moment"),
+                 "centroid": ("x_centroid", "y_centroid", "z_centroid")}
 
 
-def read_nodout(run_dir: Path, node_ids: Sequence[int]
+def _node_name(node_id: int) -> str:
+    return f"n{int(node_id)}"
+
+
+def _section_name(section_id: int) -> str:
+    return f"s{int(section_id)}"
+
+
+def build_load_requests(nodes: Mapping[str, int]):
+    """Dynasaur objects and raw time histories (region ``LOADS``) of the head
+    nodes (nodout) and the load cells (secforc) the neck loads are built from."""
+    from restraint_system_analysis.hbm_criteria import CriteriaBundle, visualization
+
+    def channel(kind: str, name: str, key: str) -> dict:
+        return {"type": kind, "ID": name, "array": [f"(0, {key})"]}
+
+    bundle = CriteriaBundle()
+    wanted: Dict[int, List[str]] = {}
+    for role, node in nodes.items():
+        for kind in NODE_ROLE_KINDS.get(role, tuple(NODE_KINDS)):
+            for key in NODE_KINDS[kind]:
+                if key not in wanted.setdefault(int(node), []):
+                    wanted[int(node)].append(key)
+    entities = [("NODE", _node_name(n), n, tuple(keys)) for n, keys in wanted.items()]
+    entities += [("CROSS_SECTION", _section_name(s), s, SECTION_CHANNELS) for s in NECK_SECTIONS]
+    entities += [("CROSS_SECTION", _section_name(s), s, SECTION_KINDS["force"])
+                 for s in [LUMBAR_SECTION] + list(FEMUR_SECTIONS.values())]
+    for kind, name, entity_id, channels in entities:
+        bundle.objects.append({"type": kind, "name": name, "id": [entity_id]})
+        for key in channels:
+            bundle.visualizations.append(visualization(
+                f"{name}_{key}", LOADS, channel(kind, name, "time"),
+                channel(kind, name, key), key))
+    return bundle
+
+
+def _loads_series(loads_csv: Optional[str]) -> Dict[str, Tuple[np.ndarray, np.ndarray]]:
+    from restraint_system_analysis.hbm import csv_series
+
+    return csv_series(loads_csv)
+
+
+def _stack(series, name: str, kinds: Mapping[str, Sequence[str]]
+           ) -> Tuple[Optional[np.ndarray], Dict[str, np.ndarray]]:
+    """(time, {kind: n x 3}) of the kinds whose three channels are in ``series``."""
+    time, out = None, {}
+    for kind, keys in kinds.items():
+        cols = [series.get(f"{name}_{key}") for key in keys]
+        if any(c is None for c in cols):
+            continue
+        n = min(c[1].size for c in cols)
+        out[kind] = np.stack([c[1][:n] for c in cols], axis=1)
+        time = cols[0][0][:n] if time is None or n < time.size else time
+    return time, out
+
+
+def _trim(time: np.ndarray, data: Dict[int, Dict[str, np.ndarray]]):
+    n = min([time.size] + [a.shape[0] for d in data.values() for a in d.values()])
+    return time[:n], {k: {kk: a[:n] for kk, a in d.items()} for k, d in data.items()}
+
+
+def read_nodout(loads_csv: Optional[str], node_ids: Sequence[int]
                 ) -> Optional[Tuple[np.ndarray, Dict[int, Dict[str, np.ndarray]]]]:
-    """Time and coordinates/accelerations of the given nodout nodes."""
-    from lasso.dyna import Binout
+    """Time and the requested node data (position, acceleration, angular velocity
+    and acceleration; see :data:`NODE_ROLE_KINDS`) from the Dynasaur LOADS CSV
+    (nodout read by Dynasaur); None when a node is missing."""
+    series = _loads_series(loads_csv)
+    out: Dict[int, Dict[str, np.ndarray]] = {}
+    time = None
+    for node in node_ids:
+        t, kinds = _stack(series, _node_name(node), NODE_KINDS)
+        if not kinds:
+            return None
+        out[int(node)] = kinds
+        time = t if time is None or t.size < time.size else time
+    return None if time is None else _trim(time, out)
 
-    for path in _binouts(run_dir):
-        try:
-            binout = Binout(path)
-            if "nodout" not in binout.read():
-                continue
-            ids = np.asarray(binout.read("nodout", "ids"), dtype=int).reshape(-1)
-            time = np.asarray(binout.read("nodout", "time"), dtype=float)
-            columns = {}
-            for key in ("x_coordinate", "y_coordinate", "z_coordinate",
-                        "x_acceleration", "y_acceleration", "z_acceleration",
-                        "rx_velocity", "ry_velocity", "rz_velocity",
-                        "rx_acceleration", "ry_acceleration", "rz_acceleration"):
-                columns[key] = np.asarray(binout.read("nodout", key), dtype=float).reshape(
-                    time.size, -1)
-        except Exception:
+
+def read_secforc(loads_csv: Optional[str]
+                 ) -> Optional[Tuple[np.ndarray, Dict[int, Dict[str, np.ndarray]]]]:
+    """Time and force (plus moment and centroid for the neck) of the load cells
+    found in the Dynasaur LOADS CSV (secforc read by Dynasaur), or None."""
+    series = _loads_series(loads_csv)
+    sections: Dict[int, Dict[str, np.ndarray]] = {}
+    time = None
+    for sid in list(NECK_SECTIONS) + [LUMBAR_SECTION] + list(FEMUR_SECTIONS.values()):
+        t, kinds = _stack(series, _section_name(sid), SECTION_KINDS)
+        if "force" not in kinds:
             continue
-        out = {}
-        for node in node_ids:
-            where = np.nonzero(ids == int(node))[0]
-            if not where.size:
-                return None
-            j = int(where[0])
-            out[int(node)] = {
-                "position": np.stack([columns[f"{c}_coordinate"][:, j] for c in "xyz"], axis=1),
-                "acceleration": np.stack([columns[f"{c}_acceleration"][:, j] for c in "xyz"],
-                                         axis=1),
-                "angular_velocity": np.stack([columns[f"r{c}_velocity"][:, j] for c in "xyz"],
-                                             axis=1),
-                "angular_acceleration": np.stack(
-                    [columns[f"r{c}_acceleration"][:, j] for c in "xyz"], axis=1)}
-        return time, out
-    return None
-
-
-def read_secforc(run_dir: Path) -> Optional[Tuple[np.ndarray, Dict[int, Dict[str, np.ndarray]]]]:
-    """Time and force/moment/centroid of every cross section, or None."""
-    from lasso.dyna import Binout
-
-    for path in _binouts(run_dir):
-        try:
-            binout = Binout(path)
-            if "secforc" not in binout.read():
-                continue
-            ids = np.asarray(binout.read("secforc", "ids"), dtype=int).reshape(-1)
-            time = np.asarray(binout.read("secforc", "time"), dtype=float)
-            data = {key: np.asarray(binout.read("secforc", key), dtype=float).reshape(time.size, -1)
-                    for key in ("x_force", "y_force", "z_force", "x_moment", "y_moment",
-                                "z_moment", "x_centroid", "y_centroid", "z_centroid")}
-        except Exception:
-            continue
-        sections = {}
-        for j, sid in enumerate(ids):
-            sections[int(sid)] = {
-                kind: np.stack([data[f"{c}_{kind}"][:, j] for c in "xyz"], axis=1)
-                for kind in ("force", "moment", "centroid")}
-        return time, sections
-    return None
+        sections[sid] = kinds
+        time = t if time is None or t.size < time.size else time
+    return None if time is None else _trim(time, sections)
 
 
 def has_body_load(files: Sequence[object]) -> bool:
@@ -386,7 +443,7 @@ def _axial(section: Dict[str, np.ndarray], axis: np.ndarray) -> np.ndarray:
 SECTION_SIGN = 1.0
 
 
-def assess_neck_loads(run_dir: Path, d3hsp: Optional[Path], nodes: Mapping[str, int],
+def assess_neck_loads(loads_csv: Optional[str], d3hsp: Optional[Path], nodes: Mapping[str, int],
                       head_part_ids: Sequence[int], model_files: Sequence[object],
                       output_dir: Path
                       ) -> Tuple[Dict[str, Tuple[str, str, float]], Optional[Path], List[str]]:
@@ -399,9 +456,9 @@ def assess_neck_loads(run_dir: Path, d3hsp: Optional[Path], nodes: Mapping[str, 
     if None in ids:
         return derived, None, ["OC or head CoG history nodes not found in the model"]
     sensor_id = nodes.get("head_sensor_local")
-    kin = read_nodout(run_dir, ids + ([sensor_id] if sensor_id else []))
+    kin = read_nodout(loads_csv, ids + ([sensor_id] if sensor_id else []))
     if kin is None and sensor_id:
-        kin = read_nodout(run_dir, ids)
+        kin = read_nodout(loads_csv, ids)
         sensor_id = None
     if kin is None:
         return derived, None, ["OC or head CoG nodes are not in nodout"]
@@ -410,8 +467,9 @@ def assess_neck_loads(run_dir: Path, d3hsp: Optional[Path], nodes: Mapping[str, 
     frames = head_frames(oc_l["position"], oc_r["position"], cog["position"])
 
     series: Dict[str, NeckLoads] = {}
-    sections = read_secforc(run_dir)
-    if sections is not None and all(s in sections[1] for s in NECK_SECTIONS):
+    sections = read_secforc(loads_csv)
+    if sections is not None and all(s in sections[1] and "moment" in sections[1][s]
+                                    for s in NECK_SECTIONS):
         s_time, s_data = sections
         f = np.stack([s_data[s]["force"] for s in NECK_SECTIONS], axis=1)
         m = np.stack([s_data[s]["moment"] for s in NECK_SECTIONS], axis=1)

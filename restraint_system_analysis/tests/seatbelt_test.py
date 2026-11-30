@@ -96,26 +96,61 @@ def test_build_seatbelt_with_sbtout(tmp_path: Path) -> None:
                                                     "webbing_peak_belt_force"}
 
 
-def test_retractor_metrics_on_synthetic_curves() -> None:
-    time = np.arange(0.0, 100.0, 1.0)
-    pull = np.where(time < 5, 0.0, np.maximum(-60.0, -(time - 5) * 4.0))   # pull-in to -60 mm by 20 ms
-    pull = np.where(time > 60, -60.0 + (time - 60) * 0.5, pull)            # payout 0.5 mm/ms from 60 ms
-    force = np.clip(time * 0.1, 0, 5.0)                                     # plateau 5 kN from 50 ms
+def _settle_then_crash():
+    """Slack wound in slowly while settling (0-50 ms, -10 mm), pretensioner at
+    100 ms pulls 40 mm in 10 ms, then 15 mm paid out from 130 ms and the
+    retractor winds in again, slowly and further, while the occupant rebounds
+    (from 170 ms)."""
+    time = np.arange(0.0, 200.0, 1.0)
+    pull = np.where(time < 50, -0.2 * time, -10.0)
+    pull = np.where(time >= 100, -10.0 - 4.0 * np.clip(time - 100, 0, 10), pull)
+    pull = np.where(time > 130, -50.0 + 0.5 * np.clip(time - 130, 0, 30), pull)
+    pull = np.where(time > 170, -35.0 - 1.0 * np.clip(time - 170, 0, 25), pull)
+    force = np.clip((time - 100) * 0.1, 0, 4.0)
+    return time, force, pull
+
+
+def test_pretensioner_from_keyword_firing_time() -> None:
+    time, force, pull = _settle_then_crash()
+    out = retractor_metrics(time, force, pull, firing_time=100.0)
+    assert out["pretensioner_firing_time"][1] == pytest.approx(100.0)
+    assert out["pretensioner_firing_from_keywords"][1] == 1.0
+    # the settle wind-in (10 mm) is not counted
+    assert out["pretensioner_pull_in"][1] == pytest.approx(40.0)
+    assert out["pretensioner_pull_in_time"][1] == pytest.approx(110.0)
+    assert out["payout_after_pretensioning"][1] == pytest.approx(15.0)
+    assert "load_limiter_level" not in out
+
+
+def test_pretensioner_estimated_from_fastest_pull_in() -> None:
+    time, force, pull = _settle_then_crash()
     out = retractor_metrics(time, force, pull)
-    assert out["pretensioner_firing_time"][1] == pytest.approx(6.0)
-    assert out["pretensioner_pull_in"][1] == pytest.approx(60.0)
-    assert out["load_limiter_level"][1] == pytest.approx(5.0)
-    assert out["load_limiter_onset"][1] == pytest.approx(48.0)
-    payout = out["payout_after_pretensioning"][1]
-    assert payout == pytest.approx(19.5)
-    # limiter energy = plateau force x payout = 5 kN x 19.5 mm
-    assert out["limiter_energy"][1] == pytest.approx(5.0 * 19.5, rel=1e-3)
-    assert cumulative_limiter_energy(time, force, pull)[-1] == pytest.approx(out["limiter_energy"][1])
+    assert out["pretensioner_firing_from_keywords"][1] == 0.0
+    assert out["pretensioner_firing_time"][1] == pytest.approx(100.0)
+    assert out["pretensioner_pull_in"][1] == pytest.approx(40.0)
 
 
-def test_peak_belt_force_anywhere_without_binout(tmp_path: Path) -> None:
-    from restraint_system_analysis.seatbelt import peak_belt_force_anywhere
-    assert peak_belt_force_anywhere(tmp_path) == {}
+def test_cumulative_limiter_energy() -> None:
+    time = np.arange(0.0, 10.0, 1.0)
+    force = np.full(time.size, 5.0)
+    payout = np.clip(time - 2.0, 0, None)
+    assert cumulative_limiter_energy(time, force, payout)[-1] == pytest.approx(5.0 * 7.0)
+
+
+def test_belt_extras_without_results(tmp_path: Path) -> None:
+    from restraint_system_analysis.seatbelt import assess_belt_extras
+    assert assess_belt_extras(None, tmp_path, tmp_path, {}) == {}
+
+
+def test_belt_extras_requests_dynasaur_channels() -> None:
+    from restraint_system_analysis.seatbelt import ALL_BELTS, build_belt_extras
+    system = BeltSystem(elements={1: (7, (10, 11)), 2: (7, (11, 12))})
+    bundle = build_belt_extras(system, [], {"anchors": {"lap": {"id": 2, "label": "Lap"}},
+                                            "webbing_parts": {"1011000": "Diagonal"}})
+    kinds = {(o["type"], o["name"]) for o in bundle.objects}
+    assert ("SEAT_BELT", ALL_BELTS) in kinds and ("ENERGY_PART", "fabric-1011000") in kinds
+    names = [v.command["visualization"] for v in bundle.visualizations]
+    assert any("max_force_anywhere" in n for n in names)
 
 
 def test_belt_system_hardware_node_from_node_set() -> None:
