@@ -36,6 +36,7 @@ def main() -> None:
     )
     app.title = "HIVE Dashboard"
     from GUI.layout.pages import (
+        diagnostic_page,
         dynasaur_selection,
         generic_dropdown,
         select_data,

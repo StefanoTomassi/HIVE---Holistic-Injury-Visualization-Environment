@@ -28,6 +28,11 @@ from whiplash_analysis.whiplash import (
     main as run_whiplash_analysis,
     read_vivaplus_categories,
 )
+from GUI.layout.pages.diagnostic_page import (
+    DIAGNOSTIC_BODY_ID,
+    collect_findings,
+    render_body_map,
+)
 
 
 WHIPLASH_PAGE_PATH = "/whiplash"
@@ -60,10 +65,12 @@ WHIPLASH_TRAJECTORIES_BUTTON_ID = "whiplash-trajectories-button"
 WHIPLASH_LIGAMENTS_BUTTON_ID = "whiplash-ligaments-button"
 WHIPLASH_MUSCLES_BUTTON_ID = "whiplash-muscles-button"
 WHIPLASH_DISCS_BUTTON_ID = "whiplash-discs-button"
+WHIPLASH_DIAGNOSTIC_BUTTON_ID = "whiplash-diagnostic-button"
 WHIPLASH_TRAJECTORIES_SECTION_ID = "whiplash-trajectories-section"
 WHIPLASH_LIGAMENTS_SECTION_ID = "whiplash-ligaments-section"
 WHIPLASH_MUSCLES_SECTION_ID = "whiplash-muscles-section"
 WHIPLASH_DISCS_SECTION_ID = "whiplash-discs-section"
+WHIPLASH_DIAGNOSTIC_SECTION_ID = "whiplash-diagnostic-section"
 
 LIGAMENT_CATEGORIES = {
     "cranial": "Cranial ligaments (OC-C1 and C1-C2)",
@@ -172,6 +179,19 @@ layout = html.Div(
                         "Intervertebral discs and joints analysis",
                     ],
                     id=WHIPLASH_DISCS_BUTTON_ID,
+                    className="whiplash-section-button",
+                    style=SECTION_BUTTON_STYLE,
+                    n_clicks=0,
+                ),
+                html.Button(
+                    [
+                        html.Span(
+                            className="whiplash-section-dot",
+                            style=dict(SECTION_DOT_STYLE, backgroundColor="#e5ae10"),
+                        ),
+                        "Diagnostic",
+                    ],
+                    id=WHIPLASH_DIAGNOSTIC_BUTTON_ID,
                     className="whiplash-section-button",
                     style=SECTION_BUTTON_STYLE,
                     n_clicks=0,
@@ -299,6 +319,19 @@ layout = html.Div(
             id=WHIPLASH_DISCS_SECTION_ID,
             style={"display": "none"},
         ),
+        html.Div(
+            [
+                html.H3("Diagnostic: upper-body injury map"),
+                html.Div(
+                    "Yellow marks warning-level exceedance, red marks "
+                    "injury-level exceedance of the soft-tissue thresholds.",
+                    className="text-muted mb-3",
+                ),
+                html.Div(id=DIAGNOSTIC_BODY_ID, children=render_body_map({})),
+            ],
+            id=WHIPLASH_DIAGNOSTIC_SECTION_ID,
+            style={"display": "none"},
+        ),
     ]
 )
 register_page(__name__, path=WHIPLASH_PAGE_PATH, layout=layout)
@@ -312,10 +345,12 @@ def register_callbacks(app: Dash) -> None:
         Output(WHIPLASH_LIGAMENTS_SECTION_ID, "style"),
         Output(WHIPLASH_MUSCLES_SECTION_ID, "style"),
         Output(WHIPLASH_DISCS_SECTION_ID, "style"),
+        Output(WHIPLASH_DIAGNOSTIC_SECTION_ID, "style"),
         Input(WHIPLASH_TRAJECTORIES_BUTTON_ID, "n_clicks"),
         Input(WHIPLASH_LIGAMENTS_BUTTON_ID, "n_clicks"),
         Input(WHIPLASH_MUSCLES_BUTTON_ID, "n_clicks"),
         Input(WHIPLASH_DISCS_BUTTON_ID, "n_clicks"),
+        Input(WHIPLASH_DIAGNOSTIC_BUTTON_ID, "n_clicks"),
         prevent_initial_call=True,
     )
     def show_analysis_section(
@@ -323,19 +358,28 @@ def register_callbacks(app: Dash) -> None:
         ligaments_clicks: int,
         muscles_clicks: int,
         discs_clicks: int,
-    ) -> Tuple[dict, dict, dict, dict]:
-        del trajectories_clicks, ligaments_clicks, muscles_clicks, discs_clicks
+        diagnostic_clicks: int,
+    ) -> Tuple[dict, dict, dict, dict, dict]:
+        del (
+            trajectories_clicks,
+            ligaments_clicks,
+            muscles_clicks,
+            discs_clicks,
+            diagnostic_clicks,
+        )
         visible_section = {
             WHIPLASH_TRAJECTORIES_BUTTON_ID: WHIPLASH_TRAJECTORIES_SECTION_ID,
             WHIPLASH_LIGAMENTS_BUTTON_ID: WHIPLASH_LIGAMENTS_SECTION_ID,
             WHIPLASH_MUSCLES_BUTTON_ID: WHIPLASH_MUSCLES_SECTION_ID,
             WHIPLASH_DISCS_BUTTON_ID: WHIPLASH_DISCS_SECTION_ID,
+            WHIPLASH_DIAGNOSTIC_BUTTON_ID: WHIPLASH_DIAGNOSTIC_SECTION_ID,
         }.get(ctx.triggered_id, WHIPLASH_TRAJECTORIES_SECTION_ID)
         section_ids = (
             WHIPLASH_TRAJECTORIES_SECTION_ID,
             WHIPLASH_LIGAMENTS_SECTION_ID,
             WHIPLASH_MUSCLES_SECTION_ID,
             WHIPLASH_DISCS_SECTION_ID,
+            WHIPLASH_DIAGNOSTIC_SECTION_ID,
         )
         return tuple(
             {"display": "block"} if section_id == visible_section else {"display": "none"}
@@ -1231,6 +1275,17 @@ def register_callbacks(app: Dash) -> None:
             legend={"x": 1.02, "xanchor": "left"},
         )
         return figure
+
+    @app.callback(
+        Output(DIAGNOSTIC_BODY_ID, "children"),
+        Input(WHIPLASH_CRITERIA_STORE_ID, "data"),
+        Input(WHIPLASH_BEAM_STORE_ID, "data"),
+    )
+    def update_diagnostic_map(
+        criteria_csv_path: Optional[str],
+        beam_csv_path: Optional[str],
+    ) -> dcc.Graph:
+        return render_body_map(collect_findings(criteria_csv_path, beam_csv_path))
 
     @app.callback(
         Output(WHIPLASH_SEGMENTAL_PLOTS_ID, "children"),
