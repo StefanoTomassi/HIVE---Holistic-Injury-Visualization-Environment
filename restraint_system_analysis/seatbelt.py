@@ -60,6 +60,8 @@ class BeltSystem:
     retractors: Dict[int, dict] = field(default_factory=dict)
     pretensioners: Dict[int, dict] = field(default_factory=dict)
     node_sets: Dict[int, List[int]] = field(default_factory=dict)
+    #: ``*SET_SHELL`` lists: a 2D slip ring names its two belt sides by shell set.
+    shell_sets: Dict[int, List[int]] = field(default_factory=dict)
     history: Dict[str, Dict[str, str]] = field(default_factory=dict)
 
     @property
@@ -97,7 +99,8 @@ def _field(line: str, index: int, width: int) -> str:
 def _belt_keyword(keyword: str) -> bool:
     return (keyword.startswith("*ELEMENT_SEATBELT")
             or keyword.startswith("*DATABASE_HISTORY_SEATBELT")
-            or keyword.startswith("*SET_NODE"))
+            or keyword.startswith("*SET_NODE")
+            or keyword.startswith("*SET_SHELL_LIST"))
 
 
 def read_belt_system(files: Sequence[ResolvedInclude]) -> BeltSystem:
@@ -154,7 +157,7 @@ def read_belt_system(files: Sequence[ResolvedInclude]) -> BeltSystem:
                     if pid is not None:
                         system.pretensioners[pid + off.element] = {
                             "type": _int(_field(lines[0], 1, 10))}
-            elif keyword.startswith("*SET_NODE"):
+            elif keyword.startswith(("*SET_NODE", "*SET_SHELL_LIST")):
                 data = [line for line in lines if line.strip()]
                 if keyword.endswith("_TITLE") and data:
                     data = data[1:]
@@ -163,9 +166,11 @@ def read_belt_system(files: Sequence[ResolvedInclude]) -> BeltSystem:
                 sid = _int(_field(data[0], 0, 10))
                 if sid is None:
                     continue
-                members = [n + off.node for line in data[1:]
+                shell = keyword.startswith("*SET_SHELL")
+                shift = off.element if shell else off.node
+                members = [n + shift for line in data[1:]
                            for n in (_int(_field(line, i, 10)) for i in range(8)) if n]
-                system.node_sets[sid + off.set] = members
+                (system.shell_sets if shell else system.node_sets)[sid + off.set] = members
     if history_cards:
         seatbelts, retractors, sliprings, _pretensioners = get_dyna_seatbelt(history_cards)
         system.history = {"seatbelts": seatbelts, "retractors": retractors,
@@ -635,9 +640,119 @@ def assess_limiters(series: Mapping[str, tuple], hardware: Optional[BeltHardware
     return derived
 
 
+BELT_LAYOUT_JSON = "restraint_belt_layout.json"
+
+
+def belt_layout(system: Optional[BeltSystem], files: Sequence[ResolvedInclude],
+                belt_dictionary: Mapping[str, object],
+                hardware: Optional[BeltHardware] = None) -> dict:
+    """Initial belt geometry and its labelled points, for the belt diagram.
+
+    Everything comes from the keywords of the run: 1D belt elements (lines),
+    2D belt elements (quads), the retractor, slip rings, anchor elements,
+    load-limiter springs and the measuring elements of the belt dictionary.
+    Coordinates in mm. (The occupant is drawn on the page from the nodout
+    positions at t = 0, because the HBM is often moved by *INCLUDE_TRANSFORM.)
+    """
+    if system is None or not system.elements:
+        return {}
+    points = []                       # (label, kind, node ids)
+    for role, entry in dict(belt_dictionary.get("belt_elements", {})).items():
+        element = system.elements.get(int(entry.get("id", -1)))
+        if element:
+            points.append((str(entry.get("label", role)), "measuring", element[1]))
+    for kind, table in (("retractor", system.retractors), ("slipring", system.sliprings)):
+        names = {int(e.get("id", -1)): str(e.get("label", r)) for r, e in
+                 dict(belt_dictionary.get(kind + "s", {})).items()}
+        for entity in table:
+            node = system.hardware_node(kind, entity)
+            if node is not None:
+                points.append((names.get(entity, f"{kind} {entity}"), kind, (node,)))
+    for label, eid in belt_anchor_elements(system, files, belt_dictionary).items():
+        element = system.elements.get(eid)
+        if element:
+            points.append((label, "anchor", element[1]))
+    for limiter in (hardware.limiters if hardware else []):
+        if limiter.nodes:
+            points.append((limiter.label, "limiter", limiter.nodes))
+
+    wanted = {n for _pid, nodes in system.elements.values() for n in nodes}
+    wanted |= {n for _l, _k, nodes in points for n in nodes}
+    coords = read_node_coordinates(files, sorted(wanted))
+
+    def xyz(nodes) -> Optional[List[float]]:
+        found = [coords[n] for n in nodes if n in coords]
+        return [round(float(v), 2) for v in np.mean(found, axis=0)] if found else None
+
+    return {
+        "lines": [[xyz([a]), xyz([b])] for _pid, (a, b) in system.one_d.values()
+                  if a in coords and b in coords],
+        "quads": [[xyz([n]) for n in nodes] for _pid, nodes in system.two_d.values()
+                  if all(n in coords for n in nodes)],
+        "points": [{"label": label, "kind": kind, "xyz": xyz(nodes)}
+                   for label, kind, nodes in points if xyz(nodes) is not None],
+    }
+
+
+def slipring_side_labels(system: Optional[BeltSystem], ring_id: int,
+                         belt_dictionary: Mapping[str, object]) -> Dict[int, str]:
+    """Name the two belt sides of a slip ring (sbtout ``ring_fb1`` / ``ring_fb2``)
+    after the belt part each side leads to, e.g. ``{1: "Lap webbing", 2: ...}``.
+
+    A side is given in ``*ELEMENT_SEATBELT_SLIPRING`` as a belt element (1D) or
+    a shell set (2D belt). From its elements the belt mesh is followed outward
+    (elements sharing nodes, never through the other side) to the first element
+    of another belt part; that part's label (``webbing_parts`` of the belt
+    dictionary, else "part <id>") names the side."""
+    ring = (system.sliprings.get(ring_id) if system else None) or {}
+    sides = ring.get("elements")
+    if not sides:
+        return {}
+
+    def members(entity: int) -> List[int]:
+        if entity in system.elements:
+            return [entity]
+        return [e for e in system.shell_sets.get(entity, []) if e in system.elements]
+
+    start = [members(entity) for entity in sides]
+    by_node: Dict[int, List[int]] = {}
+    for eid, (_pid, nodes) in system.elements.items():
+        for node in nodes:
+            by_node.setdefault(node, []).append(eid)
+    names = {int(k): str(v) for k, v in dict(belt_dictionary.get("webbing_parts", {})).items()}
+    out: Dict[int, str] = {}
+    for index, own in enumerate(start):
+        other = set(start[1 - index]) if len(start) == 2 else set()
+        if not own:
+            continue
+        home = {system.elements[e][0] for e in own}
+        seen, queue, found = set(own) | other, list(own), None
+        while queue and found is None:
+            nxt = []
+            for eid in queue:
+                for node in system.elements[eid][1]:
+                    for near in by_node.get(node, []):
+                        if near in seen:
+                            continue
+                        seen.add(near)
+                        if system.elements[near][0] not in home:
+                            found = system.elements[near][0]
+                            break
+                        nxt.append(near)
+                    if found is not None:
+                        break
+                if found is not None:
+                    break
+            queue = nxt
+        if found is not None:
+            out[index + 1] = names.get(found, f"part {found}")
+    return out
+
+
 def assess_belt_extras(belt_csv: Optional[str], run_dir: Path, output_dir: Path,
                        belt_dictionary: Mapping[str, object],
-                       hardware: Optional[BeltHardware] = None
+                       hardware: Optional[BeltHardware] = None,
+                       system: Optional[BeltSystem] = None
                        ) -> Dict[str, Tuple[str, str, float]]:
     """Anchor forces, highest belt force and fabric energy from the Dynasaur BELT
     CSV (plus the buckle slip-ring forces, which Dynasaur does not offer); writes
@@ -669,8 +784,10 @@ def assess_belt_extras(belt_csv: Optional[str], run_dir: Path, output_dir: Path,
     if buckle:
         ring = _read_ring_forces(run_dir, int(buckle["id"]))
         if ring is not None:
-            for side, values in (("1", ring[1]), ("2", ring[2])):
-                columns[f"anchor|{buckle.get('label', 'Buckle')}: belt side {side}"] = (
+            sides = slipring_side_labels(system, int(buckle["id"]), belt_dictionary)
+            for side, values in ((1, ring[1]), (2, ring[2])):
+                where = (f"{sides[side]} side" if side in sides else f"belt side {side}")
+                columns[f"anchor|{buckle.get('label', 'Buckle')}: {where}"] = (
                     ring[0], values)
 
     fabric = {labels.get(n, n): data for n, data in series.items()

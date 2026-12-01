@@ -9,6 +9,8 @@ from restraint_system_analysis.context import HbmModel, IdOffsets, ResolvedInclu
 from restraint_system_analysis.hbm_criteria import BELT
 from restraint_system_analysis.seatbelt import (
     BeltSystem,
+    belt_layout,
+    slipring_side_labels,
     build_seatbelt,
     build_seatbelt_commands,
     cumulative_limiter_energy,
@@ -157,3 +159,40 @@ def test_belt_system_hardware_node_from_node_set() -> None:
     system = BeltSystem(sliprings={7: {"elements": (1, 2), "node": -9}},
                         node_sets={9: [100, 101, 102]})
     assert system.hardware_node("slipring", 7) == 101
+
+
+def test_slipring_sides_named_after_the_part_they_lead_to() -> None:
+    # 2D belt strip: lap part 30 | transition part 20 (two rows at the ring) | diagonal 10
+    def quad(n):  # element between node rows n and n+1
+        return (n, n + 1, n + 101, n + 100)
+    elements = {
+        1: (30, quad(1)),   # lap
+        2: (20, quad(2)),   # transition, side 1 row
+        3: (20, quad(3)),   # transition, side 2 row
+        4: (10, quad(4)),   # diagonal
+    }
+    system = BeltSystem(elements=elements,
+                        sliprings={9: {"elements": (50, 51), "node": -5}},
+                        shell_sets={50: [2], 51: [3]})
+    names = {"webbing_parts": {"30": "Lap webbing", "10": "Diagonal webbing"}}
+    assert slipring_side_labels(system, 9, names) == {1: "Lap webbing",
+                                                     2: "Diagonal webbing"}
+    # a part without a dictionary label is named by its id
+    assert slipring_side_labels(system, 9, {}) == {1: "part 30", 2: "part 10"}
+
+
+def test_belt_layout_from_keywords(tmp_path: Path) -> None:
+    nodes = "*NODE\n" + "".join(f"{n:8d}{float(n):16.3f}{0.0:16.3f}{float(n):16.3f}\n"
+                                for n in range(11, 18))
+    path = tmp_path / "nodes.k"
+    path.write_text("*KEYWORD\n" + nodes + "*END\n", encoding="latin-1")
+    files = _files(tmp_path) + [ResolvedInclude(path=path, offsets=IdOffsets(), depth=0)]
+    system = read_belt_system(files)
+    layout = belt_layout(system, files, DICTIONARY)
+    assert len(layout["lines"]) == 3 and len(layout["quads"]) == 1
+    kinds = {p["label"]: p["kind"] for p in layout["points"]}
+    assert kinds["D-ring"] == "slipring" and kinds["Retractor"] == "retractor"
+    assert kinds["Shoulder"] == "measuring"
+    ring = next(p for p in layout["points"] if p["label"] == "D-ring")
+    assert ring["xyz"] == [13.0, 0.0, 13.0]
+    assert belt_layout(None, files, DICTIONARY) == {}

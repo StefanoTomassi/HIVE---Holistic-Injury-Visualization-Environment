@@ -64,6 +64,7 @@ class Limiter:
     element: int                    # discrete element or retractor ID
     deflection: np.ndarray          # mm (pay-out)
     force: np.ndarray               # kN
+    nodes: Tuple[int, ...] = ()     # discrete element nodes (for the belt diagram)
 
     def knee(self) -> Optional[Tuple[float, float]]:
         """``(pay-out, force)`` where the curve's slope drops the most."""
@@ -232,6 +233,7 @@ def read_belt_hardware(files: Sequence[ResolvedInclude],
     parts: Dict[int, Tuple[str, int]] = {}            # pid -> (title, mid)
     materials: Dict[int, int] = {}                    # mid -> loading curve
     discretes: Dict[int, int] = {}                    # eid -> pid
+    discrete_nodes: Dict[int, Tuple[int, ...]] = {}   # eid -> (n1, n2)
     sensors: Dict[int, Optional[float]] = {}          # sensor -> trigger time
     pretensioners: Dict[int, Tuple[List[int], float]] = {}
     retractors: Dict[int, int] = {}                   # retractor -> LLCID
@@ -259,6 +261,9 @@ def read_belt_hardware(files: Sequence[ResolvedInclude],
                 eid, pid = _int(line[0:8], params), _int(line[8:16], params)
                 if eid is not None and pid is not None:
                     discretes[eid + off.element] = pid + off.part
+                    ends = [_int(line[i:i + 8], params) for i in (16, 24)]
+                    discrete_nodes[eid + off.element] = tuple(
+                        n + off.node for n in ends if n)
         elif keyword.startswith("*ELEMENT_SEATBELT_SENSOR"):
             i = 0
             while i < len(data):
@@ -306,7 +311,8 @@ def read_belt_hardware(files: Sequence[ResolvedInclude],
         mid = parts.get(pid, ("", None))[1] if pid is not None else None
         curve = curves.get(materials.get(mid, -1))
         if curve is not None and curve[0].size:
-            hardware.limiters.append(Limiter(label, "discrete", eid, *curve))
+            hardware.limiters.append(Limiter(label, "discrete", eid, *curve,
+                                             nodes=discrete_nodes.get(eid, ())))
     for rid, lcid in sorted(retractors.items()):
         curve = curves.get(lcid)
         if curve is None:

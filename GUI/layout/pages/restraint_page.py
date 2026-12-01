@@ -38,9 +38,11 @@ from restraint_system_analysis.hbm_model import load_hbm_dictionary
 from restraint_system_analysis import model_requirements, sampling
 from restraint_system_analysis.seatbelt import (
     BELT_EXTRA_CSV,
+    BELT_LAYOUT_JSON,
     cumulative_limiter_energy,
 )
 from restraint_system_analysis.airbag import AIRBAG_CSV, read_series_csv
+from restraint_system_analysis.project_results import ANALYSIS_VERSION
 from GUI.layout.pages import restraint_style as style
 from GUI.layout.Plots.signal_plots import find_measurement_pairs, read_csv_data
 from GUI.layout.pages.whiplash_page import SECTION_BUTTON_STYLE, SECTION_DOT_STYLE
@@ -176,23 +178,29 @@ def _info(text, icon_id: str, tip_id: Optional[str] = None,
     ], className="ms-2", style={"fontSize": "1rem", "fontWeight": "normal"})
 
 
+#: Every chart made by :func:`_graph`; each is hidden while its figure has no data.
+GRAPH_IDS: List[str] = []
+
+
 def _graph(graph_id: str, caption: str = "", height: Optional[str] = None) -> html.Div:
     """A chart; its caption sits behind an (i) icon in the top-left corner.
+    The chart is hidden while it has no data (see ``hide_empty_charts``).
 
     ``height`` fixes the chart height (e.g. "450px"): a responsive chart in a
     container without a height can otherwise collapse and draw over the content
     below it."""
+    GRAPH_IDS.append(graph_id)
     extra = {"style": {"height": height}} if height else {}
     children = [dcc.Graph(id=graph_id, figure=go.Figure(), **extra,
                           config=style.graph_config(graph_id.replace("restraint-", "hive_")))]
     if not caption:
-        return html.Div(children, className="mb-3")
+        return html.Div(children, id=f"{graph_id}-box", className="mb-3")
     # the icon sits in a narrow left margin, level with the chart title
     children.append(html.Div(_info(caption, f"{graph_id}-info"), className="ms-0",
                              style={"position": "absolute", "top": "10px", "left": "-6px",
                                     "zIndex": 5}))
-    return html.Div(children, style={"position": "relative", "paddingLeft": "20px"},
-                    className="mb-3")
+    return html.Div(children, id=f"{graph_id}-box",
+                    style={"position": "relative", "paddingLeft": "20px"}, className="mb-3")
 
 
 def _plain(text: str) -> str:
@@ -362,6 +370,15 @@ layout = html.Div([
     html.Div([
         _heading("Seatbelt", "", "belt", tip_id="restraint-belt-plain"),
         html.Div(id="restraint-belt-metrics"),
+        _graph("restraint-belt-layout-graph",
+               "The belt system of this run at the start of the simulation, from its "
+               "keywords: 1D belt elements (lines), 2D belt webbing (filled), the "
+               "retractor, slip rings (D-ring, buckle ...), anchor elements, load-limiter "
+               "springs and the measuring elements whose forces are shown below. The "
+               "grey stick figure is the occupant at the first output time (landmark "
+               "nodes, nodout). Left: front view (model y-z), right: side view (model "
+               "x-z); axes in mm, as in the model.",
+               height="620px"),
         _graph("restraint-belt-force-graph",
                "Force in the belt over time at the standard measuring points. The dashed "
                "line is the nominal level of the main load limiter (from its curve in the "
@@ -399,8 +416,8 @@ layout = html.Div([
                "Energy absorbed by each load limiter while it pays belt out "
                "(force × pay-out)."),
         _graph("restraint-belt-fabric-graph",
-               "Internal (strain) energy stored in the 2D belt fabric parts (matsum), "
-               "one line per part and their sum."),
+               "Internal energy of each belt part (matsum) and the sum of the 2D "
+               "fabric parts."),
         html.H4("What could not be assessed"),
         html.Div(id="restraint-belt-unavailable"),
     ], id=SECTION_IDS[BELT], style={"display": "none"}),
@@ -1055,8 +1072,9 @@ def _deflection_figure(store: Optional[dict], status: dict) -> go.Figure:
 
 def _motion_figure(store: Optional[dict], frame: str = "vehicle") -> go.Figure:
     """Side-view stick-figure animation from landmark coordinates."""
+    # side view: x and z only (y is also stored, for the belt diagram's front view)
     signals = {name: (time, values)
-               for name, time, values, _unit in _signals(store, MOTION, r"_coordinate$")}
+               for name, time, values, _unit in _signals(store, MOTION, r"_[xz]_coordinate$")}
     reference = {axis: signals.pop(f"{VEHICLE_REFERENCE}_{axis}_coordinate", None)
                  for axis in "xz"}
     relative = frame == "vehicle" and all(reference.values())
@@ -1356,6 +1374,122 @@ def _airbag_figures(store: Optional[dict]) -> List[go.Figure]:
     return out
 
 
+#: Marker colour and symbol of each kind of point on the belt diagram.
+BELT_POINT_STYLE = {
+    "measuring": ("#0173b2", "diamond", "measuring element"),
+    "anchor": ("#d55e00", "square", "anchor"),
+    "retractor": ("#de8f05", "triangle-up", "retractor"),
+    "slipring": ("#029e73", "circle", "slip ring"),
+    "limiter": ("#cc78bc", "x", "load limiter"),
+}
+
+
+def _occupant_at_start(store: Optional[dict]) -> List[List[Tuple[float, float, float]]]:
+    """The occupant's landmark chains (HBM dictionary) at the first output time,
+    from the nodout positions of the MOTION region; [] without y coordinates."""
+    signals = {name: values for name, _time, values, _unit
+               in _signals(store, MOTION, r"_coordinate$")}
+    chains = []
+    for nodes in load_hbm_dictionary().get("motion_chains", {}).values():
+        chain = []
+        for node in nodes:
+            xyz = [signals.get(f"{node}_{axis}_coordinate") for axis in "xyz"]
+            if all(v is not None and len(v) for v in xyz):
+                chain.append(tuple(float(v[0]) for v in xyz))
+        if len(chain) > 1:
+            chains.append(chain)
+    return chains
+
+
+def _layout_coordinates(layout: dict, occupant) -> List[Sequence[float]]:
+    points = [p["xyz"] for p in layout.get("points", [])]
+    points += [p for line in layout.get("lines", []) for p in line]
+    points += [p for quad in layout.get("quads", []) for p in quad]
+    return points + [p for chain in occupant for p in chain]
+
+
+def _belt_layout_figure(store: Optional[dict]) -> go.Figure:
+    """Front (y-z) and side (x-z) view of the belt system of this run."""
+    import json
+
+    from plotly.subplots import make_subplots
+
+    path = Path((store or {}).get("output_dir") or ".") / BELT_LAYOUT_JSON
+    figure = go.Figure()
+    if not store or not path.is_file():
+        return figure
+    layout = json.loads(path.read_text(encoding="utf-8"))
+    figure = make_subplots(rows=1, cols=2, horizontal_spacing=0.08,
+                           subplot_titles=("Front view (y-z)", "Side view (x-z)"))
+    occupant = _occupant_at_start(store)
+    # Labels of points close together in the front view go to alternating sides.
+    sides: Dict[int, str] = {}
+    placed: List[Tuple[float, float]] = []
+    cycle = ("middle right", "bottom right", "top right", "bottom center")
+    for point in layout.get("points", []):
+        y, z = point["xyz"][1], point["xyz"][2]
+        near = sum(1 for py, pz in placed if abs(py - y) < 60 and abs(pz - z) < 40)
+        sides[id(point)] = cycle[near % len(cycle)]
+        placed.append((y, z))
+    for col, (h, v) in ((1, (1, 2)), (2, (0, 2))):
+        show = col == 1
+        xs, ys = [], []
+        for chain in occupant:
+            xs += [p[h] for p in chain] + [None]
+            ys += [p[v] for p in chain] + [None]
+        if xs:
+            figure.add_trace(go.Scatter(x=xs, y=ys, mode="lines+markers", name="occupant",
+                                        legendgroup="occupant", showlegend=show,
+                                        line=dict(color="rgba(150,150,150,0.8)", width=4),
+                                        marker=dict(size=5, color="rgba(150,150,150,0.9)"),
+                                        hoverinfo="skip"), row=1, col=col)
+        xs, ys = [], []
+        for quad in layout.get("quads", []):
+            xs += [p[h] for p in quad] + [quad[0][h], None]
+            ys += [p[v] for p in quad] + [quad[0][v], None]
+        if xs:
+            figure.add_trace(go.Scatter(x=xs, y=ys, mode="lines", fill="toself",
+                                        fillcolor="rgba(40,40,40,0.55)",
+                                        line=dict(color="rgba(40,40,40,0.8)", width=0.5),
+                                        name="2D webbing", legendgroup="webbing",
+                                        showlegend=show, hoverinfo="skip"), row=1, col=col)
+        xs, ys = [], []
+        for a, b in layout.get("lines", []):
+            xs += [a[h], b[h], None]
+            ys += [a[v], b[v], None]
+        if xs:
+            figure.add_trace(go.Scatter(x=xs, y=ys, mode="lines", name="1D belt",
+                                        legendgroup="1d", showlegend=show,
+                                        line=dict(color="black", width=1.5),
+                                        hoverinfo="skip"), row=1, col=col)
+        for kind, (color, symbol, name) in BELT_POINT_STYLE.items():
+            points = [p for p in layout.get("points", []) if p["kind"] == kind]
+            if not points:
+                continue
+            figure.add_trace(go.Scatter(
+                x=[p["xyz"][h] for p in points], y=[p["xyz"][v] for p in points],
+                mode="markers+text" if show else "markers",
+                text=[p["label"] for p in points],
+                textposition=[sides.get(id(p), "middle right") for p in points],
+                textfont=dict(size=10, color=color),
+                marker=dict(color=color, symbol=symbol, size=9,
+                            line=dict(width=1, color=color)),
+                hovertemplate="%{text}<extra></extra>", name=name, legendgroup=kind,
+                showlegend=show), row=1, col=col)
+        values = [c[h] for c in _layout_coordinates(layout, occupant)]
+        if values and show:   # room on the right for the labels
+            low, high = min(values), max(values)
+            figure.update_xaxes(range=[low - 0.05 * (high - low), high + 0.55 * (high - low)],
+                                row=1, col=col)
+        figure.update_xaxes(title_text=("y" if col == 1 else "x") + " [mm]", row=1, col=col)
+        figure.update_yaxes(title_text="z [mm]", row=1, col=col,
+                            scaleanchor="x" if col == 1 else "x2", scaleratio=1)
+    figure.update_layout(title="Belt system of this run", **{
+        k: v for k, v in GRAPH_LAYOUT.items() if k != "height"})
+    figure.update_layout(height=600, legend=dict(orientation="h", y=-0.12))
+    return figure
+
+
 def _belt_force_figure(store: Optional[dict], values: Dict[str, float]) -> go.Figure:
     series = _signals(store, BELT, r"_belt_force$") + _signals(store, BELT, r"_retractor_force$")
     labels = _belt_labels(store)
@@ -1430,6 +1564,20 @@ def _mark_limiter(figure: go.Figure, values: Dict[str, float]) -> None:
                          annotation_position="bottom right")
 
 
+def _outdated_version(status: Optional[dict]) -> Optional[str]:
+    """The HIVE analysis version of stored results older than this HIVE, else None."""
+    if not status or status.get("example"):
+        return None
+    version = str(status.get("hive_analysis_version") or "unknown")
+    return None if version == ANALYSIS_VERSION else version
+
+
+def _outdated_text(version: str) -> str:
+    return (f"These results come from an older HIVE analysis ({version}; this HIVE writes "
+            f"{ANALYSIS_VERSION}), so newer values and charts are missing. Press "
+            "'Analyse again' in the HIVE workspace to update them.")
+
+
 def _limiter_parts(store: Optional[dict]) -> Dict[str, Dict[str, Tuple[np.ndarray, np.ndarray]]]:
     """``{kind: {label: (x, y)}}`` for kind limiter / limiterpayout / limitercurve."""
     out: Dict[str, Dict[str, Tuple[np.ndarray, np.ndarray]]] = {}
@@ -1464,9 +1612,6 @@ def _limiter_force_figure(store: Optional[dict], values: Dict[str, float]) -> go
                 text=[f"engaged {onset:.0f} ms"], textposition="top right"))
     figure.update_layout(title="Load limiters: force", xaxis_title="time [ms]",
                          yaxis_title="force [kN]", **GRAPH_LAYOUT)
-    if not parts.get("limiter"):
-        figure.add_annotation(text="no load limiter found in the model", showarrow=False,
-                              xref="paper", yref="paper", x=0.5, y=0.5)
     return figure
 
 
@@ -1501,9 +1646,6 @@ def _limiter_curve_figure(store: Optional[dict], values: Dict[str, float]) -> go
                 text=[f"limiter level {knee_y:.1f} kN"], textposition="bottom right"))
     figure.update_layout(title="Load limiters: force vs pay-out", xaxis_title="pay-out [mm]",
                          yaxis_title="force [kN]", **GRAPH_LAYOUT)
-    if not parts.get("limiter"):
-        figure.add_annotation(text="no load limiter found in the model", showarrow=False,
-                              xref="paper", yref="paper", x=0.5, y=0.5)
     return figure
 
 
@@ -1810,6 +1952,16 @@ def _signal_channels(path: str) -> List[Tuple[int, int, str, float, str]]:
 
 
 def register_callbacks(app: Dash) -> None:
+    # A chart without data (output missing in the run, or values not computed by
+    # the HIVE version that analysed it) is not shown at all.
+    for graph_id in GRAPH_IDS:
+        app.clientside_callback(
+            "function (figure) { return (figure && figure.data && figure.data.length)"
+            " ? 'mb-3' : 'd-none'; }",
+            Output(f"{graph_id}-box", "className"),
+            Input(graph_id, "figure"),
+        )
+
     """Connect the main-page button and the restraint page plots."""
 
     @app.callback(
@@ -1936,6 +2088,10 @@ def register_callbacks(app: Dash) -> None:
             message = html.Span(["Results ready", _info(
                 f"Results folder: {store.get('output_dir')}", "restraint-info-results",
                 placement="bottom")])
+        version = _outdated_version(status)
+        if version:
+            message = html.Span([message, html.Br(), html.Span(
+                _outdated_text(version), className="small text-warning")])
         occupant = _occupant_text(status)
         if occupant:
             message = html.Span([message, html.Br(), html.Span(occupant, className="small")])
@@ -2190,6 +2346,7 @@ def register_callbacks(app: Dash) -> None:
     @app.callback(
         Output("restraint-belt-plain", "children"),
         Output("restraint-belt-metrics", "children"),
+        Output("restraint-belt-layout-graph", "figure"),
         Output("restraint-belt-force-graph", "figure"),
         Output("restraint-belt-limiter-graph", "figure"),
         Output("restraint-belt-limiter-curve-graph", "figure"),
@@ -2210,6 +2367,7 @@ def register_callbacks(app: Dash) -> None:
             "the load limiter's level the limiter lets belt out so the force stays "
             "capped instead of rising further.")
         return (plain, _belt_cards(values, _belt_labels(store)),
+                _belt_layout_figure(store),
                 _belt_force_figure(store, values), _limiter_force_figure(store, values),
                 _limiter_curve_figure(store, values), _retractor_figure(store, values),
                 _belt_contact_figure(store), _limiter_energy_figure(store),

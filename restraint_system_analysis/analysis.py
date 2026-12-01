@@ -195,7 +195,12 @@ def run_restraint_analysis(files: SimulationFiles,
         try:
             derived.update(seatbelt.assess_belt_extras(
                 results.region_csvs.get(BELT), files.simulation_dir, output_dir,
-                belt_dictionary, belt_hardware))
+                belt_dictionary, belt_hardware, belt_system))
+            layout = seatbelt.belt_layout(belt_system, model.files, belt_dictionary,
+                                          belt_hardware)
+            if layout:
+                (output_dir / seatbelt.BELT_LAYOUT_JSON).write_text(
+                    json.dumps(layout), encoding="utf-8")
         except Exception as error:  # optional: report it, keep the other results
             statuses.append(CriterionStatus(
                 "Belt anchor forces / fabric energy", BELT, False,

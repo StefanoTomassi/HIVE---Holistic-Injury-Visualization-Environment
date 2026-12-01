@@ -34,8 +34,10 @@ AIRBAG = "AIRBAG"
 #: Nij and the femur/lumbar forces (built by ``neck_loads.py``).
 LOADS = "LOADS"
 REGIONS = (HEAD, NECK, THORAX, LOWER, MOTION, BELT, QUALITY, AIRBAG, LOADS)
-#: Side-view animation uses the x (fore-aft) and z (vertical) coordinates.
-MOTION_AXES = ("x", "z")
+#: The side-view animation uses x (fore-aft) and z (vertical); the belt diagram's
+#: front view also needs y (the HBM is often placed by *INCLUDE_TRANSFORM, so its
+#: keyword coordinates are not where it sits; nodout positions are).
+MOTION_AXES = ("x", "y", "z")
 
 
 @dataclass(frozen=True)
