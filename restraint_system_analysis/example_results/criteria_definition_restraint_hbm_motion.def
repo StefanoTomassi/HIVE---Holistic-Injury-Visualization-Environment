@@ -30,6 +30,24 @@
         }
       },
       {
+        "name": "VEHICLE-reference_y_coordinate",
+        "part_of": "MOTION",
+        "x": {
+          "type": "NODE",
+          "ID": "VEHICLE-reference",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "NODE",
+          "ID": "VEHICLE-reference",
+          "array": [
+            "(0, y_coordinate)"
+          ]
+        }
+      },
+      {
         "name": "VEHICLE-reference_z_coordinate",
         "part_of": "MOTION",
         "x": {
@@ -62,6 +80,24 @@
           "ID": "HE-Head-CoG-Accelerometer-Global",
           "array": [
             "(0, x_coordinate)"
+          ]
+        }
+      },
+      {
+        "name": "HE-Head-CoG-Accelerometer-Global_y_coordinate",
+        "part_of": "MOTION",
+        "x": {
+          "type": "NODE",
+          "ID": "HE-Head-CoG-Accelerometer-Global",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "NODE",
+          "ID": "HE-Head-CoG-Accelerometer-Global",
+          "array": [
+            "(0, y_coordinate)"
           ]
         }
       },
@@ -102,6 +138,24 @@
         }
       },
       {
+        "name": "NE-C1_COG_y_coordinate",
+        "part_of": "MOTION",
+        "x": {
+          "type": "NODE",
+          "ID": "NE-C1_COG",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "NODE",
+          "ID": "NE-C1_COG",
+          "array": [
+            "(0, y_coordinate)"
+          ]
+        }
+      },
+      {
         "name": "NE-C1_COG_z_coordinate",
         "part_of": "MOTION",
         "x": {
@@ -134,6 +188,24 @@
           "ID": "NE-C4_COG",
           "array": [
             "(0, x_coordinate)"
+          ]
+        }
+      },
+      {
+        "name": "NE-C4_COG_y_coordinate",
+        "part_of": "MOTION",
+        "x": {
+          "type": "NODE",
+          "ID": "NE-C4_COG",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "NODE",
+          "ID": "NE-C4_COG",
+          "array": [
+            "(0, y_coordinate)"
           ]
         }
       },
@@ -174,6 +246,24 @@
         }
       },
       {
+        "name": "NE-C7_COG_y_coordinate",
+        "part_of": "MOTION",
+        "x": {
+          "type": "NODE",
+          "ID": "NE-C7_COG",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "NODE",
+          "ID": "NE-C7_COG",
+          "array": [
+            "(0, y_coordinate)"
+          ]
+        }
+      },
+      {
         "name": "NE-C7_COG_z_coordinate",
         "part_of": "MOTION",
         "x": {
@@ -206,6 +296,24 @@
           "ID": "TX-T1_COG",
           "array": [
             "(0, x_coordinate)"
+          ]
+        }
+      },
+      {
+        "name": "TX-T1_COG_y_coordinate",
+        "part_of": "MOTION",
+        "x": {
+          "type": "NODE",
+          "ID": "TX-T1_COG",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "NODE",
+          "ID": "TX-T1_COG",
+          "array": [
+            "(0, y_coordinate)"
           ]
         }
       },
@@ -246,6 +354,24 @@
         }
       },
       {
+        "name": "TX-T4_COG_y_coordinate",
+        "part_of": "MOTION",
+        "x": {
+          "type": "NODE",
+          "ID": "TX-T4_COG",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "NODE",
+          "ID": "TX-T4_COG",
+          "array": [
+            "(0, y_coordinate)"
+          ]
+        }
+      },
+      {
         "name": "TX-T4_COG_z_coordinate",
         "part_of": "MOTION",
         "x": {
@@ -278,6 +404,24 @@
           "ID": "TX-T8_COG",
           "array": [
             "(0, x_coordinate)"
+          ]
+        }
+      },
+      {
+        "name": "TX-T8_COG_y_coordinate",
+        "part_of": "MOTION",
+        "x": {
+          "type": "NODE",
+          "ID": "TX-T8_COG",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "NODE",
+          "ID": "TX-T8_COG",
+          "array": [
+            "(0, y_coordinate)"
           ]
         }
       },
@@ -318,6 +462,24 @@
         }
       },
       {
+        "name": "TX-T12_COG_y_coordinate",
+        "part_of": "MOTION",
+        "x": {
+          "type": "NODE",
+          "ID": "TX-T12_COG",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "NODE",
+          "ID": "TX-T12_COG",
+          "array": [
+            "(0, y_coordinate)"
+          ]
+        }
+      },
+      {
         "name": "TX-T12_COG_z_coordinate",
         "part_of": "MOTION",
         "x": {
@@ -350,6 +512,24 @@
           "ID": "AB-L3_center",
           "array": [
             "(0, x_coordinate)"
+          ]
+        }
+      },
+      {
+        "name": "AB-L3_center_y_coordinate",
+        "part_of": "MOTION",
+        "x": {
+          "type": "NODE",
+          "ID": "AB-L3_center",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "NODE",
+          "ID": "AB-L3_center",
+          "array": [
+            "(0, y_coordinate)"
           ]
         }
       },
@@ -390,6 +570,24 @@
         }
       },
       {
+        "name": "AB-L5_center_y_coordinate",
+        "part_of": "MOTION",
+        "x": {
+          "type": "NODE",
+          "ID": "AB-L5_center",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "NODE",
+          "ID": "AB-L5_center",
+          "array": [
+            "(0, y_coordinate)"
+          ]
+        }
+      },
+      {
         "name": "AB-L5_center_z_coordinate",
         "part_of": "MOTION",
         "x": {
@@ -422,6 +620,24 @@
           "ID": "PE-Sacrum-anterior",
           "array": [
             "(0, x_coordinate)"
+          ]
+        }
+      },
+      {
+        "name": "PE-Sacrum-anterior_y_coordinate",
+        "part_of": "MOTION",
+        "x": {
+          "type": "NODE",
+          "ID": "PE-Sacrum-anterior",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "NODE",
+          "ID": "PE-Sacrum-anterior",
+          "array": [
+            "(0, y_coordinate)"
           ]
         }
       },
@@ -462,6 +678,24 @@
         }
       },
       {
+        "name": "TX-Sternum_IJ_y_coordinate",
+        "part_of": "MOTION",
+        "x": {
+          "type": "NODE",
+          "ID": "TX-Sternum_IJ",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "NODE",
+          "ID": "TX-Sternum_IJ",
+          "array": [
+            "(0, y_coordinate)"
+          ]
+        }
+      },
+      {
         "name": "TX-Sternum_IJ_z_coordinate",
         "part_of": "MOTION",
         "x": {
@@ -494,6 +728,24 @@
           "ID": "TX-Sternum_Mid",
           "array": [
             "(0, x_coordinate)"
+          ]
+        }
+      },
+      {
+        "name": "TX-Sternum_Mid_y_coordinate",
+        "part_of": "MOTION",
+        "x": {
+          "type": "NODE",
+          "ID": "TX-Sternum_Mid",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "NODE",
+          "ID": "TX-Sternum_Mid",
+          "array": [
+            "(0, y_coordinate)"
           ]
         }
       },
@@ -534,6 +786,24 @@
         }
       },
       {
+        "name": "TX-Sternum_PX_y_coordinate",
+        "part_of": "MOTION",
+        "x": {
+          "type": "NODE",
+          "ID": "TX-Sternum_PX",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "NODE",
+          "ID": "TX-Sternum_PX",
+          "array": [
+            "(0, y_coordinate)"
+          ]
+        }
+      },
+      {
         "name": "TX-Sternum_PX_z_coordinate",
         "part_of": "MOTION",
         "x": {
@@ -566,6 +836,24 @@
           "ID": "UX-Clavicle-lat-L",
           "array": [
             "(0, x_coordinate)"
+          ]
+        }
+      },
+      {
+        "name": "UX-Clavicle-lat-L_y_coordinate",
+        "part_of": "MOTION",
+        "x": {
+          "type": "NODE",
+          "ID": "UX-Clavicle-lat-L",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "NODE",
+          "ID": "UX-Clavicle-lat-L",
+          "array": [
+            "(0, y_coordinate)"
           ]
         }
       },
@@ -606,6 +894,24 @@
         }
       },
       {
+        "name": "UX-GH-Humerus-L_y_coordinate",
+        "part_of": "MOTION",
+        "x": {
+          "type": "NODE",
+          "ID": "UX-GH-Humerus-L",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "NODE",
+          "ID": "UX-GH-Humerus-L",
+          "array": [
+            "(0, y_coordinate)"
+          ]
+        }
+      },
+      {
         "name": "UX-GH-Humerus-L_z_coordinate",
         "part_of": "MOTION",
         "x": {
@@ -638,6 +944,24 @@
           "ID": "UX-Humerus-EL-EM-MP-L",
           "array": [
             "(0, x_coordinate)"
+          ]
+        }
+      },
+      {
+        "name": "UX-Humerus-EL-EM-MP-L_y_coordinate",
+        "part_of": "MOTION",
+        "x": {
+          "type": "NODE",
+          "ID": "UX-Humerus-EL-EM-MP-L",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "NODE",
+          "ID": "UX-Humerus-EL-EM-MP-L",
+          "array": [
+            "(0, y_coordinate)"
           ]
         }
       },
@@ -678,6 +1002,24 @@
         }
       },
       {
+        "name": "UX-Carpal-RS-US-MP-L_y_coordinate",
+        "part_of": "MOTION",
+        "x": {
+          "type": "NODE",
+          "ID": "UX-Carpal-RS-US-MP-L",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "NODE",
+          "ID": "UX-Carpal-RS-US-MP-L",
+          "array": [
+            "(0, y_coordinate)"
+          ]
+        }
+      },
+      {
         "name": "UX-Carpal-RS-US-MP-L_z_coordinate",
         "part_of": "MOTION",
         "x": {
@@ -710,6 +1052,24 @@
           "ID": "PE-Acetabulum-MP-AC",
           "array": [
             "(0, x_coordinate)"
+          ]
+        }
+      },
+      {
+        "name": "PE-Acetabulum-MP-AC_y_coordinate",
+        "part_of": "MOTION",
+        "x": {
+          "type": "NODE",
+          "ID": "PE-Acetabulum-MP-AC",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "NODE",
+          "ID": "PE-Acetabulum-MP-AC",
+          "array": [
+            "(0, y_coordinate)"
           ]
         }
       },
@@ -750,6 +1110,24 @@
         }
       },
       {
+        "name": "PE-ASIS-L_y_coordinate",
+        "part_of": "MOTION",
+        "x": {
+          "type": "NODE",
+          "ID": "PE-ASIS-L",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "NODE",
+          "ID": "PE-ASIS-L",
+          "array": [
+            "(0, y_coordinate)"
+          ]
+        }
+      },
+      {
         "name": "PE-ASIS-L_z_coordinate",
         "part_of": "MOTION",
         "x": {
@@ -782,6 +1160,24 @@
           "ID": "LX-Femur-head-O-L",
           "array": [
             "(0, x_coordinate)"
+          ]
+        }
+      },
+      {
+        "name": "LX-Femur-head-O-L_y_coordinate",
+        "part_of": "MOTION",
+        "x": {
+          "type": "NODE",
+          "ID": "LX-Femur-head-O-L",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "NODE",
+          "ID": "LX-Femur-head-O-L",
+          "array": [
+            "(0, y_coordinate)"
           ]
         }
       },
@@ -822,6 +1218,24 @@
         }
       },
       {
+        "name": "LX-Femur-FEL-FEM-MP-F-L_y_coordinate",
+        "part_of": "MOTION",
+        "x": {
+          "type": "NODE",
+          "ID": "LX-Femur-FEL-FEM-MP-F-L",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "NODE",
+          "ID": "LX-Femur-FEL-FEM-MP-F-L",
+          "array": [
+            "(0, y_coordinate)"
+          ]
+        }
+      },
+      {
         "name": "LX-Femur-FEL-FEM-MP-F-L_z_coordinate",
         "part_of": "MOTION",
         "x": {
@@ -858,6 +1272,24 @@
         }
       },
       {
+        "name": "LX-IM-Talus-L_y_coordinate",
+        "part_of": "MOTION",
+        "x": {
+          "type": "NODE",
+          "ID": "LX-IM-Talus-L",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "NODE",
+          "ID": "LX-IM-Talus-L",
+          "array": [
+            "(0, y_coordinate)"
+          ]
+        }
+      },
+      {
         "name": "LX-IM-Talus-L_z_coordinate",
         "part_of": "MOTION",
         "x": {
@@ -890,6 +1322,24 @@
           "ID": "LX-Calcaneus-post-L",
           "array": [
             "(0, x_coordinate)"
+          ]
+        }
+      },
+      {
+        "name": "LX-Calcaneus-post-L_y_coordinate",
+        "part_of": "MOTION",
+        "x": {
+          "type": "NODE",
+          "ID": "LX-Calcaneus-post-L",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "NODE",
+          "ID": "LX-Calcaneus-post-L",
+          "array": [
+            "(0, y_coordinate)"
           ]
         }
       },
