@@ -3,9 +3,13 @@
 The ligament parts and their strain limits [%] are the supervisor's whiplash
 module data (``whiplash_analysis/VIVAplus_dictionary.txt``, category
 "ligaments": Yoganandan 2000 for C2-T1, Mattucci for the craniovertebral
-ligaments). VIVA+ models the ligaments as membrane shells; their elements are
-not in the ``elout`` history sets, so the strain is read from ``d3plot``
-(maximum principal strain, mid-surface) with ``lsreader`` here, in Python.
+ligaments). VIVA+ models the ligaments as membrane shells. Their strain
+(maximum principal strain, lower surface = d3plot integration point 1) is
+read from the binout ``elout`` when
+the model writes the ligament shells there (``*DATABASE_HISTORY_SHELL_SET``);
+elout elements are matched to the ligament parts by element ID, from the
+``*ELEMENT_SHELL`` cards. Without them in elout it is read from the ``d3plot``
+with ``lsreader``.
 
 Following the whiplash module (median element strain, ``percentile 0.5``),
 each ligament's strain at a state is the median over its elements; the
@@ -76,6 +80,109 @@ def classify(strain_pct: float, limits: Optional[Tuple[float, float]]) -> str:
     return "below limits"
 
 
+#: Share of a ligament's shells that must be in elout to read it from there.
+ELOUT_COVERAGE = 0.9
+
+#: ``*ELEMENT_SHELL`` options that add a second card per element.
+_SECOND_CARD = ("THICKNESS", "BETA", "MCID", "OFFSET")
+
+
+def ligament_shell_elements(model: HbmModel, part_ids: Mapping[str, int]) -> Dict[int, int]:
+    """``{shell element ID: part ID}`` of the given parts, from the keyword files
+    (IDs with the ``*INCLUDE_TRANSFORM`` offsets, as written to binout)."""
+    from restraint_system_analysis.include_resolver import iter_keyword_blocks
+
+    wanted = {int(pid) for pid in part_ids.values()}
+    elements: Dict[int, int] = {}
+    for resolved in model.files:
+        offsets = resolved.offsets
+        for keyword, lines in iter_keyword_blocks(
+                resolved.path, lambda k: k.startswith("*ELEMENT_SHELL")):
+            step = 2 if any(option in keyword for option in _SECOND_CARD) else 1
+            for line in lines[::step]:
+                fields = line.split(",") if "," in line else [line[0:8], line[8:16]]
+                try:
+                    eid = int(fields[0]) + offsets.element
+                    pid = int(fields[1]) + offsets.part
+                except (ValueError, IndexError):
+                    continue
+                if pid in wanted:
+                    elements[eid] = pid
+    return elements
+
+
+def _elout_shells(run_dir: Path):
+    """The binout of the run that holds elout shells, or None."""
+    from lasso.dyna import Binout
+
+    for path in sorted(Path(run_dir).glob("binout*")):
+        if "%" in path.name:  # continuation files are read with their main file
+            continue
+        try:
+            binout = Binout(str(path))
+            if "elout" in binout.read() and "shell" in binout.read("elout"):
+                return binout
+        except Exception:  # not a binout / unreadable: try the next file
+            continue
+    return None
+
+
+def elout_ligament_columns(run_dir: Path, elements: Mapping[int, int]):
+    """``(binout, ids, {part ID: elout columns})`` when elout holds at least
+    ``ELOUT_COVERAGE`` of every ligament's shells, else None."""
+    binout = _elout_shells(run_dir)
+    if binout is None or not elements:
+        return None
+    ids = np.asarray(binout.read("elout", "shell", "ids"))
+    first = (ids[0] if ids.ndim > 1 else ids).astype(int)
+    columns: Dict[int, List[int]] = {}
+    for column, eid in enumerate(first):
+        pid = elements.get(int(eid))
+        if pid is not None:
+            columns.setdefault(pid, []).append(column)
+    totals: Dict[int, int] = {}
+    for pid in elements.values():
+        totals[pid] = totals.get(pid, 0) + 1
+    if any(len(columns.get(pid, [])) < ELOUT_COVERAGE * n for pid, n in totals.items()):
+        return None
+    return binout, {pid: np.asarray(cols) for pid, cols in columns.items()}
+
+
+def read_ligament_strains_elout(binout, columns: Mapping[int, np.ndarray],
+                                parts: Mapping[str, int]
+                                ) -> Dict[str, Tuple[float, float, float]]:
+    """As :func:`read_ligament_strains`, from elout shell strains: the
+    lower-surface strain tensor (shear terms as stored, as Dynasaur reads them)
+    and its largest eigenvalue per element and state. Checked on rib cortical
+    shells (in both outputs): identical to the d3plot reader's ``ipt=1``."""
+    every = np.concatenate([columns[pid] for pid in parts.values() if pid in columns])
+    if every.size == 0:
+        return {}
+    times = np.asarray(binout.read("elout", "shell", "time"), dtype=float).reshape(-1)
+
+    def component(name: str) -> np.ndarray:
+        return np.asarray(binout.read("elout", "shell", "lower_" + name), dtype=float)[:, every]
+
+    xx, yy, zz = component("eps_xx"), component("eps_yy"), component("eps_zz")
+    xy, yz, zx = component("eps_xy"), component("eps_yz"), component("eps_zx")
+    tensor = np.stack([np.stack([xx, xy, zx], -1), np.stack([xy, yy, yz], -1),
+                       np.stack([zx, yz, zz], -1)], -2)
+    strain = np.linalg.eigvalsh(tensor)[..., -1]  # states x elements
+    position = {int(column): index for index, column in enumerate(every)}
+    results: Dict[str, Tuple[float, float, float]] = {}
+    for name, pid in parts.items():
+        if pid not in columns:
+            continue
+        values = strain[:, [position[int(c)] for c in columns[pid]]]
+        median = np.median(values, axis=1)
+        if np.all(np.isnan(median)):
+            continue
+        k = int(np.nanargmax(median))
+        results[name] = (float(median[k]), float(times[k]) if k < times.size else float("nan"),
+                         float(np.nanmax(values)))
+    return results
+
+
 def find_d3plot(run_dir: Path) -> Optional[Path]:
     path = Path(run_dir) / "d3plot"
     return path if path.is_file() else None
@@ -140,19 +247,19 @@ def assess_neck_ligaments(run_dir: Path, model: HbmModel, dictionary: Mapping[st
     if not parts:
         return {}, None, CriterionStatus(name, NECK, False,
                                          "VIVA+ neck ligament parts not found in the model")
-    d3plot = find_d3plot(run_dir)
-    if d3plot is None:
-        # The VIVA+ ligament shells are not in the HBM's elout history sets and
-        # their nodes are not in nodout, so binout cannot replace the d3plot.
-        return {}, None, CriterionStatus(
-            name, NECK, False,
-            "needs the d3plot of the run (*DATABASE_BINARY_D3PLOT): the VIVA+ ligament "
-            "shells are not in the binout history (elout) and their nodes are not in "
-            "nodout")
-    strains = read_ligament_strains(d3plot, parts)
+    strains: Dict[str, Tuple[float, float, float]] = {}
+    from_elout = False
+    found = elout_ligament_columns(run_dir, ligament_shell_elements(model, parts))
+    if found is not None:
+        strains = read_ligament_strains_elout(found[0], found[1], parts)
+        from_elout = True
     if not strains:
-        return {}, None, CriterionStatus(name, NECK, False,
-                                         "no ligament shell strain in the d3plot")
+        d3plot = find_d3plot(run_dir)
+        if d3plot is not None:
+            strains = read_ligament_strains(d3plot, parts)
+    if not strains:
+        return {}, None, CriterionStatus(
+            name, NECK, False, "no output file contains neck ligament strain")
 
     rows: List[dict] = []
     for lig, (median, time, element) in strains.items():
@@ -186,6 +293,8 @@ def assess_neck_ligaments(run_dir: Path, model: HbmModel, dictionary: Mapping[st
         derived["neck_ligament_worst_strain"] = (NECK, "%", worst["peak_median_strain_pct"])
         derived["neck_ligament_worst_ratio"] = (
             NECK, "-", worst["peak_median_strain_pct"] / worst["lower_limit_pct"])
+    # 1: read from the binout (elout), 0: from the d3plot.
+    derived["neck_ligaments_from_elout"] = (NECK, "-", 1.0 if from_elout else 0.0)
     return derived, path, CriterionStatus(name, NECK, True)
 
 

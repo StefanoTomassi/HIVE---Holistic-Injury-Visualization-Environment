@@ -33,8 +33,8 @@ class Limit:
         value: Threshold value in ``unit``.
         unit: Unit of the value.
         source: Short citation key in :data:`SOURCES`.
-        band: ``"regulatory"``, ``"higher_performance"``, ``"lower_performance"``
-            or ``"tolerance"``.
+        band: ``"regulatory"``, ``"higher_performance"``, ``"lower_performance"``,
+            ``"tolerance"`` or ``"reference"`` (shown, but no pass/fail).
         note: Free text (risk level, dummy, etc.).
     """
 
@@ -75,6 +75,11 @@ SOURCES: Dict[str, str] = {
         "(as implemented in VIVA+ ls_user_function.py)"
     ),
     "VIVAplus": "VIVA+ 2.0.1 Dynasaur post-processing files (model/postprocess/Dynasaur)",
+    "Schubert2021": (
+        "Schubert A, Erlinger N, Leo C, Iraeus J, John J, Klug C. Development of a 50th "
+        "percentile female femur model. IRCOBI 2021, IRC-21-38, Table V (model-specific "
+        "risk curves calibrated on the VIVA+ 50F femur)"
+    ),
     "NHTSA_HIC": (
         "NHTSA head injury risk curve for HIC15 (NCAP upgrade, 73 FR 40016, "
         "11 July 2008, docket NHTSA-2006-26555): P(AIS n+) = Phi((ln HIC15 - mu) / "
@@ -106,6 +111,33 @@ SOURCES: Dict[str, str] = {
         "about 10 000 samples/s for Class 1000). "
         "https://law.resource.org/pub/us/cfr/ibr/005/sae.j211-1.1995.html"
     ),
+}
+
+#: Where each source can be read (opened from the limit badges on the page).
+SOURCE_URLS: Dict[str, str] = {
+    "FMVSS208": ("https://www.ecfr.gov/current/title-49/subtitle-B/chapter-V/part-571/"
+                 "subpart-B/section-571.208"),
+    "EuroNCAP": ("https://static1.squarespace.com/static/5fb4ea8933ae6c208c3dac41/t/"
+                 "60dd9dcc867a9d19d3762b66/1625136594629/assessment+protocol+Adult+2021.pdf"),
+    "EuroNCAP_Rear": ("https://cdn.euroncap.com/cars/assets/"
+                      "Euro_NCAP_Protocol_Crash_Protection_Rear_Impact_v1_2_47a249dae9.pdf"),
+    "Takhounts2013": "https://www.nhtsa.gov/document/stapp2013-takhountspdf",
+    "Larsson2021": "https://pmc.ncbi.nlm.nih.gov/articles/PMC8181138/",
+    "Schubert2021": "https://www.ircobi.org/wordpress/downloads/irc21/pdf-files/2138.pdf",
+    "SAEJ211": "https://law.resource.org/pub/us/cfr/ibr/005/sae.j211-1.1995.html",
+}
+
+#: What a limit of each band means, in plain words ({value} = the limit).
+BAND_MEANINGS: Dict[str, str] = {
+    "regulatory": "Regulation: the crash-test dummy fails the test above {value}.",
+    "higher_performance": (
+        "Higher performance limit: at or below {value} the car gets the full points "
+        "for this body region."),
+    "lower_performance": (
+        "Lower performance limit: above {value} the car gets no points for this body "
+        "region; between the higher and the lower limit the points go down linearly."),
+    "tolerance": "Tolerance value: {value}.",
+    "reference": "Reference value {value}, not an injury limit: no pass or fail.",
 }
 
 #: Abbreviated Injury Scale in plain words (AAAM AIS 2005).
@@ -158,9 +190,13 @@ HIC15_LIMITS = {
 
 #: BrIC critical angular velocities [rad/s], Hybrid III 50M (Takhounts 2013).
 BRIC_CRITICAL_OMEGA = {"x": 66.25, "y": 56.45, "z": 42.87}
+#: BrIC = 1 is the normalisation (critical) value, not an injury limit: Takhounts
+#: 2013 (Discussion) states it is not proposed as an Injury Assessment Reference
+#: Value (IARV). Shown as a reference only, with no pass/fail.
 BRIC_LIMITS = {
-    "BrIC = 1": Limit(1.0, "-", "Takhounts2013", "tolerance",
-                      "critical value of the normalised angular velocity"),
+    "BrIC = 1": Limit(1.0, "-", "Takhounts2013", "reference",
+                      "Takhounts 2013: BrIC = 1.0 is not proposed as an Injury "
+                      "Assessment Reference Value (IARV)."),
 }
 
 #: VIVA+ head DAMAGE parameters (10_head.def).
@@ -232,6 +268,24 @@ FEMUR_LIMITS = {
     "Euro NCAP lower": Limit(9.07, "kN", "EuroNCAP", "lower_performance",
                              "at 0 ms (femur fracture limit)"),
 }
+
+#: Femur fracture risk from the 99th percentile maximum principal strain of the
+#: cortical bone (PS99): Weibull P = 1 - exp(-(PS99 / scale) ** shape), with
+#: (shape k, scale lambda) from Schubert 2021 Table V. Calibrated on the VIVA+
+#: 50F femur: indicative for other occupants.
+FEMUR_FRACTURE_RISK_PS99 = {
+    "proximal": (2.2244, 0.0149),
+    "shaft": (2.7426, 0.0342),
+}
+FEMUR_FRACTURE_RISK_SOURCE = "Schubert2021"
+
+
+def femur_fracture_risk(ps99: float, region: str) -> float:
+    """Schubert 2021 femur fracture probability for a cortical PS99 strain [-]."""
+    if ps99 is None or math.isnan(ps99) or ps99 <= 0:
+        return 0.0
+    shape, scale = FEMUR_FRACTURE_RISK_PS99[region]
+    return 1.0 - math.exp(-((ps99 / scale) ** shape))
 
 
 def bric(omega_x: np.ndarray, omega_y: np.ndarray, omega_z: np.ndarray) -> float:

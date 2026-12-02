@@ -69,6 +69,28 @@ def test_quality_checks_against_cp551(tmp_path: Path) -> None:
     assert compute_quality(None) == {}
 
 
+def test_settling_run_without_reference_energy(tmp_path: Path) -> None:
+    """A settling run: internal energy never positive, energy ratio divided by ~0
+    at the start. No absurd hourglass share, the start of the ratio left out."""
+    time = [float(t) for t in range(12)]
+    reference_work = [0.0, 1e-5, 1e-4, 0.2, 0.5, 1.5, 2.0, 2.5, 3.0, 3.5, 4.0, 4.5]
+    csv = _quality_csv(tmp_path / "q.csv", [
+        ("internal_energy", time, [2e-10] + [-1.3] * 11),
+        ("hourglass_energy", time, [0.0] + [0.9] * 11),
+        ("total_energy", time, [2e-10] + [w * 1.1 for w in reference_work[1:]]),
+        ("external_work", time, reference_work),
+        ("energy_ratio", time, [1.0, 14.6, 330.9, 79.8, 1.2, 1.1, 1.1, 1.1, 1.1, 1.1,
+                                1.1, 1.1]),
+    ])
+    derived = compute_quality(str(csv))
+    assert "quality_hourglass_ratio" not in derived      # not a 1e11 % fail
+    assert "quality_hourglass_ok" not in derived
+    assert derived["quality_internal_energy_max"][2] == pytest.approx(2e-10)
+    assert derived["quality_energy_ratio_from"][2] == pytest.approx(5.0)  # first ref > 1 J
+    assert derived["quality_energy_ratio_extreme"][2] == pytest.approx(1.1)
+    assert derived["quality_energy_spikes"][2] == 0.0
+
+
 def test_ligament_limits_come_from_the_whiplash_dictionary() -> None:
     limits = load_ligament_limits(DICTIONARY)
     assert limits["NE-ligaments-C4-C5-ISL-M"] == (59.7, 72.1)

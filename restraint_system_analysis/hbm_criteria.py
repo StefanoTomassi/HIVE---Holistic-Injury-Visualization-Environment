@@ -7,7 +7,7 @@ VIVA+ reference definitions in ``model/postprocess/Dynasaur``.
 """
 
 from dataclasses import dataclass, field
-from typing import Dict, List, Mapping, Optional, Sequence
+from typing import Dict, List, Mapping, Optional, Sequence, Set
 
 from core.io.create_objects import create_objects
 from restraint_system_analysis.context import CriterionStatus, HbmModel
@@ -15,7 +15,6 @@ from restraint_system_analysis.reference_values import (
     BRIC_CRITICAL_OMEGA,
     DEFAULT_OCCUPANT_AGE,
     HEAD_DAMAGE_PARAMETERS,
-    HEAD_DAMAGE_RISK,
     NIC_RISK_SIGMOID,
 )
 
@@ -69,6 +68,8 @@ class CriteriaBundle:
     statuses: List[CriterionStatus] = field(default_factory=list)
     roles: Dict[str, str] = field(default_factory=dict)
     rib_groups: List[str] = field(default_factory=list)
+    #: Cortical bone strain objects (VIVA+ 92 / 21 defs) that were added.
+    bone_groups: List[str] = field(default_factory=list)
     spine_beams: List[str] = field(default_factory=list)
     #: Occupant age for the rib fracture risk (from the model's *PARAMETER AGE).
     occupant_age: Optional[float] = None
@@ -89,6 +90,7 @@ class CriteriaBundle:
         self.statuses += other.statuses
         self.roles.update(other.roles)
         self.rib_groups += other.rib_groups
+        self.bone_groups += other.bone_groups
         self.spine_beams += other.spine_beams
         if other.occupant_age is not None:
             self.occupant_age = other.occupant_age
@@ -180,12 +182,9 @@ def build_head(model: HbmModel, roles: Mapping[str, str]) -> CriteriaBundle:
         "crit_ry_velocity": BRIC_CRITICAL_OMEGA["y"],
         "crit_rz_velocity": BRIC_CRITICAL_OMEGA["z"],
     }}))
+    # DAMAGE is solved once; its AIS risks are computed from that value in
+    # hbm.compute_derived (a nested Dynasaur risk would re-solve the ODE per level).
     bundle.criteria.append(criterion("DAMAGE", HEAD, damage))
-    for level, params in HEAD_DAMAGE_RISK.items():
-        bundle.criteria.append(criterion(f"DAMAGE_risk_{level}", HEAD, {
-            "name": "extended_ccdf_weibull",
-            "param": dict(x={"function": damage}, **params),
-        }))
     for axis in ("x", "y", "z"):
         bundle.visualizations.append(visualization(
             f"head_r{axis}_velocity", HEAD, time_vector(local),
@@ -419,8 +418,67 @@ def rib_group_names(dictionary: Mapping[str, object]) -> List[str]:
             for rib in spec.get("ribs", []) for side in spec.get("sides", [])]
 
 
+def bone_strain_criteria(name: str, region: str) -> List[dict]:
+    """The two strain criteria of one cortical bone object, as in the VIVA+
+    post-processing (92_Strain_Cortical_Bones.def): the 99th percentile and the
+    maximum of the element maximum principal strain (mean of the integration
+    points, tension and compression together)."""
+    data = {"type": "OBJECT", "ID": name, "strain_stress": "Strain"}
+    common = {"object_data": data, "integration_point": "Mean",
+              "selection_tension_compression": "Overall"}
+    # MPS: VIVA+ uses stress_strain_part_max, which returns one value per part
+    # and fails for groups of several parts (femur, tibia, fibula); Dynasaur's
+    # percentile at 1.0 is the highest element of the whole group (its index is
+    # capped at the last element), i.e. the same maximum.
+    return [
+        criterion(f"{name}_99PS", region, {"name": "percentile",
+                                           "param": dict(common, percentile=0.99)}),
+        criterion(f"{name}_MPS", region, {"name": "percentile",
+                                          "param": dict(common, percentile=1.0)}),
+    ]
+
+
+def build_bone_strain(model: HbmModel, dictionary: Mapping[str, object],
+                      elout_parts: Optional[Set[int]] = None,
+                      regions: Sequence[str] = REGIONS) -> CriteriaBundle:
+    """Cortical bone strain of the groups in ``bone_strain_groups`` whose parts
+    the run writes to the binout element output (``elout_parts``; None = not
+    checked)."""
+    bundle = CriteriaBundle()
+    spec = dictionary.get("bone_strain_groups", {})
+    if not isinstance(spec, dict):
+        return bundle
+    sides = spec.get("sides", ["L", "R"])
+    for region, families in spec.items():
+        if region not in regions or not isinstance(families, dict):
+            continue
+        for label, patterns in families.items():
+            names = list(dict.fromkeys(
+                p.format(side=side) for p in patterns for side in sides))
+            names = [n for n in names if n in model.part_groups]
+            if not names:
+                bundle.statuses.append(CriterionStatus(
+                    label, region, False, "cortical bone parts not found in the model"))
+                continue
+            if elout_parts is not None:
+                names = [n for n in names if set(model.part_groups[n]) & elout_parts]
+                if not names:
+                    bundle.statuses.append(CriterionStatus(
+                        label, region, False, "the binout element output (elout) has no "
+                                              "elements of these cortical bone parts"))
+                    continue
+            for name in names:
+                bundle.objects.append({"type": "OBJECT", "name": name,
+                                       "id": model.part_groups[name]})
+                bundle.criteria.extend(bone_strain_criteria(name, region))
+            bundle.bone_groups += names
+            bundle.statuses.append(CriterionStatus(label, region, True))
+    return bundle
+
+
 def build_all(model: HbmModel, dictionary: Mapping[str, object],
-              regions: Optional[Sequence[str]] = None) -> CriteriaBundle:
+              regions: Optional[Sequence[str]] = None,
+              elout_parts: Optional[Set[int]] = None) -> CriteriaBundle:
     """Build all requested regions into one bundle."""
     roles = dictionary.get("nodes", {})
     beam_sets = dictionary.get("beam_sets", {})
@@ -438,4 +496,5 @@ def build_all(model: HbmModel, dictionary: Mapping[str, object],
     if MOTION in regions:
         bundle.extend(build_motion(model, dictionary.get("motion_chains", {}),
                                    dictionary.get("vehicle_reference_nodes", [])))
+    bundle.extend(build_bone_strain(model, dictionary, elout_parts, regions))
     return bundle

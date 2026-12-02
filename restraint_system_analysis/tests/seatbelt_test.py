@@ -10,6 +10,8 @@ from restraint_system_analysis.hbm_criteria import BELT
 from restraint_system_analysis.seatbelt import (
     BeltSystem,
     belt_layout,
+    belt_sections,
+    section_work,
     slipring_side_labels,
     build_seatbelt,
     build_seatbelt_commands,
@@ -94,8 +96,10 @@ def test_build_seatbelt_with_sbtout(tmp_path: Path) -> None:
     bundle = build_seatbelt(model, DICTIONARY, has_sbtout=True)
     types = {(o["type"], o["name"]) for o in bundle.objects}
     assert ("SEAT_BELT", "shoulder") in types and ("RETRACTOR", "retractor") in types
-    assert {c["name"] for c in bundle.criteria} == {"shoulder_peak_belt_force",
-                                                    "webbing_peak_belt_force"}
+    # peak belt forces come from the belt-force histories, not from criteria
+    assert not [c for c in bundle.criteria if c["name"].endswith("_peak_belt_force")]
+    assert {v.name for v in bundle.visualizations} >= {"shoulder_belt_force",
+                                                       "webbing_belt_force"}
 
 
 def _settle_then_crash():
@@ -196,3 +200,32 @@ def test_belt_layout_from_keywords(tmp_path: Path) -> None:
     ring = next(p for p in layout["points"] if p["label"] == "D-ring")
     assert ring["xyz"] == [13.0, 0.0, 13.0]
     assert belt_layout(None, files, DICTIONARY) == {}
+
+
+def test_belt_sections_from_keywords(tmp_path: Path) -> None:
+    """Retractor -> 101, 102 -> D-ring -> 103 -> 2D webbing part 510: cut at the
+    ring, joined to the webbing, ordered from the retractor."""
+    # nodes 100 mm apart (a belt-like scale: ends are far from the webbing
+    # except where the chain really joins it)
+    nodes = "*NODE\n" + "".join(
+        f"{n:8d}{100.0 * n:16.3f}{0.0:16.3f}{100.0 * n:16.3f}\n" for n in range(11, 18))
+    path = tmp_path / "nodes.k"
+    path.write_text("*KEYWORD\n" + nodes + "*END\n", encoding="latin-1")
+    files = _files(tmp_path) + [ResolvedInclude(path=path, offsets=IdOffsets(), depth=0)]
+    system = read_belt_system(files)
+    names = dict(DICTIONARY, webbing_parts={"510": "Shoulder webbing"})
+    sections = belt_sections(system, files, names)
+    assert [(s.label, s.kind) for s in sections] == [
+        ("Retractor → D-ring", "1D"),
+        ("D-ring → Shoulder webbing", "1D"),
+        ("Shoulder webbing", "2D"),
+    ]
+    assert sections[0].elements == [101, 102] and sections[1].elements == [103]
+    assert sections[2].part == 510 and "dring" in sections[1].rings
+
+
+def test_section_work_is_force_times_length_change() -> None:
+    time = np.array([0.0, 1.0, 2.0])
+    work = section_work(time, np.array([2.0, 2.0, 2.0]), np.array([100.0, 105.0, 110.0]))
+    assert work[-1] == pytest.approx(20.0)        # 2 kN x 10 mm = 20 J
+    assert section_work(time[:1], np.ones(1), np.ones(1)).tolist() == [0.0]

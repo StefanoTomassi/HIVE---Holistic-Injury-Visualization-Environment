@@ -126,9 +126,30 @@ def spike_indices(values: np.ndarray, factor: float = SPIKE_FACTOR,
     return np.array(out, dtype=int)
 
 
-def _ratio_percent(numerator: np.ndarray, denominator: np.ndarray) -> float:
+#: A reference energy (the denominator of a ratio) counts only above this share
+#: of its own largest magnitude and of the energy divided by it; below it the
+#: ratio is a division by ~0 (e.g. a settling run, whose internal energy stays
+#: near zero or negative). HIVE's own rule, no standard defines one.
+REFERENCE_FLOOR = 0.01
+#: The energy ratio is used only from the first sample whose reference energy
+#: (initial total energy + external work) exceeds this many joules: below it the
+#: ratio of a vehicle-and-occupant model divides by numerical noise (the start of
+#: a settling run, which has no initial energy). A fixed floor, because a run
+#: can settle at a few J and then crash at 100 kJ. HIVE's own rule.
+REFERENCE_MIN_J = 1.0
+
+
+def _ratio_percent(numerator: np.ndarray, denominator: np.ndarray,
+                   scale: float = 0.0) -> float:
+    """100 * max(numerator) / max(denominator); NaN when the denominator's
+    maximum is not above ``REFERENCE_FLOOR`` of the largest magnitude of either
+    series (or not positive)."""
     top = float(np.max(denominator)) if denominator.size else 0.0
-    return 100.0 * float(np.max(numerator)) / top if top > 0 else float("nan")
+    scale = max(scale, float(np.max(np.abs(denominator))) if denominator.size else 0.0,
+                float(np.max(np.abs(numerator))) if numerator.size else 0.0)
+    if top <= 0 or top <= REFERENCE_FLOOR * scale:
+        return float("nan")
+    return 100.0 * float(np.max(numerator)) / top
 
 
 def compute_quality(region_csv: Optional[str]) -> Dict[str, Tuple[str, str, float]]:
@@ -141,12 +162,15 @@ def compute_quality(region_csv: Optional[str]) -> Dict[str, Tuple[str, str, floa
     meta, values = read_dynasaur_csv(region_csv)
     get = lambda name: _series(meta, values, name)  # noqa: E731
 
+    total = get("total_energy")
     internal, hourglass = get("internal_energy"), get("hourglass_energy")
     if internal and hourglass:
+        derived["quality_internal_energy_max"] = (QUALITY, "J", float(np.max(internal[1])))
         ratio = _ratio_percent(hourglass[1], internal[1])
-        derived["quality_hourglass_ratio"] = (QUALITY, "%", ratio)
-        derived["quality_hourglass_ok"] = (
-            QUALITY, "-", float(ratio < QUALITY_LIMITS["hourglass"].value))
+        if not math.isnan(ratio):
+            derived["quality_hourglass_ratio"] = (QUALITY, "%", ratio)
+            derived["quality_hourglass_ok"] = (
+                QUALITY, "-", float(ratio < QUALITY_LIMITS["hourglass"].value))
     added = get("percent_increase")
     if added:
         peak = float(np.max(added[1]))
@@ -156,10 +180,23 @@ def compute_quality(region_csv: Optional[str]) -> Dict[str, Tuple[str, str, floa
     mass = get("added_mass")
     if mass:
         derived["quality_added_mass_max"] = (QUALITY, "kg", float(np.max(mass[1])))
+    # Energy ratio = total / (initial total + external work) (LS-DYNA glstat):
+    # the leading samples, while that denominator is still ~0 (the start of a
+    # settling run, which has no initial energy), say nothing and are left out.
+    ratio = get("energy_ratio")
+    work = get("external_work")
+    meaningful = None
+    if ratio and total and work and work[1].size == ratio[1].size == total[1].size:
+        reference = float(total[1][0]) + work[1]
+        built_up = reference > REFERENCE_MIN_J
+        first = int(np.argmax(built_up)) if built_up.any() else reference.size
+        meaningful = np.arange(reference.size) >= first
     spike_times = set()
     for name in SPIKE_CHANNELS:
         data = get(name)
         if data:
+            if name == "energy_ratio" and meaningful is not None:
+                data = (data[0][meaningful], data[1][meaningful])
             spike_times.update(float(data[0][i]) for i in spike_indices(data[1]))
     derived["quality_energy_spikes"] = (QUALITY, "-", float(len(spike_times)))
     if spike_times:
@@ -168,18 +205,22 @@ def compute_quality(region_csv: Optional[str]) -> Dict[str, Tuple[str, str, floa
         if kinetic:
             k = int(np.argmin(np.abs(kinetic[0] - min(spike_times))))
             derived["quality_energy_spike_kinetic"] = (QUALITY, "J", float(kinetic[1][k]))
-    ratio = get("energy_ratio")
     if ratio:
         derived["quality_energy_ratio_final"] = (QUALITY, "-", float(ratio[1][-1]))
-        # The extreme ignores one-sample spikes; they are reported on their own.
+        # The extreme ignores one-sample spikes (reported on their own) and the
+        # samples without a meaningful reference energy.
         clean = ~np.isin(ratio[0], sorted(spike_times))
+        if meaningful is not None:
+            clean &= meaningful
+            if not meaningful.all():
+                derived["quality_energy_ratio_from"] = (
+                    QUALITY, "ms", float(ratio[0][int(np.argmax(meaningful))]))
         time, value = ratio[0][clean], ratio[1][clean]
         if value.size:
             k = int(np.argmax(np.abs(value - 1.0)))
             derived["quality_energy_ratio_extreme"] = (QUALITY, "-", float(value[k]))
             derived["quality_energy_ratio_extreme_time"] = (QUALITY, "ms", float(time[k]))
         derived["quality_end_time"] = (QUALITY, "ms", float(ratio[0][-1]))
-    total = get("total_energy")
     if total:
         derived["quality_total_energy_max"] = (QUALITY, "J", float(np.max(total[1])))
     sliding = get("sliding_interface_energy")

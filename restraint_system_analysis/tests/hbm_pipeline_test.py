@@ -160,9 +160,9 @@ def test_bric_and_rib_risk() -> None:
 
 def test_derived_csv_layout(tmp_path: Path) -> None:
     path = tmp_path / "derived.csv"
-    write_derived_csv({"BrIC_check": (HEAD, "-", 0.5)}, path)
+    write_derived_csv({"HIC15_risk_AIS3+": (HEAD, "-", 0.5)}, path)
     rows = path.read_text().splitlines()
-    assert rows == ["HEAD", "derived", "BrIC_check", "-", "0.5"]
+    assert rows == ["HEAD", "derived", "HIC15_risk_AIS3+", "-", "0.5"]
 
 
 def test_hic_risk_curve() -> None:

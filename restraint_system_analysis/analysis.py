@@ -14,6 +14,11 @@ from typing import Optional, Sequence, Tuple
 
 from restraint_system_analysis import progress, sampling
 from restraint_system_analysis.context import AnalysisPlan, CriterionStatus, SimulationFiles
+from restraint_system_analysis.dynasaur_speedups import (
+    elout_needs,
+    elout_part_ids,
+    limit_elout,
+)
 from restraint_system_analysis.hbm import (
     DERIVED_CSV,
     STATUS_JSON,
@@ -132,13 +137,15 @@ def run_restraint_analysis(files: SimulationFiles,
     if plan.hbm:
         from restraint_system_analysis import neck_loads
 
-        bundle.extend(build_all(model, dictionary, regions))
+        bundle.extend(build_all(model, dictionary, regions,
+                                elout_part_ids(files.simulation_dir)))
         # nodout/secforc channels of the neck loads and load cells, read by Dynasaur
         bundle.extend(neck_loads.build_load_requests(_neck_nodes(model, dictionary)))
 
     belt_dictionary = None
     belt_system = None
     belt_hardware = None
+    belt_sections = []
     if plan.seatbelt:
         from restraint_system_analysis import seatbelt
 
@@ -150,8 +157,9 @@ def run_restraint_analysis(files: SimulationFiles,
 
         belt_hardware = read_belt_hardware(model.files, belt_dictionary)
         bundle.extend(seatbelt.build_seatbelt(model, belt_dictionary, has_sbtout, belt_system))
+        belt_sections = seatbelt.belt_sections(belt_system, model.files, belt_dictionary)
         bundle.extend(seatbelt.build_belt_extras(belt_system, model.files, belt_dictionary,
-                                                 has_sbtout, belt_hardware))
+                                                 has_sbtout, belt_hardware, belt_sections))
 
     airbag_names = []
     if plan.airbag:
@@ -174,6 +182,10 @@ def run_restraint_analysis(files: SimulationFiles,
 
     from core.io.dynasaur_compat import enable_rcforc_resultant_force
     enable_rcforc_resultant_force()
+    # Decode only the elout parts (and stresses) this run's criteria use.
+    elout_parts, elout_stress = elout_needs(
+        bundle.objects, list(bundle.criteria) + [v.definition for v in bundle.visualizations])
+    limit_elout(elout_parts, elout_stress)
 
     results = HbmResults(output_dir=output_dir)
     criteria_csv, criteria_failures = run_criteria(
@@ -196,8 +208,10 @@ def run_restraint_analysis(files: SimulationFiles,
             derived.update(seatbelt.assess_belt_extras(
                 results.region_csvs.get(BELT), files.simulation_dir, output_dir,
                 belt_dictionary, belt_hardware, belt_system))
+            derived.update(seatbelt.assess_belt_sections(
+                results.region_csvs.get(BELT), belt_sections, belt_dictionary, output_dir))
             layout = seatbelt.belt_layout(belt_system, model.files, belt_dictionary,
-                                          belt_hardware)
+                                          belt_hardware, belt_sections)
             if layout:
                 (output_dir / seatbelt.BELT_LAYOUT_JSON).write_text(
                     json.dumps(layout), encoding="utf-8")
@@ -226,7 +240,7 @@ def run_restraint_analysis(files: SimulationFiles,
     if plan.hbm:
         from restraint_system_analysis import neck_ligaments
 
-        progress.update(0.95, "Reading neck ligament strain from d3plot")
+        progress.update(0.95, "Reading neck ligament strain (elout, else d3plot)")
         try:
             ligaments, results.ligament_csv, ligament_status = (
                 neck_ligaments.assess_neck_ligaments(
@@ -235,7 +249,7 @@ def run_restraint_analysis(files: SimulationFiles,
         except Exception as error:  # optional: report it, keep the other results
             ligament_status = CriterionStatus(
                 "Neck ligament strain", "NECK", False,
-                f"could not read the d3plot: {type(error).__name__}: {error}")
+                f"could not read the ligament strain: {type(error).__name__}: {error}")
         statuses.append(ligament_status)
 
         progress.update(0.97, "Computing neck loads and Nij")

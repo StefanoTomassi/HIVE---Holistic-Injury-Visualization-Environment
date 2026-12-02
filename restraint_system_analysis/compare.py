@@ -62,6 +62,12 @@ def catalogue(age: int = DEFAULT_AGE, airbags: Sequence[str] = ()) -> List[Item]
         Item(THORAX, f"Expected broken ribs, age {age}", f"expected_fractured_ribs_{age}YO",
              "", LOWER_IS_BETTER),
         Item(THORAX, "Chest deflection", "chest_deflection_max", "mm", LOWER_IS_BETTER),
+        Item(LOWER, "Proximal femur fracture, left", "femur_proximal_fracture_risk_L", "%",
+             RISK, 100),
+        Item(LOWER, "Proximal femur fracture, right", "femur_proximal_fracture_risk_R", "%",
+             RISK, 100),
+        Item(LOWER, "Femur shaft fracture, left", "femur_shaft_fracture_risk_L", "%", RISK, 100),
+        Item(LOWER, "Femur shaft fracture, right", "femur_shaft_fracture_risk_R", "%", RISK, 100),
         Item(LOWER, "Femur force, left", "femur_left_peak_force", "kN", LOWER_IS_BETTER),
         Item(LOWER, "Femur force, right", "femur_right_peak_force", "kN", LOWER_IS_BETTER),
         Item(LOWER, "Peak pelvis acceleration", "pelvis_peak_resultant_acceleration", "g",
@@ -286,6 +292,8 @@ def format_value(value: Optional[float], item: Item) -> str:
         return "n/a"
     if item.kind == PASS_FAIL:
         return "pass" if value else "fail"
+    if item.kind == RISK and 0 < abs(value) < 0.01:   # no "4.04e-08 %"
+        return f"<0.01 {item.unit}".strip()
     text = f"{value:.0f}" if abs(value) >= 100 else f"{value:.3g}"
     return f"{text} {item.unit}".strip()
 
@@ -294,7 +302,8 @@ def format_change(row: Row) -> str:
     if row.change is None or row.item.kind == PASS_FAIL or row.verdict == NOT_COMPARABLE:
         return ""
     if row.item.kind == RISK:
-        return f"{row.change:+.0f} pts"
+        # "±0 pts" rather than "-0 pts" for a change too small to show
+        return "±0 pts" if abs(row.change) < 0.5 else f"{row.change:+.0f} pts"
     text = f"{row.change:+.3g} {row.item.unit}".strip()
     if row.relative is not None:
         text += f" ({100 * row.relative:+.0f} %)"

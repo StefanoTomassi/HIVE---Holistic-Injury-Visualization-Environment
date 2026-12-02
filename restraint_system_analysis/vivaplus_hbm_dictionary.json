@@ -19,6 +19,23 @@
     "ribs": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12],
     "sides": ["L", "R"]
   },
+  "bone_strain_groups": {
+    "note": "Cortical bone strain objects of the VIVA+ post-processing (model/postprocess/Dynasaur 92_Strain_Cortical_Bones.def and 21_neck_vertebrae_strains.def): the aggregate groups only, their sub-regions are subsets",
+    "LOWER": {
+      "Pelvis bone strain": ["PE-Pelvic-Acetabulum-Cortical-{side}", "PE-Pelvic-Ilium-Cortical-{side}",
+                             "PE-Pelvic-Ischium-Cortical-{side}", "PE-Pelvic-Pubis-Cortical-{side}"],
+      "Leg bone strain": ["LX-Bone-Femur-Cortical-Proximal-{side}", "LX-Bone-Femur-Cortical-Shaft-{side}",
+                          "LX-Bone-Femur-Cortical-Distal-{side}", "LX-Bone-Tibia-Cortical-{side}",
+                          "LX-Bone-Fibula-Cortical-{side}"]
+    },
+    "NECK": {
+      "Neck vertebra strain": ["NE-Vertebra-C1-Cortical-M", "NE-Vertebra-C2-Cortical-M",
+                               "NE-Vertebra-C3-Cortical-M", "NE-Vertebra-C4-Cortical-M",
+                               "NE-Vertebra-C5-Cortical-M", "NE-Vertebra-C6-Cortical-M",
+                               "NE-Vertebra-C7-Cortical-M"]
+    },
+    "sides": ["L", "R"]
+  },
   "hbm_part_range": {
     "ids": [100001, 756210],
     "note": "VIVA+ part ID range (ENERGY_PART HBM_vivaplus in 00_vivaplus_IDs.def), before the include offset"

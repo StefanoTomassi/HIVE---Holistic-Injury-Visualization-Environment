@@ -283,10 +283,8 @@ def build_seatbelt(model: HbmModel, belt_dictionary: Mapping[str, object],
         bundle.objects += create_objects("SEAT_BELT", belts)
         bundle.objects += create_objects("SLIP_RING", rings)
         bundle.objects += create_objects("RETRACTOR", retractors)
+        # (the peak belt forces are taken from these histories in compute_belt_derived)
         bundle.visualizations += build_seatbelt_commands(rings, retractors, belts)
-        for name in belts:
-            bundle.criteria.append(criterion(f"{name}_peak_belt_force", BELT, {
-                "name": "max", "param": {"data_vector": _channel("SEAT_BELT", name, "belt_force")}}))
         bundle.statuses.append(CriterionStatus("Belt forces / retractor", BELT, True))
 
     contacts_spec = dict(belt_dictionary.get("contacts", {}))
@@ -357,7 +355,6 @@ def retractor_metrics(time: np.ndarray, force: np.ndarray, pull_out: np.ndarray,
     out: Dict[str, Tuple[str, float]] = {}
     if time.size < 2:
         return out
-    out["retractor_peak_force"] = ("kN", float(np.nanmax(force)))
     from_keywords = firing_time is not None
     out["pretensioner_firing_from_keywords"] = ("-", float(from_keywords))
     start = int(np.searchsorted(time, firing_time)) if from_keywords else 0
@@ -542,12 +539,17 @@ def _read_ring_forces(run_dir: Path, slipring_id: int
 ALL_BELTS = "allbelts"
 #: Name prefixes of the extra BELT visualizations.
 ANCHOR_PREFIX, FABRIC_PREFIX, LIMITER_PREFIX = "anchor-", "fabric-", "limiter-"
+#: Force and length of every 1D element of the belt sections (sbtout).
+SEGMENT_PREFIX = "seg-"
+#: Length, energy and slip of each belt section over time.
+BELT_SECTIONS_CSV = "restraint_belt_sections.csv"
 MAX_ANYWHERE = "belt_max_force_anywhere"
 
 
 def build_belt_extras(system: Optional[BeltSystem], files: Sequence[ResolvedInclude],
                       belt_dictionary: Mapping[str, object], has_sbtout: bool = True,
-                      hardware: Optional[BeltHardware] = None) -> CriteriaBundle:
+                      hardware: Optional[BeltHardware] = None,
+                      sections: Sequence["BeltSection"] = ()) -> CriteriaBundle:
     """Dynasaur requests (region ``BELT``): anchor element forces, the highest
     force over all 1D belt elements (``max_in_row``), the internal energy of
     each webbing part (matsum) and the force and pay-out of each discrete-spring
@@ -579,6 +581,15 @@ def build_belt_extras(system: Optional[BeltSystem], files: Sequence[ResolvedIncl
             {"function": {"name": "max_in_row", "param": {"data_vector": {
                 "type": "SEAT_BELT", "ID": ALL_BELTS, "array": ["(all, belt_force)"]}}}},
             "belt force [kN]"))
+        # every 1D element of the belt sections: force and length (sbtout)
+        for eid in sorted({e for s in sections if s.kind == "1D" for e in s.elements}):
+            name = f"{SEGMENT_PREFIX}{eid}"
+            bundle.objects.append({"type": "SEAT_BELT", "name": name, "id": [eid]})
+            for channel, label in (("belt_force", "belt force [kN]"),
+                                   ("belt_length", "belt length [mm]")):
+                bundle.visualizations.append(visualization(
+                    f"{name}_{channel}", BELT, _channel("SEAT_BELT", name, "time"),
+                    _channel("SEAT_BELT", name, channel), label))
     for pid, label in dict(belt_dictionary.get("webbing_parts", {})).items():
         name = f"{FABRIC_PREFIX}{pid}"
         bundle.objects.append({"type": "ENERGY_PART", "name": name, "id": [int(pid)]})
@@ -645,7 +656,8 @@ BELT_LAYOUT_JSON = "restraint_belt_layout.json"
 
 def belt_layout(system: Optional[BeltSystem], files: Sequence[ResolvedInclude],
                 belt_dictionary: Mapping[str, object],
-                hardware: Optional[BeltHardware] = None) -> dict:
+                hardware: Optional[BeltHardware] = None,
+                sections: Sequence["BeltSection"] = ()) -> dict:
     """Initial belt geometry and its labelled points, for the belt diagram.
 
     Everything comes from the keywords of the run: 1D belt elements (lines),
@@ -653,6 +665,10 @@ def belt_layout(system: Optional[BeltSystem], files: Sequence[ResolvedInclude],
     load-limiter springs and the measuring elements of the belt dictionary.
     Coordinates in mm. (The occupant is drawn on the page from the nodout
     positions at t = 0, because the HBM is often moved by *INCLUDE_TRANSFORM.)
+
+    The element and part of each line and quad, the belt sections, the part
+    names and the webbing parts of each belt contact are kept too, so a chart's
+    illustration can highlight the belt pieces its lines belong to.
     """
     if system is None or not system.elements:
         return {}
@@ -684,14 +700,199 @@ def belt_layout(system: Optional[BeltSystem], files: Sequence[ResolvedInclude],
         found = [coords[n] for n in nodes if n in coords]
         return [round(float(v), 2) for v in np.mean(found, axis=0)] if found else None
 
+    lines = [(eid, pid, a, b) for eid, (pid, (a, b)) in system.one_d.items()
+             if a in coords and b in coords]
+    quads = [(eid, pid, nodes) for eid, (pid, nodes) in system.two_d.items()
+             if all(n in coords for n in nodes)]
+    part_labels = {str(k): str(v) for k, v in dict(belt_dictionary.get("webbing_parts", {})).items()}
     return {
-        "lines": [[xyz([a]), xyz([b])] for _pid, (a, b) in system.one_d.values()
-                  if a in coords and b in coords],
-        "quads": [[xyz([n]) for n in nodes] for _pid, nodes in system.two_d.values()
-                  if all(n in coords for n in nodes)],
+        "lines": [[xyz([a]), xyz([b])] for _e, _p, a, b in lines],
+        "line_elements": [eid for eid, _p, _a, _b in lines],
+        "line_parts": [pid for _e, pid, _a, _b in lines],
+        "quads": [[xyz([n]) for n in nodes] for _e, _p, nodes in quads],
+        "quad_parts": [pid for _e, pid, _n in quads],
         "points": [{"label": label, "kind": kind, "xyz": xyz(nodes)}
                    for label, kind, nodes in points if xyz(nodes) is not None],
+        "part_labels": part_labels,
+        "sections": [{"label": s.label, "kind": s.kind, "elements": list(s.elements),
+                      "part": s.part} for s in sections],
+        "contacts": {str(entry.get("label", role)): [int(p) for p in entry.get("webbing_parts", [])]
+                     for role, entry in dict(belt_dictionary.get("contacts", {})).items()},
     }
+
+
+@dataclass
+class BeltSection:
+    """One stretch of the belt system between two pieces of hardware.
+
+    ``kind`` "1D": a chain of 1D seatbelt elements (``elements``), cut at slip
+    rings, at the retractor, at anchors and where it joins the 2D webbing.
+    ``kind`` "2D": one webbing part (``part``). ``rings``: slip-ring roles of the
+    belt dictionary at the ends of the section (their slip moves webbing in or out).
+    """
+
+    label: str
+    kind: str
+    elements: List[int] = field(default_factory=list)
+    part: Optional[int] = None
+    rings: List[str] = field(default_factory=list)
+    #: what is at the ends / joined to it, in walking order (makes ``label``)
+    names: List[str] = field(default_factory=list)
+
+
+def belt_sections(system: Optional[BeltSystem], files: Sequence[ResolvedInclude],
+                  belt_dictionary: Mapping[str, object]) -> List[BeltSection]:
+    """The belt system cut into sections, ordered from the retractor to the anchor.
+
+    Everything comes from the keywords: 1D elements are joined through shared
+    nodes, except across a slip ring (its two side elements); each connected
+    chain is a 1D section, named after what is at its ends (retractor, slip
+    rings, anchors, 2D webbing parts). Each 2D webbing part is a 2D section.
+    Names come from the belt dictionary (``retractors``, ``sliprings``,
+    ``webbing_parts``), else from the IDs."""
+    if system is None or not system.one_d:
+        return []
+    one_d = system.one_d
+    ring_roles = {int(e.get("id", -1)): role for role, e in
+                  dict(belt_dictionary.get("sliprings", {})).items()}
+    ring_names = {int(e.get("id", -1)): str(e.get("label", role)) for role, e in
+                  dict(belt_dictionary.get("sliprings", {})).items()}
+    part_names = {int(k): str(v) for k, v in dict(belt_dictionary.get("webbing_parts", {})).items()}
+    retractor_names = {int(e.get("id", -1)): str(e.get("label", role)) for role, e in
+                       dict(belt_dictionary.get("retractors", {})).items()}
+
+    def ring_side_members(entity: int) -> List[int]:
+        if entity in system.elements:
+            return [entity]
+        return [e for e in system.shell_sets.get(entity, []) if e in system.elements]
+
+    cut = set()                                  # element pairs not joined (slip rings)
+    for ring in system.sliprings.values():
+        sides = ring.get("elements") or ()
+        if len(sides) == 2:
+            cut.add(frozenset(sides))
+    by_node: Dict[int, List[int]] = {}
+    for eid, (_pid, nodes) in one_d.items():
+        for node in nodes:
+            by_node.setdefault(node, []).append(eid)
+    # Free ends lying on another free end (two coincident nodes) are joined too.
+    ends = free_belt_ends(system)
+    two_d_nodes: Dict[int, set] = {}
+    for eid, (pid, nodes) in system.two_d.items():
+        two_d_nodes.setdefault(pid, set()).update(nodes)
+    coords = read_node_coordinates(
+        files, [n for _e, n in ends] + [n for ns in two_d_nodes.values() for n in ns])
+    for i, (ea, na) in enumerate(ends):
+        for eb, nb in ends[i + 1:]:
+            if (na in coords and nb in coords and ea != eb
+                    and np.linalg.norm(coords[na] - coords[nb]) <= JOINED_END_TOL_MM):
+                by_node.setdefault(na, []).append(eb)
+                by_node.setdefault(nb, []).append(ea)
+    # 1D chains: connected components through shared nodes, not across a ring
+    component: Dict[int, int] = {}
+    chains: List[List[int]] = []
+    for start in sorted(one_d):
+        if start in component:
+            continue
+        chain, queue = [], [start]
+        component[start] = len(chains)
+        while queue:
+            eid = queue.pop()
+            chain.append(eid)
+            for node in one_d[eid][1]:
+                for near in by_node.get(node, []):
+                    if near not in component and frozenset((eid, near)) not in cut:
+                        component[near] = len(chains)
+                        queue.append(near)
+        chains.append(sorted(chain))
+
+    part_points = {pid: np.array([coords[n] for n in ns if n in coords])
+                   for pid, ns in two_d_nodes.items()}
+    anchors = belt_anchor_elements(system, files, belt_dictionary)
+    anchor_of = {eid: label.split(" (")[0] for label, eid in anchors.items()}
+    retractor_of = {r.get("element"): retractor_names.get(rid, f"retractor {rid}")
+                    for rid, r in system.retractors.items()}
+
+    sections: List[BeltSection] = []
+    links: Dict[int, set] = {}                   # section index -> joined sections
+    part_index: Dict[int, int] = {}
+    for pid in sorted(two_d_nodes):
+        part_index[pid] = len(sections)
+        sections.append(BeltSection(part_names.get(pid, f"part {pid}"), "2D", part=pid))
+    for chain in chains:
+        index = len(sections)
+        nodes = {n for e in chain for n in one_d[e][1]}
+        start_names, end_names, middle, rings = [], [], [], []
+        for eid in chain:
+            if eid in retractor_of:
+                start_names.append(retractor_of[eid])
+            if eid in anchor_of and anchor_of[eid] not in start_names:
+                end_names.append(anchor_of[eid])
+        for rid, ring in system.sliprings.items():
+            sides = ring.get("elements") or ()
+            if any(e in chain for e in sides):
+                middle.append(ring_names.get(rid, f"slip ring {rid}"))
+                if rid in ring_roles:
+                    rings.append(ring_roles[rid])
+                for e in sides:              # the section on the other side of the ring
+                    other = component.get(e)
+                    if other is not None and e not in chain:
+                        links.setdefault(index, set()).add(other + len(two_d_nodes))
+        chain_ends = [n for e, n in ends if e in chain and n in coords]
+        for pid, pnodes in two_d_nodes.items():
+            points = part_points[pid]
+            # joined to the 2D webbing: a shared node, or an end lying on it
+            near = bool(points.size) and any(
+                float(np.min(np.linalg.norm(points - coords[n], axis=1))) <= TRANSITION_TOL_MM
+                for n in chain_ends)
+            if nodes & pnodes or near:
+                middle.append(part_names.get(pid, f"part {pid}"))
+                links.setdefault(index, set()).add(part_index[pid])
+                links.setdefault(part_index[pid], set()).add(index)
+        names = list(dict.fromkeys(start_names + middle + end_names))
+        sections.append(BeltSection(" → ".join(names) if names else f"1D belt {chain[0]}",
+                                    "1D", elements=chain, rings=rings, names=names))
+    # 2D parts joined to each other (shared nodes) or through a 2D slip ring
+    for a, na in two_d_nodes.items():
+        for b, nb in two_d_nodes.items():
+            if a < b and na & nb:
+                links.setdefault(part_index[a], set()).add(part_index[b])
+                links.setdefault(part_index[b], set()).add(part_index[a])
+    for rid, ring in system.sliprings.items():
+        parts = [{system.elements[e][0] for e in ring_side_members(s)
+                  if len(system.elements[e][1]) == 4} for s in ring.get("elements") or ()]
+        touched = set().union(*parts) if parts else set()
+        for pid in touched:
+            if rid in ring_roles:
+                sections[part_index[pid]].rings.append(ring_roles[rid])
+        if len(parts) == 2:
+            for a in parts[0]:
+                for b in parts[1]:
+                    links.setdefault(part_index[a], set()).add(part_index[b])
+                    links.setdefault(part_index[b], set()).add(part_index[a])
+    # order: walk the belt from the retractor's section (else the first one)
+    first = next((i for i, s in enumerate(sections)
+                  if s.kind == "1D" and any(e in retractor_of for e in s.elements)), 0)
+    order, seen, queue = [], {first}, [first]
+    while queue:
+        index = queue.pop(0)
+        order.append(index)
+        for near in sorted(links.get(index, ())):
+            if near not in seen:
+                seen.add(near)
+                queue.append(near)
+    order += [i for i in range(len(sections)) if i not in seen]
+    ordered = [sections[i] for i in order]
+    # name each 1D section in walking order: what it shares with the section
+    # before it comes first ("D-ring → guide" becomes "guide → D-ring")
+    for before, section in zip(ordered, ordered[1:]):
+        if section.kind == "1D" and len(section.names) > 1:
+            shared = set(section.names) & (set(before.names) | {before.label})
+            first_names = [n for n in section.names if n in shared]
+            if first_names:
+                section.names = first_names + [n for n in section.names if n not in shared]
+                section.label = " → ".join(section.names)
+    return ordered
 
 
 def slipring_side_labels(system: Optional[BeltSystem], ring_id: int,
@@ -815,3 +1016,93 @@ def assess_belt_extras(belt_csv: Optional[str], run_dir: Path, output_dir: Path,
         derived["belt_max_force_time"] = (BELT, "ms", float(anywhere[0][k]))
     write_series_csv(columns, Path(output_dir) / BELT_EXTRA_CSV)
     return derived
+
+
+def section_work(time: np.ndarray, force: np.ndarray, length: np.ndarray) -> np.ndarray:
+    """Work done on one 1D belt element, cumulative: integral of force x d(length)
+    (kN x mm = J). Next to a slip ring the length also changes because webbing
+    slides through the ring, so this is the energy put into the element, not
+    only its stretch energy."""
+    if time.size < 2:
+        return np.zeros_like(time)
+    dl = np.diff(length)
+    mean_force = 0.5 * (force[1:] + force[:-1])
+    return np.concatenate([[0.0], np.cumsum(mean_force * dl)])
+
+
+def assess_belt_sections(belt_csv: Optional[str], sections: Sequence[BeltSection],
+                         belt_dictionary: Mapping[str, object], output_dir: Path
+                         ) -> Dict[str, Tuple[str, str, float]]:
+    """Length, energy and slip of every belt section over time.
+
+    1D sections: length = sum of the element lengths, energy = sum of the work
+    of their elements (:func:`section_work`), both from sbtout. 2D sections:
+    energy = internal energy of the webbing part (matsum); their length is not
+    in the binout, so the slip of the slip rings at their ends is given instead.
+    Writes :data:`BELT_SECTIONS_CSV` and returns the summary values."""
+    from restraint_system_analysis.airbag import write_series_csv
+    from restraint_system_analysis.hbm import csv_series
+
+    series = csv_series(belt_csv)
+    ring_names = {role: str(e.get("label", role)) for role, e in
+                  dict(belt_dictionary.get("sliprings", {})).items()}
+    columns: Dict[str, Tuple[np.ndarray, np.ndarray]] = {}
+    derived: Dict[str, Tuple[str, str, float]] = {}
+    for index, section in enumerate(sections):
+        key = section.label
+        derived[f"belt_section_order[{key}]"] = (BELT, "-", float(index))
+        derived[f"belt_section_is_2d[{key}]"] = (BELT, "-", float(section.kind == "2D"))
+        energy = None
+        if section.kind == "1D":
+            pairs = [(series.get(f"{SEGMENT_PREFIX}{e}_belt_force"),
+                      series.get(f"{SEGMENT_PREFIX}{e}_belt_length")) for e in section.elements]
+            pairs = [(f, l) for f, l in pairs if f is not None and l is not None]
+            if pairs:
+                time = pairs[0][1][0]
+                n = min(min(f[1].size, l[1].size) for f, l in pairs)
+                length = np.sum([l[1][:n] for _f, l in pairs], axis=0)
+                energy = np.sum([section_work(time[:n], f[1][:n], l[1][:n])
+                                 for f, l in pairs], axis=0)
+                time = time[:n]
+                columns[f"length|{key}"] = (time, length)
+                derived[f"belt_section_length_start[{key}]"] = (BELT, "mm", float(length[0]))
+                change = length - length[0]
+                k = int(np.argmax(np.abs(change)))
+                derived[f"belt_section_length_change[{key}]"] = (BELT, "mm", float(change[k]))
+        else:
+            data = series.get(f"{FABRIC_PREFIX}{section.part}_internal_energy")
+            if data is not None:
+                time, energy = data
+        if energy is not None:
+            columns[f"energy|{key}"] = (time, energy)
+            derived[f"belt_section_energy[{key}]"] = (BELT, "J", float(energy[-1]))
+            derived[f"belt_section_energy_peak[{key}]"] = (BELT, "J", float(np.max(energy)))
+        for role in dict.fromkeys(section.rings):
+            slip = series.get(f"{role}_ring_slip")
+            if slip is not None and section.kind == "2D":
+                label = ring_names.get(role, role)
+                columns[f"slip|{key}: through {label}"] = slip
+                k = int(np.argmax(np.abs(slip[1])))
+                derived[f"belt_section_slip[{key}: through {label}]"] = (
+                    BELT, "mm", float(slip[1][k]))
+    if columns:
+        write_series_csv(columns, Path(output_dir) / BELT_SECTIONS_CSV)
+    drop_segment_columns(belt_csv)
+    return derived
+
+
+def drop_segment_columns(belt_csv: Optional[str]) -> None:
+    """Remove the per-element force and length histories (only inputs of the
+    belt sections) from the BELT CSV, which keeps it small and the signal
+    browser readable. The CSV keeps Dynasaur's layout (``;``, header rows)."""
+    if not belt_csv or not Path(belt_csv).is_file():
+        return
+    import pandas as pd
+
+    table = pd.read_csv(belt_csv, sep=";", header=None, dtype=str, keep_default_na=False)
+    if table.shape[0] < 2:
+        return
+    keep = [c for c in table.columns
+            if not str(table.iloc[1, c]).startswith(SEGMENT_PREFIX)]
+    if len(keep) < table.shape[1]:
+        table[keep].to_csv(belt_csv, sep=";", header=False, index=False)

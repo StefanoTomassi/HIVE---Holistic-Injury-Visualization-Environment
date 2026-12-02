@@ -3,8 +3,8 @@
 Workflow (same pattern as ``whiplash_analysis.whiplash``):
 keywords -> named entities -> Dynasaur object/criteria definition files ->
 ``CriteriaController`` / ``DataVisualizationController`` on ``binout*`` ->
-CSV files -> derived metrics computed in Python (BrIC, chest deflection,
-rib fracture risk, peak forces).
+CSV files -> derived metrics computed in Python (chest deflection, DAMAGE and
+rib and femur fracture risks, peak forces).
 """
 
 import json
@@ -35,7 +35,9 @@ from restraint_system_analysis.hbm_model import load_hbm_dictionary, read_hbm_mo
 from restraint_system_analysis.reference_values import (
     HIC_RISK_LOGNORMAL,
     DEFAULT_OCCUPANT_AGE,
-    bric,
+    FEMUR_FRACTURE_RISK_PS99,
+    HEAD_DAMAGE_RISK,
+    femur_fracture_risk,
     fractured_rib_distribution,
     hic_risk,
     rib_fracture_risk,
@@ -96,13 +98,27 @@ def write_definitions(bundle: CriteriaBundle, output_dir: Path) -> Tuple[Path, P
     return object_def, criteria_def
 
 
-def _region_definition(output_dir: Path, region: str,
-                       visualizations: Sequence[Visualization]) -> Path:
-    path = output_dir / f"criteria_definition_restraint_hbm_{region.lower()}.def"
+#: All time histories in one definition file, read by one Dynasaur controller.
+HISTORIES_DEF = "criteria_definition_restraint_hbm_histories.def"
+
+
+def _histories_definition(output_dir: Path,
+                          visualizations: Sequence[Visualization]) -> Path:
+    path = output_dir / HISTORIES_DEF
     write_criteria_file(dir=path,
                         data_visualization=[v.definition for v in visualizations],
                         criteria=[])
     return path
+
+
+
+def damage_risk(damage: float, level: str) -> float:
+    """AIS risk of one head DAMAGE value: Dynasaur's extended Weibull CCDF with
+    the VIVA+ parameters of 10_head.def (``HEAD_DAMAGE_RISK``)."""
+    from dynasaur.calc.standard_functions import StandardFunction
+
+    return float(StandardFunction.extended_ccdf_weibull(
+        x=float(damage), **HEAD_DAMAGE_RISK[level]))
 
 
 # --- Dynasaur execution ------------------------------------------------------
@@ -137,7 +153,7 @@ def run_visualizations(bundle: CriteriaBundle, object_def: Path, data_source: st
                        ) -> Tuple[Dict[str, str], List[str]]:
     """Write one time-history CSV per body region.
 
-    The per-region ``.def`` files go to ``definition_dir`` (default: ``output_dir``).
+    The ``.def`` file goes to ``definition_dir`` (default: ``output_dir``).
     """
     from dynasaur.plugins.data_visualization_controller import (
         DataVisualizationController,
@@ -145,36 +161,41 @@ def run_visualizations(bundle: CriteriaBundle, object_def: Path, data_source: st
 
     csvs: Dict[str, str] = {}
     failures: List[str] = []
-    total = max(len(bundle.visualizations), 1)
-    done = 0
-    for region in REGIONS:
-        items = [v for v in bundle.visualizations if v.region == region]
-        if not items:
-            continue
+    items = [v for region in REGIONS for v in bundle.visualizations if v.region == region]
+    if not items:
+        return csvs, failures
+    total = len(items)
+    # One controller for every region: each controller re-opens all binout
+    # files (and Dynasaur waits 1 s per controller), so one per region was slow.
+    progress.update(0.60, "Time histories (loading binout)")
+    definition = _histories_definition(definition_dir or output_dir, items)
+    controller = DataVisualizationController(
+        calculation_procedure_def_file=str(definition),
+        object_def_file=str(object_def),
+        data_source=data_source,
+    )
+    for done, item in enumerate(items, start=1):
         progress.update(0.60 + 0.30 * done / total,
-                        f"Time histories: {region.lower()} (loading binout)")
-        definition = _region_definition(definition_dir or output_dir, region, items)
-        controller = DataVisualizationController(
-            calculation_procedure_def_file=str(definition),
-            object_def_file=str(object_def),
-            data_source=data_source,
-        )
-        computed = 0
-        for item in items:
-            done += 1
-            progress.update(0.60 + 0.30 * done / total,
-                            f"Time history {done}/{total}: "
-                            f"{item.command['visualization']}")
-            try:
-                controller.calculate(item.command)
-                computed += 1
-            except Exception as error:
-                failures.append(f"{item.command['visualization']}: "
-                                f"{type(error).__name__}: {error}")
-        if computed:
+                        f"Time history {done}/{total}: "
+                        f"{item.command['visualization']}")
+        try:
+            controller.calculate(item.command)
+        except Exception as error:
+            failures.append(f"{item.command['visualization']}: "
+                            f"{type(error).__name__}: {error}")
+    # One CSV per region, written exactly as a controller of that region alone
+    # would (Dynasaur pads the histories of the written regions to one length).
+    computed = dict(controller._data_dict)
+    try:
+        for region in REGIONS:
+            if not computed.get(region):
+                continue
+            controller._data_dict = {region: computed[region]}
             filename = f"restraint_hbm_{region.lower()}.csv"
             controller.write_CSV(str(output_dir), filename=filename)
             csvs[region] = str(output_dir / filename)
+    finally:
+        controller._data_dict = computed
     return csvs, failures
 
 
@@ -236,16 +257,6 @@ def read_criteria_values(path: Path) -> Dict[str, float]:
     return result
 
 
-def _per_second(header: str) -> float:
-    """Factor converting an angular velocity/1-per-time column to 1/s."""
-    lowered = header.lower()
-    if "/ms" in lowered or "millisecond" in lowered:
-        return 1000.0
-    if "/s" in lowered or "second" in lowered or "hz" in lowered:
-        return 1.0
-    return 1000.0  # model units: mm-ms-kg
-
-
 def _to_g(values: np.ndarray, header: str) -> np.ndarray:
     lowered = header.lower()
     if "g_0" in lowered or "[g]" in lowered or "standard_gravity" in lowered:
@@ -266,11 +277,6 @@ def compute_derived(bundle: CriteriaBundle, region_csvs: Dict[str, str],
 
     if HEAD in region_csvs:
         meta, vals = read_dynasaur_csv(region_csvs[HEAD])
-        omegas = [find_signal(meta, vals, f"head_r{axis}_velocity") for axis in "xyz"]
-        if all(omegas):
-            factor = _per_second(omegas[0][2])
-            # Cross-check of Dynasaur's unit-aware BrIC criterion.
-            derived["BrIC_check"] = (HEAD, "-", bric(*(o[1] * factor for o in omegas)))
         accel = find_signal(meta, vals, "head_resultant_acceleration_CFC1000")
         if accel:
             derived["head_peak_resultant_acceleration"] = (
@@ -307,9 +313,6 @@ def compute_derived(bundle: CriteriaBundle, region_csvs: Dict[str, str],
         risks = [derived[key][2] for key in derived
                  if key.endswith(f"_fracture_risk_{age}YO")]
         if risks:
-            # Probability of >=1 fractured rib, ribs assumed independent.
-            derived[f"any_rib_fracture_risk_{age}YO"] = (
-                THORAX, "-", 1.0 - float(np.prod([1.0 - r for r in risks])))
             # Number of fractured ribs -> thorax AIS (AIS 2005).
             distribution = fractured_rib_distribution(risks)
             derived[f"expected_fractured_ribs_{age}YO"] = (
@@ -317,6 +320,22 @@ def compute_derived(bundle: CriteriaBundle, region_csvs: Dict[str, str],
             for level in (1, 2, 3):
                 derived[f"thorax_risk_AIS{level}+_{age}YO"] = (
                     THORAX, "-", float(sum(distribution[level:])))
+
+    damage = criteria.get("DAMAGE")
+    if damage is not None:
+        for level in HEAD_DAMAGE_RISK:
+            derived[f"DAMAGE_risk_{level}"] = (HEAD, "-", damage_risk(damage, level))
+
+    # Femur fracture risk (Schubert 2021) from the cortical PS99 of the proximal
+    # femur and the shaft, per side.
+    for region, group in (("proximal", "Proximal"), ("shaft", "Shaft")):
+        if region not in FEMUR_FRACTURE_RISK_PS99:
+            continue
+        for side in ("L", "R"):
+            ps99 = criteria.get(f"LX-Bone-Femur-Cortical-{group}-{side}_99PS")
+            if ps99 is not None:
+                derived[f"femur_{region}_fracture_risk_{side}"] = (
+                    LOWER, "-", femur_fracture_risk(ps99, region))
 
     hic = criteria.get("HIC15")
     if hic is not None:
