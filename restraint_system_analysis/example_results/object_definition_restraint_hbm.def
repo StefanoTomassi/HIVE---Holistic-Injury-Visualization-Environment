@@ -428,6 +428,96 @@
       ]
     },
     {
+      "type": "OBJECT",
+      "name": "LX-Bone-Femur-Cortical-Proximal-L",
+      "id": [
+        10701111,
+        10701121,
+        10701131,
+        10701141
+      ]
+    },
+    {
+      "type": "OBJECT",
+      "name": "LX-Bone-Femur-Cortical-Proximal-R",
+      "id": [
+        10751111,
+        10751121,
+        10751131,
+        10751141
+      ]
+    },
+    {
+      "type": "OBJECT",
+      "name": "LX-Bone-Femur-Cortical-Shaft-L",
+      "id": [
+        10701151,
+        10701161,
+        10701171
+      ]
+    },
+    {
+      "type": "OBJECT",
+      "name": "LX-Bone-Femur-Cortical-Shaft-R",
+      "id": [
+        10751151,
+        10751161,
+        10751171
+      ]
+    },
+    {
+      "type": "OBJECT",
+      "name": "LX-Bone-Femur-Cortical-Distal-L",
+      "id": [
+        10701181,
+        10701191,
+        10701201
+      ]
+    },
+    {
+      "type": "OBJECT",
+      "name": "LX-Bone-Femur-Cortical-Distal-R",
+      "id": [
+        10751181,
+        10751191,
+        10751201
+      ]
+    },
+    {
+      "type": "OBJECT",
+      "name": "LX-Bone-Tibia-Cortical-L",
+      "id": [
+        10701431,
+        10701421
+      ]
+    },
+    {
+      "type": "OBJECT",
+      "name": "LX-Bone-Tibia-Cortical-R",
+      "id": [
+        10751431,
+        10751421
+      ]
+    },
+    {
+      "type": "OBJECT",
+      "name": "LX-Bone-Fibula-Cortical-L",
+      "id": [
+        10701631,
+        10701621,
+        10701611
+      ]
+    },
+    {
+      "type": "OBJECT",
+      "name": "LX-Bone-Fibula-Cortical-R",
+      "id": [
+        10751631,
+        10751621,
+        10751611
+      ]
+    },
+    {
       "type": "NODE",
       "name": "n11102596",
       "id": [
@@ -664,6 +754,566 @@
         1074388,
         1074389,
         1074390,
+        1074391
+      ]
+    },
+    {
+      "type": "SEAT_BELT",
+      "name": "seg-1018834",
+      "id": [
+        1018834
+      ]
+    },
+    {
+      "type": "SEAT_BELT",
+      "name": "seg-1018836",
+      "id": [
+        1018836
+      ]
+    },
+    {
+      "type": "SEAT_BELT",
+      "name": "seg-1018837",
+      "id": [
+        1018837
+      ]
+    },
+    {
+      "type": "SEAT_BELT",
+      "name": "seg-1018838",
+      "id": [
+        1018838
+      ]
+    },
+    {
+      "type": "SEAT_BELT",
+      "name": "seg-1018840",
+      "id": [
+        1018840
+      ]
+    },
+    {
+      "type": "SEAT_BELT",
+      "name": "seg-1018842",
+      "id": [
+        1018842
+      ]
+    },
+    {
+      "type": "SEAT_BELT",
+      "name": "seg-1018843",
+      "id": [
+        1018843
+      ]
+    },
+    {
+      "type": "SEAT_BELT",
+      "name": "seg-1018845",
+      "id": [
+        1018845
+      ]
+    },
+    {
+      "type": "SEAT_BELT",
+      "name": "seg-1018847",
+      "id": [
+        1018847
+      ]
+    },
+    {
+      "type": "SEAT_BELT",
+      "name": "seg-1018848",
+      "id": [
+        1018848
+      ]
+    },
+    {
+      "type": "SEAT_BELT",
+      "name": "seg-1018849",
+      "id": [
+        1018849
+      ]
+    },
+    {
+      "type": "SEAT_BELT",
+      "name": "seg-1018850",
+      "id": [
+        1018850
+      ]
+    },
+    {
+      "type": "SEAT_BELT",
+      "name": "seg-1018851",
+      "id": [
+        1018851
+      ]
+    },
+    {
+      "type": "SEAT_BELT",
+      "name": "seg-1018852",
+      "id": [
+        1018852
+      ]
+    },
+    {
+      "type": "SEAT_BELT",
+      "name": "seg-1018853",
+      "id": [
+        1018853
+      ]
+    },
+    {
+      "type": "SEAT_BELT",
+      "name": "seg-1018856",
+      "id": [
+        1018856
+      ]
+    },
+    {
+      "type": "SEAT_BELT",
+      "name": "seg-1018857",
+      "id": [
+        1018857
+      ]
+    },
+    {
+      "type": "SEAT_BELT",
+      "name": "seg-1018858",
+      "id": [
+        1018858
+      ]
+    },
+    {
+      "type": "SEAT_BELT",
+      "name": "seg-1018859",
+      "id": [
+        1018859
+      ]
+    },
+    {
+      "type": "SEAT_BELT",
+      "name": "seg-1018861",
+      "id": [
+        1018861
+      ]
+    },
+    {
+      "type": "SEAT_BELT",
+      "name": "seg-1018862",
+      "id": [
+        1018862
+      ]
+    },
+    {
+      "type": "SEAT_BELT",
+      "name": "seg-1018864",
+      "id": [
+        1018864
+      ]
+    },
+    {
+      "type": "SEAT_BELT",
+      "name": "seg-1018865",
+      "id": [
+        1018865
+      ]
+    },
+    {
+      "type": "SEAT_BELT",
+      "name": "seg-1018866",
+      "id": [
+        1018866
+      ]
+    },
+    {
+      "type": "SEAT_BELT",
+      "name": "seg-1018869",
+      "id": [
+        1018869
+      ]
+    },
+    {
+      "type": "SEAT_BELT",
+      "name": "seg-1018870",
+      "id": [
+        1018870
+      ]
+    },
+    {
+      "type": "SEAT_BELT",
+      "name": "seg-1018871",
+      "id": [
+        1018871
+      ]
+    },
+    {
+      "type": "SEAT_BELT",
+      "name": "seg-1018872",
+      "id": [
+        1018872
+      ]
+    },
+    {
+      "type": "SEAT_BELT",
+      "name": "seg-1018873",
+      "id": [
+        1018873
+      ]
+    },
+    {
+      "type": "SEAT_BELT",
+      "name": "seg-1018875",
+      "id": [
+        1018875
+      ]
+    },
+    {
+      "type": "SEAT_BELT",
+      "name": "seg-1018876",
+      "id": [
+        1018876
+      ]
+    },
+    {
+      "type": "SEAT_BELT",
+      "name": "seg-1018878",
+      "id": [
+        1018878
+      ]
+    },
+    {
+      "type": "SEAT_BELT",
+      "name": "seg-1018882",
+      "id": [
+        1018882
+      ]
+    },
+    {
+      "type": "SEAT_BELT",
+      "name": "seg-1019129",
+      "id": [
+        1019129
+      ]
+    },
+    {
+      "type": "SEAT_BELT",
+      "name": "seg-1019483",
+      "id": [
+        1019483
+      ]
+    },
+    {
+      "type": "SEAT_BELT",
+      "name": "seg-1020267",
+      "id": [
+        1020267
+      ]
+    },
+    {
+      "type": "SEAT_BELT",
+      "name": "seg-1020268",
+      "id": [
+        1020268
+      ]
+    },
+    {
+      "type": "SEAT_BELT",
+      "name": "seg-1020269",
+      "id": [
+        1020269
+      ]
+    },
+    {
+      "type": "SEAT_BELT",
+      "name": "seg-1020270",
+      "id": [
+        1020270
+      ]
+    },
+    {
+      "type": "SEAT_BELT",
+      "name": "seg-1020271",
+      "id": [
+        1020271
+      ]
+    },
+    {
+      "type": "SEAT_BELT",
+      "name": "seg-1020272",
+      "id": [
+        1020272
+      ]
+    },
+    {
+      "type": "SEAT_BELT",
+      "name": "seg-1020666",
+      "id": [
+        1020666
+      ]
+    },
+    {
+      "type": "SEAT_BELT",
+      "name": "seg-1020667",
+      "id": [
+        1020667
+      ]
+    },
+    {
+      "type": "SEAT_BELT",
+      "name": "seg-1020668",
+      "id": [
+        1020668
+      ]
+    },
+    {
+      "type": "SEAT_BELT",
+      "name": "seg-1020669",
+      "id": [
+        1020669
+      ]
+    },
+    {
+      "type": "SEAT_BELT",
+      "name": "seg-1020670",
+      "id": [
+        1020670
+      ]
+    },
+    {
+      "type": "SEAT_BELT",
+      "name": "seg-1020671",
+      "id": [
+        1020671
+      ]
+    },
+    {
+      "type": "SEAT_BELT",
+      "name": "seg-1020672",
+      "id": [
+        1020672
+      ]
+    },
+    {
+      "type": "SEAT_BELT",
+      "name": "seg-1020673",
+      "id": [
+        1020673
+      ]
+    },
+    {
+      "type": "SEAT_BELT",
+      "name": "seg-1020674",
+      "id": [
+        1020674
+      ]
+    },
+    {
+      "type": "SEAT_BELT",
+      "name": "seg-1020675",
+      "id": [
+        1020675
+      ]
+    },
+    {
+      "type": "SEAT_BELT",
+      "name": "seg-1020676",
+      "id": [
+        1020676
+      ]
+    },
+    {
+      "type": "SEAT_BELT",
+      "name": "seg-1020677",
+      "id": [
+        1020677
+      ]
+    },
+    {
+      "type": "SEAT_BELT",
+      "name": "seg-1020678",
+      "id": [
+        1020678
+      ]
+    },
+    {
+      "type": "SEAT_BELT",
+      "name": "seg-1020679",
+      "id": [
+        1020679
+      ]
+    },
+    {
+      "type": "SEAT_BELT",
+      "name": "seg-1074367",
+      "id": [
+        1074367
+      ]
+    },
+    {
+      "type": "SEAT_BELT",
+      "name": "seg-1074368",
+      "id": [
+        1074368
+      ]
+    },
+    {
+      "type": "SEAT_BELT",
+      "name": "seg-1074369",
+      "id": [
+        1074369
+      ]
+    },
+    {
+      "type": "SEAT_BELT",
+      "name": "seg-1074370",
+      "id": [
+        1074370
+      ]
+    },
+    {
+      "type": "SEAT_BELT",
+      "name": "seg-1074371",
+      "id": [
+        1074371
+      ]
+    },
+    {
+      "type": "SEAT_BELT",
+      "name": "seg-1074372",
+      "id": [
+        1074372
+      ]
+    },
+    {
+      "type": "SEAT_BELT",
+      "name": "seg-1074373",
+      "id": [
+        1074373
+      ]
+    },
+    {
+      "type": "SEAT_BELT",
+      "name": "seg-1074374",
+      "id": [
+        1074374
+      ]
+    },
+    {
+      "type": "SEAT_BELT",
+      "name": "seg-1074375",
+      "id": [
+        1074375
+      ]
+    },
+    {
+      "type": "SEAT_BELT",
+      "name": "seg-1074376",
+      "id": [
+        1074376
+      ]
+    },
+    {
+      "type": "SEAT_BELT",
+      "name": "seg-1074377",
+      "id": [
+        1074377
+      ]
+    },
+    {
+      "type": "SEAT_BELT",
+      "name": "seg-1074378",
+      "id": [
+        1074378
+      ]
+    },
+    {
+      "type": "SEAT_BELT",
+      "name": "seg-1074379",
+      "id": [
+        1074379
+      ]
+    },
+    {
+      "type": "SEAT_BELT",
+      "name": "seg-1074380",
+      "id": [
+        1074380
+      ]
+    },
+    {
+      "type": "SEAT_BELT",
+      "name": "seg-1074381",
+      "id": [
+        1074381
+      ]
+    },
+    {
+      "type": "SEAT_BELT",
+      "name": "seg-1074382",
+      "id": [
+        1074382
+      ]
+    },
+    {
+      "type": "SEAT_BELT",
+      "name": "seg-1074383",
+      "id": [
+        1074383
+      ]
+    },
+    {
+      "type": "SEAT_BELT",
+      "name": "seg-1074384",
+      "id": [
+        1074384
+      ]
+    },
+    {
+      "type": "SEAT_BELT",
+      "name": "seg-1074385",
+      "id": [
+        1074385
+      ]
+    },
+    {
+      "type": "SEAT_BELT",
+      "name": "seg-1074386",
+      "id": [
+        1074386
+      ]
+    },
+    {
+      "type": "SEAT_BELT",
+      "name": "seg-1074387",
+      "id": [
+        1074387
+      ]
+    },
+    {
+      "type": "SEAT_BELT",
+      "name": "seg-1074388",
+      "id": [
+        1074388
+      ]
+    },
+    {
+      "type": "SEAT_BELT",
+      "name": "seg-1074389",
+      "id": [
+        1074389
+      ]
+    },
+    {
+      "type": "SEAT_BELT",
+      "name": "seg-1074390",
+      "id": [
+        1074390
+      ]
+    },
+    {
+      "type": "SEAT_BELT",
+      "name": "seg-1074391",
+      "id": [
         1074391
       ]
     },

@@ -15,7 +15,7 @@ LS-DYNA and without the large binout files.
   (sbtout) and airbag (abstat) outputs are written every 0.1 ms.
   - The head, chest and pelvis accelerations therefore pass the SAE J211-1 sampling check.
   - Nij is measured from the neck load cell.
-- **Produced by:** the restraint analysis in HIVE ("restraint-4"), on 2026-11-30.
+- **Produced by:** the restraint analysis in HIVE ("restraint-6"), on 2026-12-01.
   Dynasaur reads all binout outputs. HIVE adds the d3plot (neck ligaments), the
   keywords, d3hsp and the buckle slip-ring forces.
 - **Contents:**

@@ -1,0 +1,6605 @@
+[
+  {
+    "UNIT": {
+      "time": "ms",
+      "length": "mm",
+      "mass": "kg"
+    }
+  },
+  {
+    "CRITERIA": []
+  },
+  {
+    "DATA VISUALIZATION": [
+      {
+        "name": "head_resultant_acceleration_CFC1000",
+        "part_of": "HEAD",
+        "x": {
+          "type": "NODE",
+          "ID": "HE-Head-CoG-Accelerometer-Global",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "function": {
+            "name": "res",
+            "param": {
+              "data_vector": {
+                "function": {
+                  "name": "cfc",
+                  "param": {
+                    "cfc": 1000,
+                    "time": {
+                      "type": "NODE",
+                      "ID": "HE-Head-CoG-Accelerometer-Global",
+                      "array": [
+                        "(0, time)"
+                      ]
+                    },
+                    "sampled_array": {
+                      "type": "NODE",
+                      "ID": "HE-Head-CoG-Accelerometer-Global",
+                      "array": [
+                        "(0, x_acceleration)",
+                        "(0, y_acceleration)",
+                        "(0, z_acceleration)"
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      {
+        "name": "head_rx_velocity",
+        "part_of": "HEAD",
+        "x": {
+          "type": "NODE",
+          "ID": "HE-Head-COG-Local",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "NODE",
+          "ID": "HE-Head-COG-Local",
+          "array": [
+            "(0, rx_velocity)"
+          ]
+        }
+      },
+      {
+        "name": "head_ry_velocity",
+        "part_of": "HEAD",
+        "x": {
+          "type": "NODE",
+          "ID": "HE-Head-COG-Local",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "NODE",
+          "ID": "HE-Head-COG-Local",
+          "array": [
+            "(0, ry_velocity)"
+          ]
+        }
+      },
+      {
+        "name": "head_rz_velocity",
+        "part_of": "HEAD",
+        "x": {
+          "type": "NODE",
+          "ID": "HE-Head-COG-Local",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "NODE",
+          "ID": "HE-Head-COG-Local",
+          "array": [
+            "(0, rz_velocity)"
+          ]
+        }
+      },
+      {
+        "name": "NIC",
+        "part_of": "NECK",
+        "x": {
+          "type": "NODE",
+          "ID": "TX-T1_COG",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "function": {
+            "name": "NIC",
+            "param": {
+              "a_head": {
+                "function": {
+                  "name": "cfc",
+                  "param": {
+                    "cfc": 180,
+                    "time": {
+                      "type": "NODE",
+                      "ID": "HE-Head-CoG-Accelerometer-Global",
+                      "array": [
+                        "(0, time)"
+                      ]
+                    },
+                    "sampled_array": {
+                      "type": "NODE",
+                      "ID": "HE-Head-CoG-Accelerometer-Global",
+                      "array": [
+                        "(0, x_acceleration)"
+                      ]
+                    }
+                  }
+                }
+              },
+              "a_t1": {
+                "function": {
+                  "name": "cfc",
+                  "param": {
+                    "cfc": 60,
+                    "time": {
+                      "type": "NODE",
+                      "ID": "TX-T1_COG",
+                      "array": [
+                        "(0, time)"
+                      ]
+                    },
+                    "sampled_array": {
+                      "type": "NODE",
+                      "ID": "TX-T1_COG",
+                      "array": [
+                        "(0, x_acceleration)"
+                      ]
+                    }
+                  }
+                }
+              },
+              "time_": {
+                "type": "NODE",
+                "ID": "TX-T1_COG",
+                "array": [
+                  "(0, time)"
+                ]
+              }
+            }
+          }
+        }
+      },
+      {
+        "name": "head_x_acceleration",
+        "part_of": "NECK",
+        "x": {
+          "type": "NODE",
+          "ID": "HE-Head-CoG-Accelerometer-Global",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "NODE",
+          "ID": "HE-Head-CoG-Accelerometer-Global",
+          "array": [
+            "(0, x_acceleration)"
+          ]
+        }
+      },
+      {
+        "name": "T1_x_acceleration",
+        "part_of": "NECK",
+        "x": {
+          "type": "NODE",
+          "ID": "TX-T1_COG",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "NODE",
+          "ID": "TX-T1_COG",
+          "array": [
+            "(0, x_acceleration)"
+          ]
+        }
+      },
+      {
+        "name": "TX-Sternum_Mid_x_coordinate",
+        "part_of": "THORAX",
+        "x": {
+          "type": "NODE",
+          "ID": "TX-Sternum_Mid",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "NODE",
+          "ID": "TX-Sternum_Mid",
+          "array": [
+            "(0, x_coordinate)"
+          ]
+        }
+      },
+      {
+        "name": "TX-Sternum_Mid_y_coordinate",
+        "part_of": "THORAX",
+        "x": {
+          "type": "NODE",
+          "ID": "TX-Sternum_Mid",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "NODE",
+          "ID": "TX-Sternum_Mid",
+          "array": [
+            "(0, y_coordinate)"
+          ]
+        }
+      },
+      {
+        "name": "TX-Sternum_Mid_z_coordinate",
+        "part_of": "THORAX",
+        "x": {
+          "type": "NODE",
+          "ID": "TX-Sternum_Mid",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "NODE",
+          "ID": "TX-Sternum_Mid",
+          "array": [
+            "(0, z_coordinate)"
+          ]
+        }
+      },
+      {
+        "name": "TX-T8_COG_x_coordinate",
+        "part_of": "THORAX",
+        "x": {
+          "type": "NODE",
+          "ID": "TX-T8_COG",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "NODE",
+          "ID": "TX-T8_COG",
+          "array": [
+            "(0, x_coordinate)"
+          ]
+        }
+      },
+      {
+        "name": "TX-T8_COG_y_coordinate",
+        "part_of": "THORAX",
+        "x": {
+          "type": "NODE",
+          "ID": "TX-T8_COG",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "NODE",
+          "ID": "TX-T8_COG",
+          "array": [
+            "(0, y_coordinate)"
+          ]
+        }
+      },
+      {
+        "name": "TX-T8_COG_z_coordinate",
+        "part_of": "THORAX",
+        "x": {
+          "type": "NODE",
+          "ID": "TX-T8_COG",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "NODE",
+          "ID": "TX-T8_COG",
+          "array": [
+            "(0, z_coordinate)"
+          ]
+        }
+      },
+      {
+        "name": "pelvis_resultant_acceleration_CFC1000",
+        "part_of": "LOWER",
+        "x": {
+          "type": "NODE",
+          "ID": "PE-Acetabulum-MP-AC",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "function": {
+            "name": "res",
+            "param": {
+              "data_vector": {
+                "function": {
+                  "name": "cfc",
+                  "param": {
+                    "cfc": 1000,
+                    "time": {
+                      "type": "NODE",
+                      "ID": "PE-Acetabulum-MP-AC",
+                      "array": [
+                        "(0, time)"
+                      ]
+                    },
+                    "sampled_array": {
+                      "type": "NODE",
+                      "ID": "PE-Acetabulum-MP-AC",
+                      "array": [
+                        "(0, x_acceleration)",
+                        "(0, y_acceleration)",
+                        "(0, z_acceleration)"
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      {
+        "name": "TX-Spine_force_output_01_axial",
+        "part_of": "LOWER",
+        "x": {
+          "type": "ELEMENT",
+          "ID": "TX-Spine_force_output_01",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "ELEMENT",
+          "ID": "TX-Spine_force_output_01",
+          "array": [
+            "(0, axial)"
+          ]
+        }
+      },
+      {
+        "name": "TX-Spine_force_output_02_axial",
+        "part_of": "LOWER",
+        "x": {
+          "type": "ELEMENT",
+          "ID": "TX-Spine_force_output_02",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "ELEMENT",
+          "ID": "TX-Spine_force_output_02",
+          "array": [
+            "(0, axial)"
+          ]
+        }
+      },
+      {
+        "name": "TX-Spine_force_output_03_axial",
+        "part_of": "LOWER",
+        "x": {
+          "type": "ELEMENT",
+          "ID": "TX-Spine_force_output_03",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "ELEMENT",
+          "ID": "TX-Spine_force_output_03",
+          "array": [
+            "(0, axial)"
+          ]
+        }
+      },
+      {
+        "name": "TX-Spine_force_output_04_axial",
+        "part_of": "LOWER",
+        "x": {
+          "type": "ELEMENT",
+          "ID": "TX-Spine_force_output_04",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "ELEMENT",
+          "ID": "TX-Spine_force_output_04",
+          "array": [
+            "(0, axial)"
+          ]
+        }
+      },
+      {
+        "name": "TX-Spine_force_output_05_axial",
+        "part_of": "LOWER",
+        "x": {
+          "type": "ELEMENT",
+          "ID": "TX-Spine_force_output_05",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "ELEMENT",
+          "ID": "TX-Spine_force_output_05",
+          "array": [
+            "(0, axial)"
+          ]
+        }
+      },
+      {
+        "name": "TX-Spine_force_output_06_axial",
+        "part_of": "LOWER",
+        "x": {
+          "type": "ELEMENT",
+          "ID": "TX-Spine_force_output_06",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "ELEMENT",
+          "ID": "TX-Spine_force_output_06",
+          "array": [
+            "(0, axial)"
+          ]
+        }
+      },
+      {
+        "name": "TX-Spine_force_output_07_axial",
+        "part_of": "LOWER",
+        "x": {
+          "type": "ELEMENT",
+          "ID": "TX-Spine_force_output_07",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "ELEMENT",
+          "ID": "TX-Spine_force_output_07",
+          "array": [
+            "(0, axial)"
+          ]
+        }
+      },
+      {
+        "name": "TX-Spine_force_output_08_axial",
+        "part_of": "LOWER",
+        "x": {
+          "type": "ELEMENT",
+          "ID": "TX-Spine_force_output_08",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "ELEMENT",
+          "ID": "TX-Spine_force_output_08",
+          "array": [
+            "(0, axial)"
+          ]
+        }
+      },
+      {
+        "name": "TX-Spine_force_output_09_axial",
+        "part_of": "LOWER",
+        "x": {
+          "type": "ELEMENT",
+          "ID": "TX-Spine_force_output_09",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "ELEMENT",
+          "ID": "TX-Spine_force_output_09",
+          "array": [
+            "(0, axial)"
+          ]
+        }
+      },
+      {
+        "name": "TX-Spine_force_output_10_axial",
+        "part_of": "LOWER",
+        "x": {
+          "type": "ELEMENT",
+          "ID": "TX-Spine_force_output_10",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "ELEMENT",
+          "ID": "TX-Spine_force_output_10",
+          "array": [
+            "(0, axial)"
+          ]
+        }
+      },
+      {
+        "name": "TX-Spine_force_output_11_axial",
+        "part_of": "LOWER",
+        "x": {
+          "type": "ELEMENT",
+          "ID": "TX-Spine_force_output_11",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "ELEMENT",
+          "ID": "TX-Spine_force_output_11",
+          "array": [
+            "(0, axial)"
+          ]
+        }
+      },
+      {
+        "name": "VEHICLE-reference_x_coordinate",
+        "part_of": "MOTION",
+        "x": {
+          "type": "NODE",
+          "ID": "VEHICLE-reference",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "NODE",
+          "ID": "VEHICLE-reference",
+          "array": [
+            "(0, x_coordinate)"
+          ]
+        }
+      },
+      {
+        "name": "VEHICLE-reference_y_coordinate",
+        "part_of": "MOTION",
+        "x": {
+          "type": "NODE",
+          "ID": "VEHICLE-reference",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "NODE",
+          "ID": "VEHICLE-reference",
+          "array": [
+            "(0, y_coordinate)"
+          ]
+        }
+      },
+      {
+        "name": "VEHICLE-reference_z_coordinate",
+        "part_of": "MOTION",
+        "x": {
+          "type": "NODE",
+          "ID": "VEHICLE-reference",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "NODE",
+          "ID": "VEHICLE-reference",
+          "array": [
+            "(0, z_coordinate)"
+          ]
+        }
+      },
+      {
+        "name": "HE-Head-CoG-Accelerometer-Global_x_coordinate",
+        "part_of": "MOTION",
+        "x": {
+          "type": "NODE",
+          "ID": "HE-Head-CoG-Accelerometer-Global",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "NODE",
+          "ID": "HE-Head-CoG-Accelerometer-Global",
+          "array": [
+            "(0, x_coordinate)"
+          ]
+        }
+      },
+      {
+        "name": "HE-Head-CoG-Accelerometer-Global_y_coordinate",
+        "part_of": "MOTION",
+        "x": {
+          "type": "NODE",
+          "ID": "HE-Head-CoG-Accelerometer-Global",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "NODE",
+          "ID": "HE-Head-CoG-Accelerometer-Global",
+          "array": [
+            "(0, y_coordinate)"
+          ]
+        }
+      },
+      {
+        "name": "HE-Head-CoG-Accelerometer-Global_z_coordinate",
+        "part_of": "MOTION",
+        "x": {
+          "type": "NODE",
+          "ID": "HE-Head-CoG-Accelerometer-Global",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "NODE",
+          "ID": "HE-Head-CoG-Accelerometer-Global",
+          "array": [
+            "(0, z_coordinate)"
+          ]
+        }
+      },
+      {
+        "name": "NE-C1_COG_x_coordinate",
+        "part_of": "MOTION",
+        "x": {
+          "type": "NODE",
+          "ID": "NE-C1_COG",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "NODE",
+          "ID": "NE-C1_COG",
+          "array": [
+            "(0, x_coordinate)"
+          ]
+        }
+      },
+      {
+        "name": "NE-C1_COG_y_coordinate",
+        "part_of": "MOTION",
+        "x": {
+          "type": "NODE",
+          "ID": "NE-C1_COG",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "NODE",
+          "ID": "NE-C1_COG",
+          "array": [
+            "(0, y_coordinate)"
+          ]
+        }
+      },
+      {
+        "name": "NE-C1_COG_z_coordinate",
+        "part_of": "MOTION",
+        "x": {
+          "type": "NODE",
+          "ID": "NE-C1_COG",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "NODE",
+          "ID": "NE-C1_COG",
+          "array": [
+            "(0, z_coordinate)"
+          ]
+        }
+      },
+      {
+        "name": "NE-C4_COG_x_coordinate",
+        "part_of": "MOTION",
+        "x": {
+          "type": "NODE",
+          "ID": "NE-C4_COG",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "NODE",
+          "ID": "NE-C4_COG",
+          "array": [
+            "(0, x_coordinate)"
+          ]
+        }
+      },
+      {
+        "name": "NE-C4_COG_y_coordinate",
+        "part_of": "MOTION",
+        "x": {
+          "type": "NODE",
+          "ID": "NE-C4_COG",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "NODE",
+          "ID": "NE-C4_COG",
+          "array": [
+            "(0, y_coordinate)"
+          ]
+        }
+      },
+      {
+        "name": "NE-C4_COG_z_coordinate",
+        "part_of": "MOTION",
+        "x": {
+          "type": "NODE",
+          "ID": "NE-C4_COG",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "NODE",
+          "ID": "NE-C4_COG",
+          "array": [
+            "(0, z_coordinate)"
+          ]
+        }
+      },
+      {
+        "name": "NE-C7_COG_x_coordinate",
+        "part_of": "MOTION",
+        "x": {
+          "type": "NODE",
+          "ID": "NE-C7_COG",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "NODE",
+          "ID": "NE-C7_COG",
+          "array": [
+            "(0, x_coordinate)"
+          ]
+        }
+      },
+      {
+        "name": "NE-C7_COG_y_coordinate",
+        "part_of": "MOTION",
+        "x": {
+          "type": "NODE",
+          "ID": "NE-C7_COG",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "NODE",
+          "ID": "NE-C7_COG",
+          "array": [
+            "(0, y_coordinate)"
+          ]
+        }
+      },
+      {
+        "name": "NE-C7_COG_z_coordinate",
+        "part_of": "MOTION",
+        "x": {
+          "type": "NODE",
+          "ID": "NE-C7_COG",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "NODE",
+          "ID": "NE-C7_COG",
+          "array": [
+            "(0, z_coordinate)"
+          ]
+        }
+      },
+      {
+        "name": "TX-T1_COG_x_coordinate",
+        "part_of": "MOTION",
+        "x": {
+          "type": "NODE",
+          "ID": "TX-T1_COG",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "NODE",
+          "ID": "TX-T1_COG",
+          "array": [
+            "(0, x_coordinate)"
+          ]
+        }
+      },
+      {
+        "name": "TX-T1_COG_y_coordinate",
+        "part_of": "MOTION",
+        "x": {
+          "type": "NODE",
+          "ID": "TX-T1_COG",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "NODE",
+          "ID": "TX-T1_COG",
+          "array": [
+            "(0, y_coordinate)"
+          ]
+        }
+      },
+      {
+        "name": "TX-T1_COG_z_coordinate",
+        "part_of": "MOTION",
+        "x": {
+          "type": "NODE",
+          "ID": "TX-T1_COG",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "NODE",
+          "ID": "TX-T1_COG",
+          "array": [
+            "(0, z_coordinate)"
+          ]
+        }
+      },
+      {
+        "name": "TX-T4_COG_x_coordinate",
+        "part_of": "MOTION",
+        "x": {
+          "type": "NODE",
+          "ID": "TX-T4_COG",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "NODE",
+          "ID": "TX-T4_COG",
+          "array": [
+            "(0, x_coordinate)"
+          ]
+        }
+      },
+      {
+        "name": "TX-T4_COG_y_coordinate",
+        "part_of": "MOTION",
+        "x": {
+          "type": "NODE",
+          "ID": "TX-T4_COG",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "NODE",
+          "ID": "TX-T4_COG",
+          "array": [
+            "(0, y_coordinate)"
+          ]
+        }
+      },
+      {
+        "name": "TX-T4_COG_z_coordinate",
+        "part_of": "MOTION",
+        "x": {
+          "type": "NODE",
+          "ID": "TX-T4_COG",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "NODE",
+          "ID": "TX-T4_COG",
+          "array": [
+            "(0, z_coordinate)"
+          ]
+        }
+      },
+      {
+        "name": "TX-T8_COG_x_coordinate",
+        "part_of": "MOTION",
+        "x": {
+          "type": "NODE",
+          "ID": "TX-T8_COG",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "NODE",
+          "ID": "TX-T8_COG",
+          "array": [
+            "(0, x_coordinate)"
+          ]
+        }
+      },
+      {
+        "name": "TX-T8_COG_y_coordinate",
+        "part_of": "MOTION",
+        "x": {
+          "type": "NODE",
+          "ID": "TX-T8_COG",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "NODE",
+          "ID": "TX-T8_COG",
+          "array": [
+            "(0, y_coordinate)"
+          ]
+        }
+      },
+      {
+        "name": "TX-T8_COG_z_coordinate",
+        "part_of": "MOTION",
+        "x": {
+          "type": "NODE",
+          "ID": "TX-T8_COG",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "NODE",
+          "ID": "TX-T8_COG",
+          "array": [
+            "(0, z_coordinate)"
+          ]
+        }
+      },
+      {
+        "name": "TX-T12_COG_x_coordinate",
+        "part_of": "MOTION",
+        "x": {
+          "type": "NODE",
+          "ID": "TX-T12_COG",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "NODE",
+          "ID": "TX-T12_COG",
+          "array": [
+            "(0, x_coordinate)"
+          ]
+        }
+      },
+      {
+        "name": "TX-T12_COG_y_coordinate",
+        "part_of": "MOTION",
+        "x": {
+          "type": "NODE",
+          "ID": "TX-T12_COG",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "NODE",
+          "ID": "TX-T12_COG",
+          "array": [
+            "(0, y_coordinate)"
+          ]
+        }
+      },
+      {
+        "name": "TX-T12_COG_z_coordinate",
+        "part_of": "MOTION",
+        "x": {
+          "type": "NODE",
+          "ID": "TX-T12_COG",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "NODE",
+          "ID": "TX-T12_COG",
+          "array": [
+            "(0, z_coordinate)"
+          ]
+        }
+      },
+      {
+        "name": "AB-L3_center_x_coordinate",
+        "part_of": "MOTION",
+        "x": {
+          "type": "NODE",
+          "ID": "AB-L3_center",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "NODE",
+          "ID": "AB-L3_center",
+          "array": [
+            "(0, x_coordinate)"
+          ]
+        }
+      },
+      {
+        "name": "AB-L3_center_y_coordinate",
+        "part_of": "MOTION",
+        "x": {
+          "type": "NODE",
+          "ID": "AB-L3_center",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "NODE",
+          "ID": "AB-L3_center",
+          "array": [
+            "(0, y_coordinate)"
+          ]
+        }
+      },
+      {
+        "name": "AB-L3_center_z_coordinate",
+        "part_of": "MOTION",
+        "x": {
+          "type": "NODE",
+          "ID": "AB-L3_center",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "NODE",
+          "ID": "AB-L3_center",
+          "array": [
+            "(0, z_coordinate)"
+          ]
+        }
+      },
+      {
+        "name": "AB-L5_center_x_coordinate",
+        "part_of": "MOTION",
+        "x": {
+          "type": "NODE",
+          "ID": "AB-L5_center",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "NODE",
+          "ID": "AB-L5_center",
+          "array": [
+            "(0, x_coordinate)"
+          ]
+        }
+      },
+      {
+        "name": "AB-L5_center_y_coordinate",
+        "part_of": "MOTION",
+        "x": {
+          "type": "NODE",
+          "ID": "AB-L5_center",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "NODE",
+          "ID": "AB-L5_center",
+          "array": [
+            "(0, y_coordinate)"
+          ]
+        }
+      },
+      {
+        "name": "AB-L5_center_z_coordinate",
+        "part_of": "MOTION",
+        "x": {
+          "type": "NODE",
+          "ID": "AB-L5_center",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "NODE",
+          "ID": "AB-L5_center",
+          "array": [
+            "(0, z_coordinate)"
+          ]
+        }
+      },
+      {
+        "name": "PE-Sacrum-anterior_x_coordinate",
+        "part_of": "MOTION",
+        "x": {
+          "type": "NODE",
+          "ID": "PE-Sacrum-anterior",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "NODE",
+          "ID": "PE-Sacrum-anterior",
+          "array": [
+            "(0, x_coordinate)"
+          ]
+        }
+      },
+      {
+        "name": "PE-Sacrum-anterior_y_coordinate",
+        "part_of": "MOTION",
+        "x": {
+          "type": "NODE",
+          "ID": "PE-Sacrum-anterior",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "NODE",
+          "ID": "PE-Sacrum-anterior",
+          "array": [
+            "(0, y_coordinate)"
+          ]
+        }
+      },
+      {
+        "name": "PE-Sacrum-anterior_z_coordinate",
+        "part_of": "MOTION",
+        "x": {
+          "type": "NODE",
+          "ID": "PE-Sacrum-anterior",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "NODE",
+          "ID": "PE-Sacrum-anterior",
+          "array": [
+            "(0, z_coordinate)"
+          ]
+        }
+      },
+      {
+        "name": "TX-Sternum_IJ_x_coordinate",
+        "part_of": "MOTION",
+        "x": {
+          "type": "NODE",
+          "ID": "TX-Sternum_IJ",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "NODE",
+          "ID": "TX-Sternum_IJ",
+          "array": [
+            "(0, x_coordinate)"
+          ]
+        }
+      },
+      {
+        "name": "TX-Sternum_IJ_y_coordinate",
+        "part_of": "MOTION",
+        "x": {
+          "type": "NODE",
+          "ID": "TX-Sternum_IJ",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "NODE",
+          "ID": "TX-Sternum_IJ",
+          "array": [
+            "(0, y_coordinate)"
+          ]
+        }
+      },
+      {
+        "name": "TX-Sternum_IJ_z_coordinate",
+        "part_of": "MOTION",
+        "x": {
+          "type": "NODE",
+          "ID": "TX-Sternum_IJ",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "NODE",
+          "ID": "TX-Sternum_IJ",
+          "array": [
+            "(0, z_coordinate)"
+          ]
+        }
+      },
+      {
+        "name": "TX-Sternum_Mid_x_coordinate",
+        "part_of": "MOTION",
+        "x": {
+          "type": "NODE",
+          "ID": "TX-Sternum_Mid",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "NODE",
+          "ID": "TX-Sternum_Mid",
+          "array": [
+            "(0, x_coordinate)"
+          ]
+        }
+      },
+      {
+        "name": "TX-Sternum_Mid_y_coordinate",
+        "part_of": "MOTION",
+        "x": {
+          "type": "NODE",
+          "ID": "TX-Sternum_Mid",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "NODE",
+          "ID": "TX-Sternum_Mid",
+          "array": [
+            "(0, y_coordinate)"
+          ]
+        }
+      },
+      {
+        "name": "TX-Sternum_Mid_z_coordinate",
+        "part_of": "MOTION",
+        "x": {
+          "type": "NODE",
+          "ID": "TX-Sternum_Mid",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "NODE",
+          "ID": "TX-Sternum_Mid",
+          "array": [
+            "(0, z_coordinate)"
+          ]
+        }
+      },
+      {
+        "name": "TX-Sternum_PX_x_coordinate",
+        "part_of": "MOTION",
+        "x": {
+          "type": "NODE",
+          "ID": "TX-Sternum_PX",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "NODE",
+          "ID": "TX-Sternum_PX",
+          "array": [
+            "(0, x_coordinate)"
+          ]
+        }
+      },
+      {
+        "name": "TX-Sternum_PX_y_coordinate",
+        "part_of": "MOTION",
+        "x": {
+          "type": "NODE",
+          "ID": "TX-Sternum_PX",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "NODE",
+          "ID": "TX-Sternum_PX",
+          "array": [
+            "(0, y_coordinate)"
+          ]
+        }
+      },
+      {
+        "name": "TX-Sternum_PX_z_coordinate",
+        "part_of": "MOTION",
+        "x": {
+          "type": "NODE",
+          "ID": "TX-Sternum_PX",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "NODE",
+          "ID": "TX-Sternum_PX",
+          "array": [
+            "(0, z_coordinate)"
+          ]
+        }
+      },
+      {
+        "name": "UX-Clavicle-lat-L_x_coordinate",
+        "part_of": "MOTION",
+        "x": {
+          "type": "NODE",
+          "ID": "UX-Clavicle-lat-L",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "NODE",
+          "ID": "UX-Clavicle-lat-L",
+          "array": [
+            "(0, x_coordinate)"
+          ]
+        }
+      },
+      {
+        "name": "UX-Clavicle-lat-L_y_coordinate",
+        "part_of": "MOTION",
+        "x": {
+          "type": "NODE",
+          "ID": "UX-Clavicle-lat-L",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "NODE",
+          "ID": "UX-Clavicle-lat-L",
+          "array": [
+            "(0, y_coordinate)"
+          ]
+        }
+      },
+      {
+        "name": "UX-Clavicle-lat-L_z_coordinate",
+        "part_of": "MOTION",
+        "x": {
+          "type": "NODE",
+          "ID": "UX-Clavicle-lat-L",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "NODE",
+          "ID": "UX-Clavicle-lat-L",
+          "array": [
+            "(0, z_coordinate)"
+          ]
+        }
+      },
+      {
+        "name": "UX-GH-Humerus-L_x_coordinate",
+        "part_of": "MOTION",
+        "x": {
+          "type": "NODE",
+          "ID": "UX-GH-Humerus-L",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "NODE",
+          "ID": "UX-GH-Humerus-L",
+          "array": [
+            "(0, x_coordinate)"
+          ]
+        }
+      },
+      {
+        "name": "UX-GH-Humerus-L_y_coordinate",
+        "part_of": "MOTION",
+        "x": {
+          "type": "NODE",
+          "ID": "UX-GH-Humerus-L",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "NODE",
+          "ID": "UX-GH-Humerus-L",
+          "array": [
+            "(0, y_coordinate)"
+          ]
+        }
+      },
+      {
+        "name": "UX-GH-Humerus-L_z_coordinate",
+        "part_of": "MOTION",
+        "x": {
+          "type": "NODE",
+          "ID": "UX-GH-Humerus-L",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "NODE",
+          "ID": "UX-GH-Humerus-L",
+          "array": [
+            "(0, z_coordinate)"
+          ]
+        }
+      },
+      {
+        "name": "UX-Humerus-EL-EM-MP-L_x_coordinate",
+        "part_of": "MOTION",
+        "x": {
+          "type": "NODE",
+          "ID": "UX-Humerus-EL-EM-MP-L",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "NODE",
+          "ID": "UX-Humerus-EL-EM-MP-L",
+          "array": [
+            "(0, x_coordinate)"
+          ]
+        }
+      },
+      {
+        "name": "UX-Humerus-EL-EM-MP-L_y_coordinate",
+        "part_of": "MOTION",
+        "x": {
+          "type": "NODE",
+          "ID": "UX-Humerus-EL-EM-MP-L",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "NODE",
+          "ID": "UX-Humerus-EL-EM-MP-L",
+          "array": [
+            "(0, y_coordinate)"
+          ]
+        }
+      },
+      {
+        "name": "UX-Humerus-EL-EM-MP-L_z_coordinate",
+        "part_of": "MOTION",
+        "x": {
+          "type": "NODE",
+          "ID": "UX-Humerus-EL-EM-MP-L",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "NODE",
+          "ID": "UX-Humerus-EL-EM-MP-L",
+          "array": [
+            "(0, z_coordinate)"
+          ]
+        }
+      },
+      {
+        "name": "UX-Carpal-RS-US-MP-L_x_coordinate",
+        "part_of": "MOTION",
+        "x": {
+          "type": "NODE",
+          "ID": "UX-Carpal-RS-US-MP-L",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "NODE",
+          "ID": "UX-Carpal-RS-US-MP-L",
+          "array": [
+            "(0, x_coordinate)"
+          ]
+        }
+      },
+      {
+        "name": "UX-Carpal-RS-US-MP-L_y_coordinate",
+        "part_of": "MOTION",
+        "x": {
+          "type": "NODE",
+          "ID": "UX-Carpal-RS-US-MP-L",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "NODE",
+          "ID": "UX-Carpal-RS-US-MP-L",
+          "array": [
+            "(0, y_coordinate)"
+          ]
+        }
+      },
+      {
+        "name": "UX-Carpal-RS-US-MP-L_z_coordinate",
+        "part_of": "MOTION",
+        "x": {
+          "type": "NODE",
+          "ID": "UX-Carpal-RS-US-MP-L",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "NODE",
+          "ID": "UX-Carpal-RS-US-MP-L",
+          "array": [
+            "(0, z_coordinate)"
+          ]
+        }
+      },
+      {
+        "name": "PE-Acetabulum-MP-AC_x_coordinate",
+        "part_of": "MOTION",
+        "x": {
+          "type": "NODE",
+          "ID": "PE-Acetabulum-MP-AC",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "NODE",
+          "ID": "PE-Acetabulum-MP-AC",
+          "array": [
+            "(0, x_coordinate)"
+          ]
+        }
+      },
+      {
+        "name": "PE-Acetabulum-MP-AC_y_coordinate",
+        "part_of": "MOTION",
+        "x": {
+          "type": "NODE",
+          "ID": "PE-Acetabulum-MP-AC",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "NODE",
+          "ID": "PE-Acetabulum-MP-AC",
+          "array": [
+            "(0, y_coordinate)"
+          ]
+        }
+      },
+      {
+        "name": "PE-Acetabulum-MP-AC_z_coordinate",
+        "part_of": "MOTION",
+        "x": {
+          "type": "NODE",
+          "ID": "PE-Acetabulum-MP-AC",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "NODE",
+          "ID": "PE-Acetabulum-MP-AC",
+          "array": [
+            "(0, z_coordinate)"
+          ]
+        }
+      },
+      {
+        "name": "PE-ASIS-L_x_coordinate",
+        "part_of": "MOTION",
+        "x": {
+          "type": "NODE",
+          "ID": "PE-ASIS-L",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "NODE",
+          "ID": "PE-ASIS-L",
+          "array": [
+            "(0, x_coordinate)"
+          ]
+        }
+      },
+      {
+        "name": "PE-ASIS-L_y_coordinate",
+        "part_of": "MOTION",
+        "x": {
+          "type": "NODE",
+          "ID": "PE-ASIS-L",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "NODE",
+          "ID": "PE-ASIS-L",
+          "array": [
+            "(0, y_coordinate)"
+          ]
+        }
+      },
+      {
+        "name": "PE-ASIS-L_z_coordinate",
+        "part_of": "MOTION",
+        "x": {
+          "type": "NODE",
+          "ID": "PE-ASIS-L",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "NODE",
+          "ID": "PE-ASIS-L",
+          "array": [
+            "(0, z_coordinate)"
+          ]
+        }
+      },
+      {
+        "name": "LX-Femur-head-O-L_x_coordinate",
+        "part_of": "MOTION",
+        "x": {
+          "type": "NODE",
+          "ID": "LX-Femur-head-O-L",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "NODE",
+          "ID": "LX-Femur-head-O-L",
+          "array": [
+            "(0, x_coordinate)"
+          ]
+        }
+      },
+      {
+        "name": "LX-Femur-head-O-L_y_coordinate",
+        "part_of": "MOTION",
+        "x": {
+          "type": "NODE",
+          "ID": "LX-Femur-head-O-L",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "NODE",
+          "ID": "LX-Femur-head-O-L",
+          "array": [
+            "(0, y_coordinate)"
+          ]
+        }
+      },
+      {
+        "name": "LX-Femur-head-O-L_z_coordinate",
+        "part_of": "MOTION",
+        "x": {
+          "type": "NODE",
+          "ID": "LX-Femur-head-O-L",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "NODE",
+          "ID": "LX-Femur-head-O-L",
+          "array": [
+            "(0, z_coordinate)"
+          ]
+        }
+      },
+      {
+        "name": "LX-Femur-FEL-FEM-MP-F-L_x_coordinate",
+        "part_of": "MOTION",
+        "x": {
+          "type": "NODE",
+          "ID": "LX-Femur-FEL-FEM-MP-F-L",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "NODE",
+          "ID": "LX-Femur-FEL-FEM-MP-F-L",
+          "array": [
+            "(0, x_coordinate)"
+          ]
+        }
+      },
+      {
+        "name": "LX-Femur-FEL-FEM-MP-F-L_y_coordinate",
+        "part_of": "MOTION",
+        "x": {
+          "type": "NODE",
+          "ID": "LX-Femur-FEL-FEM-MP-F-L",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "NODE",
+          "ID": "LX-Femur-FEL-FEM-MP-F-L",
+          "array": [
+            "(0, y_coordinate)"
+          ]
+        }
+      },
+      {
+        "name": "LX-Femur-FEL-FEM-MP-F-L_z_coordinate",
+        "part_of": "MOTION",
+        "x": {
+          "type": "NODE",
+          "ID": "LX-Femur-FEL-FEM-MP-F-L",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "NODE",
+          "ID": "LX-Femur-FEL-FEM-MP-F-L",
+          "array": [
+            "(0, z_coordinate)"
+          ]
+        }
+      },
+      {
+        "name": "LX-IM-Talus-L_x_coordinate",
+        "part_of": "MOTION",
+        "x": {
+          "type": "NODE",
+          "ID": "LX-IM-Talus-L",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "NODE",
+          "ID": "LX-IM-Talus-L",
+          "array": [
+            "(0, x_coordinate)"
+          ]
+        }
+      },
+      {
+        "name": "LX-IM-Talus-L_y_coordinate",
+        "part_of": "MOTION",
+        "x": {
+          "type": "NODE",
+          "ID": "LX-IM-Talus-L",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "NODE",
+          "ID": "LX-IM-Talus-L",
+          "array": [
+            "(0, y_coordinate)"
+          ]
+        }
+      },
+      {
+        "name": "LX-IM-Talus-L_z_coordinate",
+        "part_of": "MOTION",
+        "x": {
+          "type": "NODE",
+          "ID": "LX-IM-Talus-L",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "NODE",
+          "ID": "LX-IM-Talus-L",
+          "array": [
+            "(0, z_coordinate)"
+          ]
+        }
+      },
+      {
+        "name": "LX-Calcaneus-post-L_x_coordinate",
+        "part_of": "MOTION",
+        "x": {
+          "type": "NODE",
+          "ID": "LX-Calcaneus-post-L",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "NODE",
+          "ID": "LX-Calcaneus-post-L",
+          "array": [
+            "(0, x_coordinate)"
+          ]
+        }
+      },
+      {
+        "name": "LX-Calcaneus-post-L_y_coordinate",
+        "part_of": "MOTION",
+        "x": {
+          "type": "NODE",
+          "ID": "LX-Calcaneus-post-L",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "NODE",
+          "ID": "LX-Calcaneus-post-L",
+          "array": [
+            "(0, y_coordinate)"
+          ]
+        }
+      },
+      {
+        "name": "LX-Calcaneus-post-L_z_coordinate",
+        "part_of": "MOTION",
+        "x": {
+          "type": "NODE",
+          "ID": "LX-Calcaneus-post-L",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "NODE",
+          "ID": "LX-Calcaneus-post-L",
+          "array": [
+            "(0, z_coordinate)"
+          ]
+        }
+      },
+      {
+        "name": "shoulder_belt_force",
+        "part_of": "BELT",
+        "x": {
+          "type": "SEAT_BELT",
+          "ID": "shoulder",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "SEAT_BELT",
+          "ID": "shoulder",
+          "array": [
+            "(0, belt_force)"
+          ]
+        }
+      },
+      {
+        "name": "shoulder_belt_length",
+        "part_of": "BELT",
+        "x": {
+          "type": "SEAT_BELT",
+          "ID": "shoulder",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "SEAT_BELT",
+          "ID": "shoulder",
+          "array": [
+            "(0, belt_length)"
+          ]
+        }
+      },
+      {
+        "name": "lap_belt_force",
+        "part_of": "BELT",
+        "x": {
+          "type": "SEAT_BELT",
+          "ID": "lap",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "SEAT_BELT",
+          "ID": "lap",
+          "array": [
+            "(0, belt_force)"
+          ]
+        }
+      },
+      {
+        "name": "lap_belt_length",
+        "part_of": "BELT",
+        "x": {
+          "type": "SEAT_BELT",
+          "ID": "lap",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "SEAT_BELT",
+          "ID": "lap",
+          "array": [
+            "(0, belt_length)"
+          ]
+        }
+      },
+      {
+        "name": "webbing_belt_force",
+        "part_of": "BELT",
+        "x": {
+          "type": "SEAT_BELT",
+          "ID": "webbing",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "SEAT_BELT",
+          "ID": "webbing",
+          "array": [
+            "(0, belt_force)"
+          ]
+        }
+      },
+      {
+        "name": "webbing_belt_length",
+        "part_of": "BELT",
+        "x": {
+          "type": "SEAT_BELT",
+          "ID": "webbing",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "SEAT_BELT",
+          "ID": "webbing",
+          "array": [
+            "(0, belt_length)"
+          ]
+        }
+      },
+      {
+        "name": "dring_ring_slip",
+        "part_of": "BELT",
+        "x": {
+          "type": "SLIP_RING",
+          "ID": "dring",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "SLIP_RING",
+          "ID": "dring",
+          "array": [
+            "(0, ring_slip)"
+          ]
+        }
+      },
+      {
+        "name": "guide_ring_slip",
+        "part_of": "BELT",
+        "x": {
+          "type": "SLIP_RING",
+          "ID": "guide",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "SLIP_RING",
+          "ID": "guide",
+          "array": [
+            "(0, ring_slip)"
+          ]
+        }
+      },
+      {
+        "name": "buckle_ring_slip",
+        "part_of": "BELT",
+        "x": {
+          "type": "SLIP_RING",
+          "ID": "buckle",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "SLIP_RING",
+          "ID": "buckle",
+          "array": [
+            "(0, ring_slip)"
+          ]
+        }
+      },
+      {
+        "name": "retractor_retractor_pull_out",
+        "part_of": "BELT",
+        "x": {
+          "type": "RETRACTOR",
+          "ID": "retractor",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "RETRACTOR",
+          "ID": "retractor",
+          "array": [
+            "(0, retractor_pull_out)"
+          ]
+        }
+      },
+      {
+        "name": "retractor_retractor_force",
+        "part_of": "BELT",
+        "x": {
+          "type": "RETRACTOR",
+          "ID": "retractor",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "RETRACTOR",
+          "ID": "retractor",
+          "array": [
+            "(0, retractor_force)"
+          ]
+        }
+      },
+      {
+        "name": "contact-occupant_resultant_force",
+        "part_of": "BELT",
+        "x": {
+          "type": "CONTACT",
+          "ID": "contact-occupant",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "CONTACT",
+          "ID": "contact-occupant",
+          "array": [
+            "(0, resultant_force)"
+          ]
+        }
+      },
+      {
+        "name": "contact-clavicle_resultant_force",
+        "part_of": "BELT",
+        "x": {
+          "type": "CONTACT",
+          "ID": "contact-clavicle",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "CONTACT",
+          "ID": "contact-clavicle",
+          "array": [
+            "(0, resultant_force)"
+          ]
+        }
+      },
+      {
+        "name": "contact-sternum_resultant_force",
+        "part_of": "BELT",
+        "x": {
+          "type": "CONTACT",
+          "ID": "contact-sternum",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "CONTACT",
+          "ID": "contact-sternum",
+          "array": [
+            "(0, resultant_force)"
+          ]
+        }
+      },
+      {
+        "name": "limiter-0_force",
+        "part_of": "BELT",
+        "x": {
+          "type": "DISCRETE",
+          "ID": "limiter-0",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "DISCRETE",
+          "ID": "limiter-0",
+          "array": [
+            "(0, resultant_force)"
+          ]
+        }
+      },
+      {
+        "name": "limiter-0_payout",
+        "part_of": "BELT",
+        "x": {
+          "type": "DISCRETE",
+          "ID": "limiter-0",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "DISCRETE",
+          "ID": "limiter-0",
+          "array": [
+            "(0, displacement)"
+          ]
+        }
+      },
+      {
+        "name": "limiter-1_force",
+        "part_of": "BELT",
+        "x": {
+          "type": "DISCRETE",
+          "ID": "limiter-1",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "DISCRETE",
+          "ID": "limiter-1",
+          "array": [
+            "(0, resultant_force)"
+          ]
+        }
+      },
+      {
+        "name": "limiter-1_payout",
+        "part_of": "BELT",
+        "x": {
+          "type": "DISCRETE",
+          "ID": "limiter-1",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "DISCRETE",
+          "ID": "limiter-1",
+          "array": [
+            "(0, displacement)"
+          ]
+        }
+      },
+      {
+        "name": "anchor-0_force",
+        "part_of": "BELT",
+        "x": {
+          "type": "SEAT_BELT",
+          "ID": "anchor-0",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "SEAT_BELT",
+          "ID": "anchor-0",
+          "array": [
+            "(0, belt_force)"
+          ]
+        }
+      },
+      {
+        "name": "belt_max_force_anywhere",
+        "part_of": "BELT",
+        "x": {
+          "type": "SEAT_BELT",
+          "ID": "allbelts",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "function": {
+            "name": "max_in_row",
+            "param": {
+              "data_vector": {
+                "type": "SEAT_BELT",
+                "ID": "allbelts",
+                "array": [
+                  "(all, belt_force)"
+                ]
+              }
+            }
+          }
+        }
+      },
+      {
+        "name": "seg-1018834_belt_force",
+        "part_of": "BELT",
+        "x": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1018834",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1018834",
+          "array": [
+            "(0, belt_force)"
+          ]
+        }
+      },
+      {
+        "name": "seg-1018834_belt_length",
+        "part_of": "BELT",
+        "x": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1018834",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1018834",
+          "array": [
+            "(0, belt_length)"
+          ]
+        }
+      },
+      {
+        "name": "seg-1018836_belt_force",
+        "part_of": "BELT",
+        "x": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1018836",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1018836",
+          "array": [
+            "(0, belt_force)"
+          ]
+        }
+      },
+      {
+        "name": "seg-1018836_belt_length",
+        "part_of": "BELT",
+        "x": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1018836",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1018836",
+          "array": [
+            "(0, belt_length)"
+          ]
+        }
+      },
+      {
+        "name": "seg-1018837_belt_force",
+        "part_of": "BELT",
+        "x": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1018837",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1018837",
+          "array": [
+            "(0, belt_force)"
+          ]
+        }
+      },
+      {
+        "name": "seg-1018837_belt_length",
+        "part_of": "BELT",
+        "x": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1018837",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1018837",
+          "array": [
+            "(0, belt_length)"
+          ]
+        }
+      },
+      {
+        "name": "seg-1018838_belt_force",
+        "part_of": "BELT",
+        "x": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1018838",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1018838",
+          "array": [
+            "(0, belt_force)"
+          ]
+        }
+      },
+      {
+        "name": "seg-1018838_belt_length",
+        "part_of": "BELT",
+        "x": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1018838",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1018838",
+          "array": [
+            "(0, belt_length)"
+          ]
+        }
+      },
+      {
+        "name": "seg-1018840_belt_force",
+        "part_of": "BELT",
+        "x": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1018840",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1018840",
+          "array": [
+            "(0, belt_force)"
+          ]
+        }
+      },
+      {
+        "name": "seg-1018840_belt_length",
+        "part_of": "BELT",
+        "x": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1018840",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1018840",
+          "array": [
+            "(0, belt_length)"
+          ]
+        }
+      },
+      {
+        "name": "seg-1018842_belt_force",
+        "part_of": "BELT",
+        "x": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1018842",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1018842",
+          "array": [
+            "(0, belt_force)"
+          ]
+        }
+      },
+      {
+        "name": "seg-1018842_belt_length",
+        "part_of": "BELT",
+        "x": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1018842",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1018842",
+          "array": [
+            "(0, belt_length)"
+          ]
+        }
+      },
+      {
+        "name": "seg-1018843_belt_force",
+        "part_of": "BELT",
+        "x": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1018843",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1018843",
+          "array": [
+            "(0, belt_force)"
+          ]
+        }
+      },
+      {
+        "name": "seg-1018843_belt_length",
+        "part_of": "BELT",
+        "x": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1018843",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1018843",
+          "array": [
+            "(0, belt_length)"
+          ]
+        }
+      },
+      {
+        "name": "seg-1018845_belt_force",
+        "part_of": "BELT",
+        "x": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1018845",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1018845",
+          "array": [
+            "(0, belt_force)"
+          ]
+        }
+      },
+      {
+        "name": "seg-1018845_belt_length",
+        "part_of": "BELT",
+        "x": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1018845",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1018845",
+          "array": [
+            "(0, belt_length)"
+          ]
+        }
+      },
+      {
+        "name": "seg-1018847_belt_force",
+        "part_of": "BELT",
+        "x": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1018847",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1018847",
+          "array": [
+            "(0, belt_force)"
+          ]
+        }
+      },
+      {
+        "name": "seg-1018847_belt_length",
+        "part_of": "BELT",
+        "x": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1018847",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1018847",
+          "array": [
+            "(0, belt_length)"
+          ]
+        }
+      },
+      {
+        "name": "seg-1018848_belt_force",
+        "part_of": "BELT",
+        "x": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1018848",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1018848",
+          "array": [
+            "(0, belt_force)"
+          ]
+        }
+      },
+      {
+        "name": "seg-1018848_belt_length",
+        "part_of": "BELT",
+        "x": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1018848",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1018848",
+          "array": [
+            "(0, belt_length)"
+          ]
+        }
+      },
+      {
+        "name": "seg-1018849_belt_force",
+        "part_of": "BELT",
+        "x": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1018849",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1018849",
+          "array": [
+            "(0, belt_force)"
+          ]
+        }
+      },
+      {
+        "name": "seg-1018849_belt_length",
+        "part_of": "BELT",
+        "x": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1018849",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1018849",
+          "array": [
+            "(0, belt_length)"
+          ]
+        }
+      },
+      {
+        "name": "seg-1018850_belt_force",
+        "part_of": "BELT",
+        "x": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1018850",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1018850",
+          "array": [
+            "(0, belt_force)"
+          ]
+        }
+      },
+      {
+        "name": "seg-1018850_belt_length",
+        "part_of": "BELT",
+        "x": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1018850",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1018850",
+          "array": [
+            "(0, belt_length)"
+          ]
+        }
+      },
+      {
+        "name": "seg-1018851_belt_force",
+        "part_of": "BELT",
+        "x": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1018851",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1018851",
+          "array": [
+            "(0, belt_force)"
+          ]
+        }
+      },
+      {
+        "name": "seg-1018851_belt_length",
+        "part_of": "BELT",
+        "x": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1018851",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1018851",
+          "array": [
+            "(0, belt_length)"
+          ]
+        }
+      },
+      {
+        "name": "seg-1018852_belt_force",
+        "part_of": "BELT",
+        "x": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1018852",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1018852",
+          "array": [
+            "(0, belt_force)"
+          ]
+        }
+      },
+      {
+        "name": "seg-1018852_belt_length",
+        "part_of": "BELT",
+        "x": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1018852",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1018852",
+          "array": [
+            "(0, belt_length)"
+          ]
+        }
+      },
+      {
+        "name": "seg-1018853_belt_force",
+        "part_of": "BELT",
+        "x": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1018853",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1018853",
+          "array": [
+            "(0, belt_force)"
+          ]
+        }
+      },
+      {
+        "name": "seg-1018853_belt_length",
+        "part_of": "BELT",
+        "x": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1018853",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1018853",
+          "array": [
+            "(0, belt_length)"
+          ]
+        }
+      },
+      {
+        "name": "seg-1018856_belt_force",
+        "part_of": "BELT",
+        "x": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1018856",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1018856",
+          "array": [
+            "(0, belt_force)"
+          ]
+        }
+      },
+      {
+        "name": "seg-1018856_belt_length",
+        "part_of": "BELT",
+        "x": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1018856",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1018856",
+          "array": [
+            "(0, belt_length)"
+          ]
+        }
+      },
+      {
+        "name": "seg-1018857_belt_force",
+        "part_of": "BELT",
+        "x": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1018857",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1018857",
+          "array": [
+            "(0, belt_force)"
+          ]
+        }
+      },
+      {
+        "name": "seg-1018857_belt_length",
+        "part_of": "BELT",
+        "x": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1018857",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1018857",
+          "array": [
+            "(0, belt_length)"
+          ]
+        }
+      },
+      {
+        "name": "seg-1018858_belt_force",
+        "part_of": "BELT",
+        "x": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1018858",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1018858",
+          "array": [
+            "(0, belt_force)"
+          ]
+        }
+      },
+      {
+        "name": "seg-1018858_belt_length",
+        "part_of": "BELT",
+        "x": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1018858",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1018858",
+          "array": [
+            "(0, belt_length)"
+          ]
+        }
+      },
+      {
+        "name": "seg-1018859_belt_force",
+        "part_of": "BELT",
+        "x": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1018859",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1018859",
+          "array": [
+            "(0, belt_force)"
+          ]
+        }
+      },
+      {
+        "name": "seg-1018859_belt_length",
+        "part_of": "BELT",
+        "x": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1018859",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1018859",
+          "array": [
+            "(0, belt_length)"
+          ]
+        }
+      },
+      {
+        "name": "seg-1018861_belt_force",
+        "part_of": "BELT",
+        "x": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1018861",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1018861",
+          "array": [
+            "(0, belt_force)"
+          ]
+        }
+      },
+      {
+        "name": "seg-1018861_belt_length",
+        "part_of": "BELT",
+        "x": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1018861",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1018861",
+          "array": [
+            "(0, belt_length)"
+          ]
+        }
+      },
+      {
+        "name": "seg-1018862_belt_force",
+        "part_of": "BELT",
+        "x": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1018862",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1018862",
+          "array": [
+            "(0, belt_force)"
+          ]
+        }
+      },
+      {
+        "name": "seg-1018862_belt_length",
+        "part_of": "BELT",
+        "x": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1018862",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1018862",
+          "array": [
+            "(0, belt_length)"
+          ]
+        }
+      },
+      {
+        "name": "seg-1018864_belt_force",
+        "part_of": "BELT",
+        "x": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1018864",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1018864",
+          "array": [
+            "(0, belt_force)"
+          ]
+        }
+      },
+      {
+        "name": "seg-1018864_belt_length",
+        "part_of": "BELT",
+        "x": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1018864",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1018864",
+          "array": [
+            "(0, belt_length)"
+          ]
+        }
+      },
+      {
+        "name": "seg-1018865_belt_force",
+        "part_of": "BELT",
+        "x": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1018865",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1018865",
+          "array": [
+            "(0, belt_force)"
+          ]
+        }
+      },
+      {
+        "name": "seg-1018865_belt_length",
+        "part_of": "BELT",
+        "x": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1018865",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1018865",
+          "array": [
+            "(0, belt_length)"
+          ]
+        }
+      },
+      {
+        "name": "seg-1018866_belt_force",
+        "part_of": "BELT",
+        "x": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1018866",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1018866",
+          "array": [
+            "(0, belt_force)"
+          ]
+        }
+      },
+      {
+        "name": "seg-1018866_belt_length",
+        "part_of": "BELT",
+        "x": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1018866",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1018866",
+          "array": [
+            "(0, belt_length)"
+          ]
+        }
+      },
+      {
+        "name": "seg-1018869_belt_force",
+        "part_of": "BELT",
+        "x": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1018869",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1018869",
+          "array": [
+            "(0, belt_force)"
+          ]
+        }
+      },
+      {
+        "name": "seg-1018869_belt_length",
+        "part_of": "BELT",
+        "x": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1018869",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1018869",
+          "array": [
+            "(0, belt_length)"
+          ]
+        }
+      },
+      {
+        "name": "seg-1018870_belt_force",
+        "part_of": "BELT",
+        "x": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1018870",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1018870",
+          "array": [
+            "(0, belt_force)"
+          ]
+        }
+      },
+      {
+        "name": "seg-1018870_belt_length",
+        "part_of": "BELT",
+        "x": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1018870",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1018870",
+          "array": [
+            "(0, belt_length)"
+          ]
+        }
+      },
+      {
+        "name": "seg-1018871_belt_force",
+        "part_of": "BELT",
+        "x": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1018871",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1018871",
+          "array": [
+            "(0, belt_force)"
+          ]
+        }
+      },
+      {
+        "name": "seg-1018871_belt_length",
+        "part_of": "BELT",
+        "x": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1018871",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1018871",
+          "array": [
+            "(0, belt_length)"
+          ]
+        }
+      },
+      {
+        "name": "seg-1018872_belt_force",
+        "part_of": "BELT",
+        "x": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1018872",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1018872",
+          "array": [
+            "(0, belt_force)"
+          ]
+        }
+      },
+      {
+        "name": "seg-1018872_belt_length",
+        "part_of": "BELT",
+        "x": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1018872",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1018872",
+          "array": [
+            "(0, belt_length)"
+          ]
+        }
+      },
+      {
+        "name": "seg-1018873_belt_force",
+        "part_of": "BELT",
+        "x": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1018873",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1018873",
+          "array": [
+            "(0, belt_force)"
+          ]
+        }
+      },
+      {
+        "name": "seg-1018873_belt_length",
+        "part_of": "BELT",
+        "x": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1018873",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1018873",
+          "array": [
+            "(0, belt_length)"
+          ]
+        }
+      },
+      {
+        "name": "seg-1018875_belt_force",
+        "part_of": "BELT",
+        "x": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1018875",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1018875",
+          "array": [
+            "(0, belt_force)"
+          ]
+        }
+      },
+      {
+        "name": "seg-1018875_belt_length",
+        "part_of": "BELT",
+        "x": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1018875",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1018875",
+          "array": [
+            "(0, belt_length)"
+          ]
+        }
+      },
+      {
+        "name": "seg-1018876_belt_force",
+        "part_of": "BELT",
+        "x": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1018876",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1018876",
+          "array": [
+            "(0, belt_force)"
+          ]
+        }
+      },
+      {
+        "name": "seg-1018876_belt_length",
+        "part_of": "BELT",
+        "x": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1018876",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1018876",
+          "array": [
+            "(0, belt_length)"
+          ]
+        }
+      },
+      {
+        "name": "seg-1018878_belt_force",
+        "part_of": "BELT",
+        "x": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1018878",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1018878",
+          "array": [
+            "(0, belt_force)"
+          ]
+        }
+      },
+      {
+        "name": "seg-1018878_belt_length",
+        "part_of": "BELT",
+        "x": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1018878",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1018878",
+          "array": [
+            "(0, belt_length)"
+          ]
+        }
+      },
+      {
+        "name": "seg-1018882_belt_force",
+        "part_of": "BELT",
+        "x": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1018882",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1018882",
+          "array": [
+            "(0, belt_force)"
+          ]
+        }
+      },
+      {
+        "name": "seg-1018882_belt_length",
+        "part_of": "BELT",
+        "x": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1018882",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1018882",
+          "array": [
+            "(0, belt_length)"
+          ]
+        }
+      },
+      {
+        "name": "seg-1019129_belt_force",
+        "part_of": "BELT",
+        "x": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1019129",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1019129",
+          "array": [
+            "(0, belt_force)"
+          ]
+        }
+      },
+      {
+        "name": "seg-1019129_belt_length",
+        "part_of": "BELT",
+        "x": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1019129",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1019129",
+          "array": [
+            "(0, belt_length)"
+          ]
+        }
+      },
+      {
+        "name": "seg-1019483_belt_force",
+        "part_of": "BELT",
+        "x": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1019483",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1019483",
+          "array": [
+            "(0, belt_force)"
+          ]
+        }
+      },
+      {
+        "name": "seg-1019483_belt_length",
+        "part_of": "BELT",
+        "x": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1019483",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1019483",
+          "array": [
+            "(0, belt_length)"
+          ]
+        }
+      },
+      {
+        "name": "seg-1020267_belt_force",
+        "part_of": "BELT",
+        "x": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1020267",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1020267",
+          "array": [
+            "(0, belt_force)"
+          ]
+        }
+      },
+      {
+        "name": "seg-1020267_belt_length",
+        "part_of": "BELT",
+        "x": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1020267",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1020267",
+          "array": [
+            "(0, belt_length)"
+          ]
+        }
+      },
+      {
+        "name": "seg-1020268_belt_force",
+        "part_of": "BELT",
+        "x": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1020268",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1020268",
+          "array": [
+            "(0, belt_force)"
+          ]
+        }
+      },
+      {
+        "name": "seg-1020268_belt_length",
+        "part_of": "BELT",
+        "x": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1020268",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1020268",
+          "array": [
+            "(0, belt_length)"
+          ]
+        }
+      },
+      {
+        "name": "seg-1020269_belt_force",
+        "part_of": "BELT",
+        "x": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1020269",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1020269",
+          "array": [
+            "(0, belt_force)"
+          ]
+        }
+      },
+      {
+        "name": "seg-1020269_belt_length",
+        "part_of": "BELT",
+        "x": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1020269",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1020269",
+          "array": [
+            "(0, belt_length)"
+          ]
+        }
+      },
+      {
+        "name": "seg-1020270_belt_force",
+        "part_of": "BELT",
+        "x": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1020270",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1020270",
+          "array": [
+            "(0, belt_force)"
+          ]
+        }
+      },
+      {
+        "name": "seg-1020270_belt_length",
+        "part_of": "BELT",
+        "x": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1020270",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1020270",
+          "array": [
+            "(0, belt_length)"
+          ]
+        }
+      },
+      {
+        "name": "seg-1020271_belt_force",
+        "part_of": "BELT",
+        "x": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1020271",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1020271",
+          "array": [
+            "(0, belt_force)"
+          ]
+        }
+      },
+      {
+        "name": "seg-1020271_belt_length",
+        "part_of": "BELT",
+        "x": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1020271",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1020271",
+          "array": [
+            "(0, belt_length)"
+          ]
+        }
+      },
+      {
+        "name": "seg-1020272_belt_force",
+        "part_of": "BELT",
+        "x": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1020272",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1020272",
+          "array": [
+            "(0, belt_force)"
+          ]
+        }
+      },
+      {
+        "name": "seg-1020272_belt_length",
+        "part_of": "BELT",
+        "x": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1020272",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1020272",
+          "array": [
+            "(0, belt_length)"
+          ]
+        }
+      },
+      {
+        "name": "seg-1020666_belt_force",
+        "part_of": "BELT",
+        "x": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1020666",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1020666",
+          "array": [
+            "(0, belt_force)"
+          ]
+        }
+      },
+      {
+        "name": "seg-1020666_belt_length",
+        "part_of": "BELT",
+        "x": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1020666",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1020666",
+          "array": [
+            "(0, belt_length)"
+          ]
+        }
+      },
+      {
+        "name": "seg-1020667_belt_force",
+        "part_of": "BELT",
+        "x": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1020667",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1020667",
+          "array": [
+            "(0, belt_force)"
+          ]
+        }
+      },
+      {
+        "name": "seg-1020667_belt_length",
+        "part_of": "BELT",
+        "x": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1020667",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1020667",
+          "array": [
+            "(0, belt_length)"
+          ]
+        }
+      },
+      {
+        "name": "seg-1020668_belt_force",
+        "part_of": "BELT",
+        "x": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1020668",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1020668",
+          "array": [
+            "(0, belt_force)"
+          ]
+        }
+      },
+      {
+        "name": "seg-1020668_belt_length",
+        "part_of": "BELT",
+        "x": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1020668",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1020668",
+          "array": [
+            "(0, belt_length)"
+          ]
+        }
+      },
+      {
+        "name": "seg-1020669_belt_force",
+        "part_of": "BELT",
+        "x": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1020669",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1020669",
+          "array": [
+            "(0, belt_force)"
+          ]
+        }
+      },
+      {
+        "name": "seg-1020669_belt_length",
+        "part_of": "BELT",
+        "x": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1020669",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1020669",
+          "array": [
+            "(0, belt_length)"
+          ]
+        }
+      },
+      {
+        "name": "seg-1020670_belt_force",
+        "part_of": "BELT",
+        "x": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1020670",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1020670",
+          "array": [
+            "(0, belt_force)"
+          ]
+        }
+      },
+      {
+        "name": "seg-1020670_belt_length",
+        "part_of": "BELT",
+        "x": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1020670",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1020670",
+          "array": [
+            "(0, belt_length)"
+          ]
+        }
+      },
+      {
+        "name": "seg-1020671_belt_force",
+        "part_of": "BELT",
+        "x": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1020671",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1020671",
+          "array": [
+            "(0, belt_force)"
+          ]
+        }
+      },
+      {
+        "name": "seg-1020671_belt_length",
+        "part_of": "BELT",
+        "x": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1020671",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1020671",
+          "array": [
+            "(0, belt_length)"
+          ]
+        }
+      },
+      {
+        "name": "seg-1020672_belt_force",
+        "part_of": "BELT",
+        "x": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1020672",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1020672",
+          "array": [
+            "(0, belt_force)"
+          ]
+        }
+      },
+      {
+        "name": "seg-1020672_belt_length",
+        "part_of": "BELT",
+        "x": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1020672",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1020672",
+          "array": [
+            "(0, belt_length)"
+          ]
+        }
+      },
+      {
+        "name": "seg-1020673_belt_force",
+        "part_of": "BELT",
+        "x": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1020673",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1020673",
+          "array": [
+            "(0, belt_force)"
+          ]
+        }
+      },
+      {
+        "name": "seg-1020673_belt_length",
+        "part_of": "BELT",
+        "x": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1020673",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1020673",
+          "array": [
+            "(0, belt_length)"
+          ]
+        }
+      },
+      {
+        "name": "seg-1020674_belt_force",
+        "part_of": "BELT",
+        "x": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1020674",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1020674",
+          "array": [
+            "(0, belt_force)"
+          ]
+        }
+      },
+      {
+        "name": "seg-1020674_belt_length",
+        "part_of": "BELT",
+        "x": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1020674",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1020674",
+          "array": [
+            "(0, belt_length)"
+          ]
+        }
+      },
+      {
+        "name": "seg-1020675_belt_force",
+        "part_of": "BELT",
+        "x": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1020675",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1020675",
+          "array": [
+            "(0, belt_force)"
+          ]
+        }
+      },
+      {
+        "name": "seg-1020675_belt_length",
+        "part_of": "BELT",
+        "x": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1020675",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1020675",
+          "array": [
+            "(0, belt_length)"
+          ]
+        }
+      },
+      {
+        "name": "seg-1020676_belt_force",
+        "part_of": "BELT",
+        "x": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1020676",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1020676",
+          "array": [
+            "(0, belt_force)"
+          ]
+        }
+      },
+      {
+        "name": "seg-1020676_belt_length",
+        "part_of": "BELT",
+        "x": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1020676",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1020676",
+          "array": [
+            "(0, belt_length)"
+          ]
+        }
+      },
+      {
+        "name": "seg-1020677_belt_force",
+        "part_of": "BELT",
+        "x": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1020677",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1020677",
+          "array": [
+            "(0, belt_force)"
+          ]
+        }
+      },
+      {
+        "name": "seg-1020677_belt_length",
+        "part_of": "BELT",
+        "x": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1020677",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1020677",
+          "array": [
+            "(0, belt_length)"
+          ]
+        }
+      },
+      {
+        "name": "seg-1020678_belt_force",
+        "part_of": "BELT",
+        "x": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1020678",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1020678",
+          "array": [
+            "(0, belt_force)"
+          ]
+        }
+      },
+      {
+        "name": "seg-1020678_belt_length",
+        "part_of": "BELT",
+        "x": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1020678",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1020678",
+          "array": [
+            "(0, belt_length)"
+          ]
+        }
+      },
+      {
+        "name": "seg-1020679_belt_force",
+        "part_of": "BELT",
+        "x": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1020679",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1020679",
+          "array": [
+            "(0, belt_force)"
+          ]
+        }
+      },
+      {
+        "name": "seg-1020679_belt_length",
+        "part_of": "BELT",
+        "x": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1020679",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1020679",
+          "array": [
+            "(0, belt_length)"
+          ]
+        }
+      },
+      {
+        "name": "seg-1074367_belt_force",
+        "part_of": "BELT",
+        "x": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1074367",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1074367",
+          "array": [
+            "(0, belt_force)"
+          ]
+        }
+      },
+      {
+        "name": "seg-1074367_belt_length",
+        "part_of": "BELT",
+        "x": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1074367",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1074367",
+          "array": [
+            "(0, belt_length)"
+          ]
+        }
+      },
+      {
+        "name": "seg-1074368_belt_force",
+        "part_of": "BELT",
+        "x": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1074368",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1074368",
+          "array": [
+            "(0, belt_force)"
+          ]
+        }
+      },
+      {
+        "name": "seg-1074368_belt_length",
+        "part_of": "BELT",
+        "x": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1074368",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1074368",
+          "array": [
+            "(0, belt_length)"
+          ]
+        }
+      },
+      {
+        "name": "seg-1074369_belt_force",
+        "part_of": "BELT",
+        "x": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1074369",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1074369",
+          "array": [
+            "(0, belt_force)"
+          ]
+        }
+      },
+      {
+        "name": "seg-1074369_belt_length",
+        "part_of": "BELT",
+        "x": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1074369",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1074369",
+          "array": [
+            "(0, belt_length)"
+          ]
+        }
+      },
+      {
+        "name": "seg-1074370_belt_force",
+        "part_of": "BELT",
+        "x": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1074370",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1074370",
+          "array": [
+            "(0, belt_force)"
+          ]
+        }
+      },
+      {
+        "name": "seg-1074370_belt_length",
+        "part_of": "BELT",
+        "x": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1074370",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1074370",
+          "array": [
+            "(0, belt_length)"
+          ]
+        }
+      },
+      {
+        "name": "seg-1074371_belt_force",
+        "part_of": "BELT",
+        "x": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1074371",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1074371",
+          "array": [
+            "(0, belt_force)"
+          ]
+        }
+      },
+      {
+        "name": "seg-1074371_belt_length",
+        "part_of": "BELT",
+        "x": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1074371",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1074371",
+          "array": [
+            "(0, belt_length)"
+          ]
+        }
+      },
+      {
+        "name": "seg-1074372_belt_force",
+        "part_of": "BELT",
+        "x": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1074372",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1074372",
+          "array": [
+            "(0, belt_force)"
+          ]
+        }
+      },
+      {
+        "name": "seg-1074372_belt_length",
+        "part_of": "BELT",
+        "x": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1074372",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1074372",
+          "array": [
+            "(0, belt_length)"
+          ]
+        }
+      },
+      {
+        "name": "seg-1074373_belt_force",
+        "part_of": "BELT",
+        "x": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1074373",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1074373",
+          "array": [
+            "(0, belt_force)"
+          ]
+        }
+      },
+      {
+        "name": "seg-1074373_belt_length",
+        "part_of": "BELT",
+        "x": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1074373",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1074373",
+          "array": [
+            "(0, belt_length)"
+          ]
+        }
+      },
+      {
+        "name": "seg-1074374_belt_force",
+        "part_of": "BELT",
+        "x": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1074374",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1074374",
+          "array": [
+            "(0, belt_force)"
+          ]
+        }
+      },
+      {
+        "name": "seg-1074374_belt_length",
+        "part_of": "BELT",
+        "x": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1074374",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1074374",
+          "array": [
+            "(0, belt_length)"
+          ]
+        }
+      },
+      {
+        "name": "seg-1074375_belt_force",
+        "part_of": "BELT",
+        "x": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1074375",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1074375",
+          "array": [
+            "(0, belt_force)"
+          ]
+        }
+      },
+      {
+        "name": "seg-1074375_belt_length",
+        "part_of": "BELT",
+        "x": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1074375",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1074375",
+          "array": [
+            "(0, belt_length)"
+          ]
+        }
+      },
+      {
+        "name": "seg-1074376_belt_force",
+        "part_of": "BELT",
+        "x": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1074376",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1074376",
+          "array": [
+            "(0, belt_force)"
+          ]
+        }
+      },
+      {
+        "name": "seg-1074376_belt_length",
+        "part_of": "BELT",
+        "x": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1074376",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1074376",
+          "array": [
+            "(0, belt_length)"
+          ]
+        }
+      },
+      {
+        "name": "seg-1074377_belt_force",
+        "part_of": "BELT",
+        "x": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1074377",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1074377",
+          "array": [
+            "(0, belt_force)"
+          ]
+        }
+      },
+      {
+        "name": "seg-1074377_belt_length",
+        "part_of": "BELT",
+        "x": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1074377",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1074377",
+          "array": [
+            "(0, belt_length)"
+          ]
+        }
+      },
+      {
+        "name": "seg-1074378_belt_force",
+        "part_of": "BELT",
+        "x": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1074378",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1074378",
+          "array": [
+            "(0, belt_force)"
+          ]
+        }
+      },
+      {
+        "name": "seg-1074378_belt_length",
+        "part_of": "BELT",
+        "x": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1074378",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1074378",
+          "array": [
+            "(0, belt_length)"
+          ]
+        }
+      },
+      {
+        "name": "seg-1074379_belt_force",
+        "part_of": "BELT",
+        "x": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1074379",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1074379",
+          "array": [
+            "(0, belt_force)"
+          ]
+        }
+      },
+      {
+        "name": "seg-1074379_belt_length",
+        "part_of": "BELT",
+        "x": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1074379",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1074379",
+          "array": [
+            "(0, belt_length)"
+          ]
+        }
+      },
+      {
+        "name": "seg-1074380_belt_force",
+        "part_of": "BELT",
+        "x": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1074380",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1074380",
+          "array": [
+            "(0, belt_force)"
+          ]
+        }
+      },
+      {
+        "name": "seg-1074380_belt_length",
+        "part_of": "BELT",
+        "x": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1074380",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1074380",
+          "array": [
+            "(0, belt_length)"
+          ]
+        }
+      },
+      {
+        "name": "seg-1074381_belt_force",
+        "part_of": "BELT",
+        "x": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1074381",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1074381",
+          "array": [
+            "(0, belt_force)"
+          ]
+        }
+      },
+      {
+        "name": "seg-1074381_belt_length",
+        "part_of": "BELT",
+        "x": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1074381",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1074381",
+          "array": [
+            "(0, belt_length)"
+          ]
+        }
+      },
+      {
+        "name": "seg-1074382_belt_force",
+        "part_of": "BELT",
+        "x": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1074382",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1074382",
+          "array": [
+            "(0, belt_force)"
+          ]
+        }
+      },
+      {
+        "name": "seg-1074382_belt_length",
+        "part_of": "BELT",
+        "x": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1074382",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1074382",
+          "array": [
+            "(0, belt_length)"
+          ]
+        }
+      },
+      {
+        "name": "seg-1074383_belt_force",
+        "part_of": "BELT",
+        "x": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1074383",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1074383",
+          "array": [
+            "(0, belt_force)"
+          ]
+        }
+      },
+      {
+        "name": "seg-1074383_belt_length",
+        "part_of": "BELT",
+        "x": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1074383",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1074383",
+          "array": [
+            "(0, belt_length)"
+          ]
+        }
+      },
+      {
+        "name": "seg-1074384_belt_force",
+        "part_of": "BELT",
+        "x": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1074384",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1074384",
+          "array": [
+            "(0, belt_force)"
+          ]
+        }
+      },
+      {
+        "name": "seg-1074384_belt_length",
+        "part_of": "BELT",
+        "x": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1074384",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1074384",
+          "array": [
+            "(0, belt_length)"
+          ]
+        }
+      },
+      {
+        "name": "seg-1074385_belt_force",
+        "part_of": "BELT",
+        "x": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1074385",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1074385",
+          "array": [
+            "(0, belt_force)"
+          ]
+        }
+      },
+      {
+        "name": "seg-1074385_belt_length",
+        "part_of": "BELT",
+        "x": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1074385",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1074385",
+          "array": [
+            "(0, belt_length)"
+          ]
+        }
+      },
+      {
+        "name": "seg-1074386_belt_force",
+        "part_of": "BELT",
+        "x": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1074386",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1074386",
+          "array": [
+            "(0, belt_force)"
+          ]
+        }
+      },
+      {
+        "name": "seg-1074386_belt_length",
+        "part_of": "BELT",
+        "x": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1074386",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1074386",
+          "array": [
+            "(0, belt_length)"
+          ]
+        }
+      },
+      {
+        "name": "seg-1074387_belt_force",
+        "part_of": "BELT",
+        "x": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1074387",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1074387",
+          "array": [
+            "(0, belt_force)"
+          ]
+        }
+      },
+      {
+        "name": "seg-1074387_belt_length",
+        "part_of": "BELT",
+        "x": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1074387",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1074387",
+          "array": [
+            "(0, belt_length)"
+          ]
+        }
+      },
+      {
+        "name": "seg-1074388_belt_force",
+        "part_of": "BELT",
+        "x": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1074388",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1074388",
+          "array": [
+            "(0, belt_force)"
+          ]
+        }
+      },
+      {
+        "name": "seg-1074388_belt_length",
+        "part_of": "BELT",
+        "x": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1074388",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1074388",
+          "array": [
+            "(0, belt_length)"
+          ]
+        }
+      },
+      {
+        "name": "seg-1074389_belt_force",
+        "part_of": "BELT",
+        "x": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1074389",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1074389",
+          "array": [
+            "(0, belt_force)"
+          ]
+        }
+      },
+      {
+        "name": "seg-1074389_belt_length",
+        "part_of": "BELT",
+        "x": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1074389",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1074389",
+          "array": [
+            "(0, belt_length)"
+          ]
+        }
+      },
+      {
+        "name": "seg-1074390_belt_force",
+        "part_of": "BELT",
+        "x": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1074390",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1074390",
+          "array": [
+            "(0, belt_force)"
+          ]
+        }
+      },
+      {
+        "name": "seg-1074390_belt_length",
+        "part_of": "BELT",
+        "x": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1074390",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1074390",
+          "array": [
+            "(0, belt_length)"
+          ]
+        }
+      },
+      {
+        "name": "seg-1074391_belt_force",
+        "part_of": "BELT",
+        "x": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1074391",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1074391",
+          "array": [
+            "(0, belt_force)"
+          ]
+        }
+      },
+      {
+        "name": "seg-1074391_belt_length",
+        "part_of": "BELT",
+        "x": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1074391",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1074391",
+          "array": [
+            "(0, belt_length)"
+          ]
+        }
+      },
+      {
+        "name": "fabric-1011000_internal_energy",
+        "part_of": "BELT",
+        "x": {
+          "type": "ENERGY_PART",
+          "ID": "fabric-1011000",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "ENERGY_PART",
+          "ID": "fabric-1011000",
+          "array": [
+            "(0, internal_energy)"
+          ]
+        }
+      },
+      {
+        "name": "fabric-1011010_internal_energy",
+        "part_of": "BELT",
+        "x": {
+          "type": "ENERGY_PART",
+          "ID": "fabric-1011010",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "ENERGY_PART",
+          "ID": "fabric-1011010",
+          "array": [
+            "(0, internal_energy)"
+          ]
+        }
+      },
+      {
+        "name": "fabric-1011020_internal_energy",
+        "part_of": "BELT",
+        "x": {
+          "type": "ENERGY_PART",
+          "ID": "fabric-1011020",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "ENERGY_PART",
+          "ID": "fabric-1011020",
+          "array": [
+            "(0, internal_energy)"
+          ]
+        }
+      },
+      {
+        "name": "fabric-1011200_internal_energy",
+        "part_of": "BELT",
+        "x": {
+          "type": "ENERGY_PART",
+          "ID": "fabric-1011200",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "ENERGY_PART",
+          "ID": "fabric-1011200",
+          "array": [
+            "(0, internal_energy)"
+          ]
+        }
+      },
+      {
+        "name": "energy_ratio",
+        "part_of": "QUALITY",
+        "x": {
+          "type": "ENERGY_GLOBAL",
+          "ID": "Model",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "ENERGY_GLOBAL",
+          "ID": "Model",
+          "array": [
+            "(0, energy_ratio)"
+          ]
+        }
+      },
+      {
+        "name": "total_energy",
+        "part_of": "QUALITY",
+        "x": {
+          "type": "ENERGY_GLOBAL",
+          "ID": "Model",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "ENERGY_GLOBAL",
+          "ID": "Model",
+          "array": [
+            "(0, total_energy)"
+          ]
+        }
+      },
+      {
+        "name": "internal_energy",
+        "part_of": "QUALITY",
+        "x": {
+          "type": "ENERGY_GLOBAL",
+          "ID": "Model",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "ENERGY_GLOBAL",
+          "ID": "Model",
+          "array": [
+            "(0, internal_energy)"
+          ]
+        }
+      },
+      {
+        "name": "kinetic_energy",
+        "part_of": "QUALITY",
+        "x": {
+          "type": "ENERGY_GLOBAL",
+          "ID": "Model",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "ENERGY_GLOBAL",
+          "ID": "Model",
+          "array": [
+            "(0, kinetic_energy)"
+          ]
+        }
+      },
+      {
+        "name": "spring_and_damper_energy",
+        "part_of": "QUALITY",
+        "x": {
+          "type": "ENERGY_GLOBAL",
+          "ID": "Model",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "ENERGY_GLOBAL",
+          "ID": "Model",
+          "array": [
+            "(0, spring_and_damper_energy)"
+          ]
+        }
+      },
+      {
+        "name": "external_work",
+        "part_of": "QUALITY",
+        "x": {
+          "type": "ENERGY_GLOBAL",
+          "ID": "Model",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "ENERGY_GLOBAL",
+          "ID": "Model",
+          "array": [
+            "(0, external_work)"
+          ]
+        }
+      },
+      {
+        "name": "system_damping_energy",
+        "part_of": "QUALITY",
+        "x": {
+          "type": "ENERGY_GLOBAL",
+          "ID": "Model",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "ENERGY_GLOBAL",
+          "ID": "Model",
+          "array": [
+            "(0, system_damping_energy)"
+          ]
+        }
+      },
+      {
+        "name": "hourglass_energy",
+        "part_of": "QUALITY",
+        "x": {
+          "type": "ENERGY_GLOBAL",
+          "ID": "Model",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "ENERGY_GLOBAL",
+          "ID": "Model",
+          "array": [
+            "(0, hourglass_energy)"
+          ]
+        }
+      },
+      {
+        "name": "sliding_interface_energy",
+        "part_of": "QUALITY",
+        "x": {
+          "type": "ENERGY_GLOBAL",
+          "ID": "Model",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "ENERGY_GLOBAL",
+          "ID": "Model",
+          "array": [
+            "(0, sliding_interface_energy)"
+          ]
+        }
+      },
+      {
+        "name": "joint_internal_energy",
+        "part_of": "QUALITY",
+        "x": {
+          "type": "ENERGY_GLOBAL",
+          "ID": "Model",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "ENERGY_GLOBAL",
+          "ID": "Model",
+          "array": [
+            "(0, joint_internal_energy)"
+          ]
+        }
+      },
+      {
+        "name": "added_mass",
+        "part_of": "QUALITY",
+        "x": {
+          "type": "ENERGY_GLOBAL",
+          "ID": "Model",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "ENERGY_GLOBAL",
+          "ID": "Model",
+          "array": [
+            "(0, added_mass)"
+          ]
+        }
+      },
+      {
+        "name": "eroded_hourglass_energy",
+        "part_of": "QUALITY",
+        "x": {
+          "type": "ENERGY_GLOBAL",
+          "ID": "Model",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "ENERGY_GLOBAL",
+          "ID": "Model",
+          "array": [
+            "(0, eroded_hourglass_energy)"
+          ]
+        }
+      },
+      {
+        "name": "eroded_kinetic_energy",
+        "part_of": "QUALITY",
+        "x": {
+          "type": "ENERGY_GLOBAL",
+          "ID": "Model",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "ENERGY_GLOBAL",
+          "ID": "Model",
+          "array": [
+            "(0, eroded_kinetic_energy)"
+          ]
+        }
+      },
+      {
+        "name": "eroded_internal_energy",
+        "part_of": "QUALITY",
+        "x": {
+          "type": "ENERGY_GLOBAL",
+          "ID": "Model",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "ENERGY_GLOBAL",
+          "ID": "Model",
+          "array": [
+            "(0, eroded_internal_energy)"
+          ]
+        }
+      },
+      {
+        "name": "percent_increase",
+        "part_of": "QUALITY",
+        "x": {
+          "type": "ENERGY_GLOBAL",
+          "ID": "Model",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "ENERGY_GLOBAL",
+          "ID": "Model",
+          "array": [
+            "(0, percent_increase)"
+          ]
+        }
+      },
+      {
+        "name": "hbm_internal_energy",
+        "part_of": "QUALITY",
+        "x": {
+          "type": "ENERGY_PART",
+          "ID": "HBM",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "function": {
+            "name": "row_sum",
+            "param": {
+              "matrix": {
+                "type": "ENERGY_PART",
+                "ID": "HBM",
+                "array": [
+                  "(all, internal_energy)"
+                ]
+              }
+            }
+          }
+        }
+      },
+      {
+        "name": "hbm_hourglass_energy",
+        "part_of": "QUALITY",
+        "x": {
+          "type": "ENERGY_PART",
+          "ID": "HBM",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "function": {
+            "name": "row_sum",
+            "param": {
+              "matrix": {
+                "type": "ENERGY_PART",
+                "ID": "HBM",
+                "array": [
+                  "(all, hourglass_energy)"
+                ]
+              }
+            }
+          }
+        }
+      },
+      {
+        "name": "hbm_kinetic_energy",
+        "part_of": "QUALITY",
+        "x": {
+          "type": "ENERGY_PART",
+          "ID": "HBM",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "function": {
+            "name": "row_sum",
+            "param": {
+              "matrix": {
+                "type": "ENERGY_PART",
+                "ID": "HBM",
+                "array": [
+                  "(all, kinetic_energy)"
+                ]
+              }
+            }
+          }
+        }
+      },
+      {
+        "name": "bag-DAB_pressure",
+        "part_of": "AIRBAG",
+        "x": {
+          "type": "AIRBAG",
+          "ID": "bag-DAB",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "AIRBAG",
+          "ID": "bag-DAB",
+          "array": [
+            "(0, pressure)"
+          ]
+        }
+      },
+      {
+        "name": "bag-DAB_volume",
+        "part_of": "AIRBAG",
+        "x": {
+          "type": "AIRBAG",
+          "ID": "bag-DAB",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "AIRBAG",
+          "ID": "bag-DAB",
+          "array": [
+            "(0, volume)"
+          ]
+        }
+      },
+      {
+        "name": "bag-DAB_internal_energy",
+        "part_of": "AIRBAG",
+        "x": {
+          "type": "AIRBAG",
+          "ID": "bag-DAB",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "AIRBAG",
+          "ID": "bag-DAB",
+          "array": [
+            "(0, internal_energy)"
+          ]
+        }
+      },
+      {
+        "name": "occ-DAB_resultant_force",
+        "part_of": "AIRBAG",
+        "x": {
+          "type": "CONTACT",
+          "ID": "occ-DAB",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "CONTACT",
+          "ID": "occ-DAB",
+          "array": [
+            "(0, resultant_force)"
+          ]
+        }
+      },
+      {
+        "name": "bag-SAB_pressure",
+        "part_of": "AIRBAG",
+        "x": {
+          "type": "AIRBAG",
+          "ID": "bag-SAB",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "AIRBAG",
+          "ID": "bag-SAB",
+          "array": [
+            "(0, pressure)"
+          ]
+        }
+      },
+      {
+        "name": "bag-SAB_volume",
+        "part_of": "AIRBAG",
+        "x": {
+          "type": "AIRBAG",
+          "ID": "bag-SAB",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "AIRBAG",
+          "ID": "bag-SAB",
+          "array": [
+            "(0, volume)"
+          ]
+        }
+      },
+      {
+        "name": "bag-SAB_internal_energy",
+        "part_of": "AIRBAG",
+        "x": {
+          "type": "AIRBAG",
+          "ID": "bag-SAB",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "AIRBAG",
+          "ID": "bag-SAB",
+          "array": [
+            "(0, internal_energy)"
+          ]
+        }
+      },
+      {
+        "name": "occ-SAB_resultant_force",
+        "part_of": "AIRBAG",
+        "x": {
+          "type": "CONTACT",
+          "ID": "occ-SAB",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "CONTACT",
+          "ID": "occ-SAB",
+          "array": [
+            "(0, resultant_force)"
+          ]
+        }
+      },
+      {
+        "name": "bag-IC_pressure",
+        "part_of": "AIRBAG",
+        "x": {
+          "type": "AIRBAG",
+          "ID": "bag-IC",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "AIRBAG",
+          "ID": "bag-IC",
+          "array": [
+            "(0, pressure)"
+          ]
+        }
+      },
+      {
+        "name": "bag-IC_volume",
+        "part_of": "AIRBAG",
+        "x": {
+          "type": "AIRBAG",
+          "ID": "bag-IC",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "AIRBAG",
+          "ID": "bag-IC",
+          "array": [
+            "(0, volume)"
+          ]
+        }
+      },
+      {
+        "name": "bag-IC_internal_energy",
+        "part_of": "AIRBAG",
+        "x": {
+          "type": "AIRBAG",
+          "ID": "bag-IC",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "AIRBAG",
+          "ID": "bag-IC",
+          "array": [
+            "(0, internal_energy)"
+          ]
+        }
+      },
+      {
+        "name": "occ-IC_resultant_force",
+        "part_of": "AIRBAG",
+        "x": {
+          "type": "CONTACT",
+          "ID": "occ-IC",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "CONTACT",
+          "ID": "occ-IC",
+          "array": [
+            "(0, resultant_force)"
+          ]
+        }
+      },
+      {
+        "name": "n11102596_x_coordinate",
+        "part_of": "LOADS",
+        "x": {
+          "type": "NODE",
+          "ID": "n11102596",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "NODE",
+          "ID": "n11102596",
+          "array": [
+            "(0, x_coordinate)"
+          ]
+        }
+      },
+      {
+        "name": "n11102596_y_coordinate",
+        "part_of": "LOADS",
+        "x": {
+          "type": "NODE",
+          "ID": "n11102596",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "NODE",
+          "ID": "n11102596",
+          "array": [
+            "(0, y_coordinate)"
+          ]
+        }
+      },
+      {
+        "name": "n11102596_z_coordinate",
+        "part_of": "LOADS",
+        "x": {
+          "type": "NODE",
+          "ID": "n11102596",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "NODE",
+          "ID": "n11102596",
+          "array": [
+            "(0, z_coordinate)"
+          ]
+        }
+      },
+      {
+        "name": "n11104482_x_coordinate",
+        "part_of": "LOADS",
+        "x": {
+          "type": "NODE",
+          "ID": "n11104482",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "NODE",
+          "ID": "n11104482",
+          "array": [
+            "(0, x_coordinate)"
+          ]
+        }
+      },
+      {
+        "name": "n11104482_y_coordinate",
+        "part_of": "LOADS",
+        "x": {
+          "type": "NODE",
+          "ID": "n11104482",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "NODE",
+          "ID": "n11104482",
+          "array": [
+            "(0, y_coordinate)"
+          ]
+        }
+      },
+      {
+        "name": "n11104482_z_coordinate",
+        "part_of": "LOADS",
+        "x": {
+          "type": "NODE",
+          "ID": "n11104482",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "NODE",
+          "ID": "n11104482",
+          "array": [
+            "(0, z_coordinate)"
+          ]
+        }
+      },
+      {
+        "name": "n11090010_x_coordinate",
+        "part_of": "LOADS",
+        "x": {
+          "type": "NODE",
+          "ID": "n11090010",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "NODE",
+          "ID": "n11090010",
+          "array": [
+            "(0, x_coordinate)"
+          ]
+        }
+      },
+      {
+        "name": "n11090010_y_coordinate",
+        "part_of": "LOADS",
+        "x": {
+          "type": "NODE",
+          "ID": "n11090010",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "NODE",
+          "ID": "n11090010",
+          "array": [
+            "(0, y_coordinate)"
+          ]
+        }
+      },
+      {
+        "name": "n11090010_z_coordinate",
+        "part_of": "LOADS",
+        "x": {
+          "type": "NODE",
+          "ID": "n11090010",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "NODE",
+          "ID": "n11090010",
+          "array": [
+            "(0, z_coordinate)"
+          ]
+        }
+      },
+      {
+        "name": "n11090010_x_acceleration",
+        "part_of": "LOADS",
+        "x": {
+          "type": "NODE",
+          "ID": "n11090010",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "NODE",
+          "ID": "n11090010",
+          "array": [
+            "(0, x_acceleration)"
+          ]
+        }
+      },
+      {
+        "name": "n11090010_y_acceleration",
+        "part_of": "LOADS",
+        "x": {
+          "type": "NODE",
+          "ID": "n11090010",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "NODE",
+          "ID": "n11090010",
+          "array": [
+            "(0, y_acceleration)"
+          ]
+        }
+      },
+      {
+        "name": "n11090010_z_acceleration",
+        "part_of": "LOADS",
+        "x": {
+          "type": "NODE",
+          "ID": "n11090010",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "NODE",
+          "ID": "n11090010",
+          "array": [
+            "(0, z_acceleration)"
+          ]
+        }
+      },
+      {
+        "name": "n11090000_rx_velocity",
+        "part_of": "LOADS",
+        "x": {
+          "type": "NODE",
+          "ID": "n11090000",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "NODE",
+          "ID": "n11090000",
+          "array": [
+            "(0, rx_velocity)"
+          ]
+        }
+      },
+      {
+        "name": "n11090000_ry_velocity",
+        "part_of": "LOADS",
+        "x": {
+          "type": "NODE",
+          "ID": "n11090000",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "NODE",
+          "ID": "n11090000",
+          "array": [
+            "(0, ry_velocity)"
+          ]
+        }
+      },
+      {
+        "name": "n11090000_rz_velocity",
+        "part_of": "LOADS",
+        "x": {
+          "type": "NODE",
+          "ID": "n11090000",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "NODE",
+          "ID": "n11090000",
+          "array": [
+            "(0, rz_velocity)"
+          ]
+        }
+      },
+      {
+        "name": "n11090000_rx_acceleration",
+        "part_of": "LOADS",
+        "x": {
+          "type": "NODE",
+          "ID": "n11090000",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "NODE",
+          "ID": "n11090000",
+          "array": [
+            "(0, rx_acceleration)"
+          ]
+        }
+      },
+      {
+        "name": "n11090000_ry_acceleration",
+        "part_of": "LOADS",
+        "x": {
+          "type": "NODE",
+          "ID": "n11090000",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "NODE",
+          "ID": "n11090000",
+          "array": [
+            "(0, ry_acceleration)"
+          ]
+        }
+      },
+      {
+        "name": "n11090000_rz_acceleration",
+        "part_of": "LOADS",
+        "x": {
+          "type": "NODE",
+          "ID": "n11090000",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "NODE",
+          "ID": "n11090000",
+          "array": [
+            "(0, rz_acceleration)"
+          ]
+        }
+      },
+      {
+        "name": "s9200105_x_force",
+        "part_of": "LOADS",
+        "x": {
+          "type": "CROSS_SECTION",
+          "ID": "s9200105",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "CROSS_SECTION",
+          "ID": "s9200105",
+          "array": [
+            "(0, x_force)"
+          ]
+        }
+      },
+      {
+        "name": "s9200105_y_force",
+        "part_of": "LOADS",
+        "x": {
+          "type": "CROSS_SECTION",
+          "ID": "s9200105",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "CROSS_SECTION",
+          "ID": "s9200105",
+          "array": [
+            "(0, y_force)"
+          ]
+        }
+      },
+      {
+        "name": "s9200105_z_force",
+        "part_of": "LOADS",
+        "x": {
+          "type": "CROSS_SECTION",
+          "ID": "s9200105",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "CROSS_SECTION",
+          "ID": "s9200105",
+          "array": [
+            "(0, z_force)"
+          ]
+        }
+      },
+      {
+        "name": "s9200105_x_moment",
+        "part_of": "LOADS",
+        "x": {
+          "type": "CROSS_SECTION",
+          "ID": "s9200105",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "CROSS_SECTION",
+          "ID": "s9200105",
+          "array": [
+            "(0, x_moment)"
+          ]
+        }
+      },
+      {
+        "name": "s9200105_y_moment",
+        "part_of": "LOADS",
+        "x": {
+          "type": "CROSS_SECTION",
+          "ID": "s9200105",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "CROSS_SECTION",
+          "ID": "s9200105",
+          "array": [
+            "(0, y_moment)"
+          ]
+        }
+      },
+      {
+        "name": "s9200105_z_moment",
+        "part_of": "LOADS",
+        "x": {
+          "type": "CROSS_SECTION",
+          "ID": "s9200105",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "CROSS_SECTION",
+          "ID": "s9200105",
+          "array": [
+            "(0, z_moment)"
+          ]
+        }
+      },
+      {
+        "name": "s9200105_x_centroid",
+        "part_of": "LOADS",
+        "x": {
+          "type": "CROSS_SECTION",
+          "ID": "s9200105",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "CROSS_SECTION",
+          "ID": "s9200105",
+          "array": [
+            "(0, x_centroid)"
+          ]
+        }
+      },
+      {
+        "name": "s9200105_y_centroid",
+        "part_of": "LOADS",
+        "x": {
+          "type": "CROSS_SECTION",
+          "ID": "s9200105",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "CROSS_SECTION",
+          "ID": "s9200105",
+          "array": [
+            "(0, y_centroid)"
+          ]
+        }
+      },
+      {
+        "name": "s9200105_z_centroid",
+        "part_of": "LOADS",
+        "x": {
+          "type": "CROSS_SECTION",
+          "ID": "s9200105",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "CROSS_SECTION",
+          "ID": "s9200105",
+          "array": [
+            "(0, z_centroid)"
+          ]
+        }
+      },
+      {
+        "name": "s9200106_x_force",
+        "part_of": "LOADS",
+        "x": {
+          "type": "CROSS_SECTION",
+          "ID": "s9200106",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "CROSS_SECTION",
+          "ID": "s9200106",
+          "array": [
+            "(0, x_force)"
+          ]
+        }
+      },
+      {
+        "name": "s9200106_y_force",
+        "part_of": "LOADS",
+        "x": {
+          "type": "CROSS_SECTION",
+          "ID": "s9200106",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "CROSS_SECTION",
+          "ID": "s9200106",
+          "array": [
+            "(0, y_force)"
+          ]
+        }
+      },
+      {
+        "name": "s9200106_z_force",
+        "part_of": "LOADS",
+        "x": {
+          "type": "CROSS_SECTION",
+          "ID": "s9200106",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "CROSS_SECTION",
+          "ID": "s9200106",
+          "array": [
+            "(0, z_force)"
+          ]
+        }
+      },
+      {
+        "name": "s9200106_x_moment",
+        "part_of": "LOADS",
+        "x": {
+          "type": "CROSS_SECTION",
+          "ID": "s9200106",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "CROSS_SECTION",
+          "ID": "s9200106",
+          "array": [
+            "(0, x_moment)"
+          ]
+        }
+      },
+      {
+        "name": "s9200106_y_moment",
+        "part_of": "LOADS",
+        "x": {
+          "type": "CROSS_SECTION",
+          "ID": "s9200106",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "CROSS_SECTION",
+          "ID": "s9200106",
+          "array": [
+            "(0, y_moment)"
+          ]
+        }
+      },
+      {
+        "name": "s9200106_z_moment",
+        "part_of": "LOADS",
+        "x": {
+          "type": "CROSS_SECTION",
+          "ID": "s9200106",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "CROSS_SECTION",
+          "ID": "s9200106",
+          "array": [
+            "(0, z_moment)"
+          ]
+        }
+      },
+      {
+        "name": "s9200106_x_centroid",
+        "part_of": "LOADS",
+        "x": {
+          "type": "CROSS_SECTION",
+          "ID": "s9200106",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "CROSS_SECTION",
+          "ID": "s9200106",
+          "array": [
+            "(0, x_centroid)"
+          ]
+        }
+      },
+      {
+        "name": "s9200106_y_centroid",
+        "part_of": "LOADS",
+        "x": {
+          "type": "CROSS_SECTION",
+          "ID": "s9200106",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "CROSS_SECTION",
+          "ID": "s9200106",
+          "array": [
+            "(0, y_centroid)"
+          ]
+        }
+      },
+      {
+        "name": "s9200106_z_centroid",
+        "part_of": "LOADS",
+        "x": {
+          "type": "CROSS_SECTION",
+          "ID": "s9200106",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "CROSS_SECTION",
+          "ID": "s9200106",
+          "array": [
+            "(0, z_centroid)"
+          ]
+        }
+      },
+      {
+        "name": "s9200102_x_force",
+        "part_of": "LOADS",
+        "x": {
+          "type": "CROSS_SECTION",
+          "ID": "s9200102",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "CROSS_SECTION",
+          "ID": "s9200102",
+          "array": [
+            "(0, x_force)"
+          ]
+        }
+      },
+      {
+        "name": "s9200102_y_force",
+        "part_of": "LOADS",
+        "x": {
+          "type": "CROSS_SECTION",
+          "ID": "s9200102",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "CROSS_SECTION",
+          "ID": "s9200102",
+          "array": [
+            "(0, y_force)"
+          ]
+        }
+      },
+      {
+        "name": "s9200102_z_force",
+        "part_of": "LOADS",
+        "x": {
+          "type": "CROSS_SECTION",
+          "ID": "s9200102",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "CROSS_SECTION",
+          "ID": "s9200102",
+          "array": [
+            "(0, z_force)"
+          ]
+        }
+      },
+      {
+        "name": "s9200103_x_force",
+        "part_of": "LOADS",
+        "x": {
+          "type": "CROSS_SECTION",
+          "ID": "s9200103",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "CROSS_SECTION",
+          "ID": "s9200103",
+          "array": [
+            "(0, x_force)"
+          ]
+        }
+      },
+      {
+        "name": "s9200103_y_force",
+        "part_of": "LOADS",
+        "x": {
+          "type": "CROSS_SECTION",
+          "ID": "s9200103",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "CROSS_SECTION",
+          "ID": "s9200103",
+          "array": [
+            "(0, y_force)"
+          ]
+        }
+      },
+      {
+        "name": "s9200103_z_force",
+        "part_of": "LOADS",
+        "x": {
+          "type": "CROSS_SECTION",
+          "ID": "s9200103",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "CROSS_SECTION",
+          "ID": "s9200103",
+          "array": [
+            "(0, z_force)"
+          ]
+        }
+      },
+      {
+        "name": "s9200104_x_force",
+        "part_of": "LOADS",
+        "x": {
+          "type": "CROSS_SECTION",
+          "ID": "s9200104",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "CROSS_SECTION",
+          "ID": "s9200104",
+          "array": [
+            "(0, x_force)"
+          ]
+        }
+      },
+      {
+        "name": "s9200104_y_force",
+        "part_of": "LOADS",
+        "x": {
+          "type": "CROSS_SECTION",
+          "ID": "s9200104",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "CROSS_SECTION",
+          "ID": "s9200104",
+          "array": [
+            "(0, y_force)"
+          ]
+        }
+      },
+      {
+        "name": "s9200104_z_force",
+        "part_of": "LOADS",
+        "x": {
+          "type": "CROSS_SECTION",
+          "ID": "s9200104",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "CROSS_SECTION",
+          "ID": "s9200104",
+          "array": [
+            "(0, z_force)"
+          ]
+        }
+      }
+    ]
+  }
+]

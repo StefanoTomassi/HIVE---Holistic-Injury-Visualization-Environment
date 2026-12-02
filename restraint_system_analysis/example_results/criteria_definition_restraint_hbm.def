@@ -136,189 +136,6 @@
         }
       },
       {
-        "name": "DAMAGE_risk_AIS1",
-        "type_of_criteria": "injury",
-        "part_of": "HEAD",
-        "function": {
-          "name": "extended_ccdf_weibull",
-          "param": {
-            "x": {
-              "function": {
-                "name": "DAMAGE",
-                "param": {
-                  "ra_x": {
-                    "type": "NODE",
-                    "ID": "HE-Head-COG-Local",
-                    "array": [
-                      "(0, rx_acceleration)"
-                    ]
-                  },
-                  "ra_y": {
-                    "type": "NODE",
-                    "ID": "HE-Head-COG-Local",
-                    "array": [
-                      "(0, ry_acceleration)"
-                    ]
-                  },
-                  "ra_z": {
-                    "type": "NODE",
-                    "ID": "HE-Head-COG-Local",
-                    "array": [
-                      "(0, rz_acceleration)"
-                    ]
-                  },
-                  "time": {
-                    "type": "NODE",
-                    "ID": "HE-Head-COG-Local",
-                    "array": [
-                      "(0, time)"
-                    ]
-                  },
-                  "mx": 1,
-                  "my": 1,
-                  "mz": 1,
-                  "kxx": 32142,
-                  "kyy": 23493,
-                  "kzz": 16935,
-                  "kxy": 0,
-                  "kyz": 0,
-                  "kxz": 1636.3,
-                  "a0": 0,
-                  "a1": 0.0059148,
-                  "beta": 2.9903
-                }
-              }
-            },
-            "a": -0.93140437,
-            "b": 0.245218244,
-            "c": 0.017,
-            "d": 0.957
-          }
-        }
-      },
-      {
-        "name": "DAMAGE_risk_AIS2",
-        "type_of_criteria": "injury",
-        "part_of": "HEAD",
-        "function": {
-          "name": "extended_ccdf_weibull",
-          "param": {
-            "x": {
-              "function": {
-                "name": "DAMAGE",
-                "param": {
-                  "ra_x": {
-                    "type": "NODE",
-                    "ID": "HE-Head-COG-Local",
-                    "array": [
-                      "(0, rx_acceleration)"
-                    ]
-                  },
-                  "ra_y": {
-                    "type": "NODE",
-                    "ID": "HE-Head-COG-Local",
-                    "array": [
-                      "(0, ry_acceleration)"
-                    ]
-                  },
-                  "ra_z": {
-                    "type": "NODE",
-                    "ID": "HE-Head-COG-Local",
-                    "array": [
-                      "(0, rz_acceleration)"
-                    ]
-                  },
-                  "time": {
-                    "type": "NODE",
-                    "ID": "HE-Head-COG-Local",
-                    "array": [
-                      "(0, time)"
-                    ]
-                  },
-                  "mx": 1,
-                  "my": 1,
-                  "mz": 1,
-                  "kxx": 32142,
-                  "kyy": 23493,
-                  "kzz": 16935,
-                  "kxy": 0,
-                  "kyz": 0,
-                  "kxz": 1636.3,
-                  "a0": 0,
-                  "a1": 0.0059148,
-                  "beta": 2.9903
-                }
-              }
-            },
-            "a": -0.778705069,
-            "b": 0.258064516,
-            "c": 0.017,
-            "d": 0.957
-          }
-        }
-      },
-      {
-        "name": "DAMAGE_risk_AIS4+",
-        "type_of_criteria": "injury",
-        "part_of": "HEAD",
-        "function": {
-          "name": "extended_ccdf_weibull",
-          "param": {
-            "x": {
-              "function": {
-                "name": "DAMAGE",
-                "param": {
-                  "ra_x": {
-                    "type": "NODE",
-                    "ID": "HE-Head-COG-Local",
-                    "array": [
-                      "(0, rx_acceleration)"
-                    ]
-                  },
-                  "ra_y": {
-                    "type": "NODE",
-                    "ID": "HE-Head-COG-Local",
-                    "array": [
-                      "(0, ry_acceleration)"
-                    ]
-                  },
-                  "ra_z": {
-                    "type": "NODE",
-                    "ID": "HE-Head-COG-Local",
-                    "array": [
-                      "(0, rz_acceleration)"
-                    ]
-                  },
-                  "time": {
-                    "type": "NODE",
-                    "ID": "HE-Head-COG-Local",
-                    "array": [
-                      "(0, time)"
-                    ]
-                  },
-                  "mx": 1,
-                  "my": 1,
-                  "mz": 1,
-                  "kxx": 32142,
-                  "kyy": 23493,
-                  "kzz": 16935,
-                  "kxy": 0,
-                  "kyz": 0,
-                  "kxz": 1636.3,
-                  "a0": 0,
-                  "a1": 0.0059148,
-                  "beta": 2.9903
-                }
-              }
-            },
-            "a": -0.436955775,
-            "b": 0.16526194,
-            "c": 0.017,
-            "d": 0.957
-          }
-        }
-      },
-      {
         "name": "NIC_max",
         "type_of_criteria": "injury",
         "part_of": "NECK",
@@ -896,53 +713,362 @@
         }
       },
       {
-        "name": "shoulder_peak_belt_force",
+        "name": "LX-Bone-Femur-Cortical-Proximal-L_99PS",
         "type_of_criteria": "injury",
-        "part_of": "BELT",
+        "part_of": "LOWER",
         "function": {
-          "name": "max",
+          "name": "percentile",
           "param": {
-            "data_vector": {
-              "type": "SEAT_BELT",
-              "ID": "shoulder",
-              "array": [
-                "(0, belt_force)"
-              ]
-            }
+            "object_data": {
+              "type": "OBJECT",
+              "ID": "LX-Bone-Femur-Cortical-Proximal-L",
+              "strain_stress": "Strain"
+            },
+            "integration_point": "Mean",
+            "selection_tension_compression": "Overall",
+            "percentile": 0.99
           }
         }
       },
       {
-        "name": "lap_peak_belt_force",
+        "name": "LX-Bone-Femur-Cortical-Proximal-L_MPS",
         "type_of_criteria": "injury",
-        "part_of": "BELT",
+        "part_of": "LOWER",
         "function": {
-          "name": "max",
+          "name": "percentile",
           "param": {
-            "data_vector": {
-              "type": "SEAT_BELT",
-              "ID": "lap",
-              "array": [
-                "(0, belt_force)"
-              ]
-            }
+            "object_data": {
+              "type": "OBJECT",
+              "ID": "LX-Bone-Femur-Cortical-Proximal-L",
+              "strain_stress": "Strain"
+            },
+            "integration_point": "Mean",
+            "selection_tension_compression": "Overall",
+            "percentile": 1.0
           }
         }
       },
       {
-        "name": "webbing_peak_belt_force",
+        "name": "LX-Bone-Femur-Cortical-Proximal-R_99PS",
         "type_of_criteria": "injury",
-        "part_of": "BELT",
+        "part_of": "LOWER",
         "function": {
-          "name": "max",
+          "name": "percentile",
           "param": {
-            "data_vector": {
-              "type": "SEAT_BELT",
-              "ID": "webbing",
-              "array": [
-                "(0, belt_force)"
-              ]
-            }
+            "object_data": {
+              "type": "OBJECT",
+              "ID": "LX-Bone-Femur-Cortical-Proximal-R",
+              "strain_stress": "Strain"
+            },
+            "integration_point": "Mean",
+            "selection_tension_compression": "Overall",
+            "percentile": 0.99
+          }
+        }
+      },
+      {
+        "name": "LX-Bone-Femur-Cortical-Proximal-R_MPS",
+        "type_of_criteria": "injury",
+        "part_of": "LOWER",
+        "function": {
+          "name": "percentile",
+          "param": {
+            "object_data": {
+              "type": "OBJECT",
+              "ID": "LX-Bone-Femur-Cortical-Proximal-R",
+              "strain_stress": "Strain"
+            },
+            "integration_point": "Mean",
+            "selection_tension_compression": "Overall",
+            "percentile": 1.0
+          }
+        }
+      },
+      {
+        "name": "LX-Bone-Femur-Cortical-Shaft-L_99PS",
+        "type_of_criteria": "injury",
+        "part_of": "LOWER",
+        "function": {
+          "name": "percentile",
+          "param": {
+            "object_data": {
+              "type": "OBJECT",
+              "ID": "LX-Bone-Femur-Cortical-Shaft-L",
+              "strain_stress": "Strain"
+            },
+            "integration_point": "Mean",
+            "selection_tension_compression": "Overall",
+            "percentile": 0.99
+          }
+        }
+      },
+      {
+        "name": "LX-Bone-Femur-Cortical-Shaft-L_MPS",
+        "type_of_criteria": "injury",
+        "part_of": "LOWER",
+        "function": {
+          "name": "percentile",
+          "param": {
+            "object_data": {
+              "type": "OBJECT",
+              "ID": "LX-Bone-Femur-Cortical-Shaft-L",
+              "strain_stress": "Strain"
+            },
+            "integration_point": "Mean",
+            "selection_tension_compression": "Overall",
+            "percentile": 1.0
+          }
+        }
+      },
+      {
+        "name": "LX-Bone-Femur-Cortical-Shaft-R_99PS",
+        "type_of_criteria": "injury",
+        "part_of": "LOWER",
+        "function": {
+          "name": "percentile",
+          "param": {
+            "object_data": {
+              "type": "OBJECT",
+              "ID": "LX-Bone-Femur-Cortical-Shaft-R",
+              "strain_stress": "Strain"
+            },
+            "integration_point": "Mean",
+            "selection_tension_compression": "Overall",
+            "percentile": 0.99
+          }
+        }
+      },
+      {
+        "name": "LX-Bone-Femur-Cortical-Shaft-R_MPS",
+        "type_of_criteria": "injury",
+        "part_of": "LOWER",
+        "function": {
+          "name": "percentile",
+          "param": {
+            "object_data": {
+              "type": "OBJECT",
+              "ID": "LX-Bone-Femur-Cortical-Shaft-R",
+              "strain_stress": "Strain"
+            },
+            "integration_point": "Mean",
+            "selection_tension_compression": "Overall",
+            "percentile": 1.0
+          }
+        }
+      },
+      {
+        "name": "LX-Bone-Femur-Cortical-Distal-L_99PS",
+        "type_of_criteria": "injury",
+        "part_of": "LOWER",
+        "function": {
+          "name": "percentile",
+          "param": {
+            "object_data": {
+              "type": "OBJECT",
+              "ID": "LX-Bone-Femur-Cortical-Distal-L",
+              "strain_stress": "Strain"
+            },
+            "integration_point": "Mean",
+            "selection_tension_compression": "Overall",
+            "percentile": 0.99
+          }
+        }
+      },
+      {
+        "name": "LX-Bone-Femur-Cortical-Distal-L_MPS",
+        "type_of_criteria": "injury",
+        "part_of": "LOWER",
+        "function": {
+          "name": "percentile",
+          "param": {
+            "object_data": {
+              "type": "OBJECT",
+              "ID": "LX-Bone-Femur-Cortical-Distal-L",
+              "strain_stress": "Strain"
+            },
+            "integration_point": "Mean",
+            "selection_tension_compression": "Overall",
+            "percentile": 1.0
+          }
+        }
+      },
+      {
+        "name": "LX-Bone-Femur-Cortical-Distal-R_99PS",
+        "type_of_criteria": "injury",
+        "part_of": "LOWER",
+        "function": {
+          "name": "percentile",
+          "param": {
+            "object_data": {
+              "type": "OBJECT",
+              "ID": "LX-Bone-Femur-Cortical-Distal-R",
+              "strain_stress": "Strain"
+            },
+            "integration_point": "Mean",
+            "selection_tension_compression": "Overall",
+            "percentile": 0.99
+          }
+        }
+      },
+      {
+        "name": "LX-Bone-Femur-Cortical-Distal-R_MPS",
+        "type_of_criteria": "injury",
+        "part_of": "LOWER",
+        "function": {
+          "name": "percentile",
+          "param": {
+            "object_data": {
+              "type": "OBJECT",
+              "ID": "LX-Bone-Femur-Cortical-Distal-R",
+              "strain_stress": "Strain"
+            },
+            "integration_point": "Mean",
+            "selection_tension_compression": "Overall",
+            "percentile": 1.0
+          }
+        }
+      },
+      {
+        "name": "LX-Bone-Tibia-Cortical-L_99PS",
+        "type_of_criteria": "injury",
+        "part_of": "LOWER",
+        "function": {
+          "name": "percentile",
+          "param": {
+            "object_data": {
+              "type": "OBJECT",
+              "ID": "LX-Bone-Tibia-Cortical-L",
+              "strain_stress": "Strain"
+            },
+            "integration_point": "Mean",
+            "selection_tension_compression": "Overall",
+            "percentile": 0.99
+          }
+        }
+      },
+      {
+        "name": "LX-Bone-Tibia-Cortical-L_MPS",
+        "type_of_criteria": "injury",
+        "part_of": "LOWER",
+        "function": {
+          "name": "percentile",
+          "param": {
+            "object_data": {
+              "type": "OBJECT",
+              "ID": "LX-Bone-Tibia-Cortical-L",
+              "strain_stress": "Strain"
+            },
+            "integration_point": "Mean",
+            "selection_tension_compression": "Overall",
+            "percentile": 1.0
+          }
+        }
+      },
+      {
+        "name": "LX-Bone-Tibia-Cortical-R_99PS",
+        "type_of_criteria": "injury",
+        "part_of": "LOWER",
+        "function": {
+          "name": "percentile",
+          "param": {
+            "object_data": {
+              "type": "OBJECT",
+              "ID": "LX-Bone-Tibia-Cortical-R",
+              "strain_stress": "Strain"
+            },
+            "integration_point": "Mean",
+            "selection_tension_compression": "Overall",
+            "percentile": 0.99
+          }
+        }
+      },
+      {
+        "name": "LX-Bone-Tibia-Cortical-R_MPS",
+        "type_of_criteria": "injury",
+        "part_of": "LOWER",
+        "function": {
+          "name": "percentile",
+          "param": {
+            "object_data": {
+              "type": "OBJECT",
+              "ID": "LX-Bone-Tibia-Cortical-R",
+              "strain_stress": "Strain"
+            },
+            "integration_point": "Mean",
+            "selection_tension_compression": "Overall",
+            "percentile": 1.0
+          }
+        }
+      },
+      {
+        "name": "LX-Bone-Fibula-Cortical-L_99PS",
+        "type_of_criteria": "injury",
+        "part_of": "LOWER",
+        "function": {
+          "name": "percentile",
+          "param": {
+            "object_data": {
+              "type": "OBJECT",
+              "ID": "LX-Bone-Fibula-Cortical-L",
+              "strain_stress": "Strain"
+            },
+            "integration_point": "Mean",
+            "selection_tension_compression": "Overall",
+            "percentile": 0.99
+          }
+        }
+      },
+      {
+        "name": "LX-Bone-Fibula-Cortical-L_MPS",
+        "type_of_criteria": "injury",
+        "part_of": "LOWER",
+        "function": {
+          "name": "percentile",
+          "param": {
+            "object_data": {
+              "type": "OBJECT",
+              "ID": "LX-Bone-Fibula-Cortical-L",
+              "strain_stress": "Strain"
+            },
+            "integration_point": "Mean",
+            "selection_tension_compression": "Overall",
+            "percentile": 1.0
+          }
+        }
+      },
+      {
+        "name": "LX-Bone-Fibula-Cortical-R_99PS",
+        "type_of_criteria": "injury",
+        "part_of": "LOWER",
+        "function": {
+          "name": "percentile",
+          "param": {
+            "object_data": {
+              "type": "OBJECT",
+              "ID": "LX-Bone-Fibula-Cortical-R",
+              "strain_stress": "Strain"
+            },
+            "integration_point": "Mean",
+            "selection_tension_compression": "Overall",
+            "percentile": 0.99
+          }
+        }
+      },
+      {
+        "name": "LX-Bone-Fibula-Cortical-R_MPS",
+        "type_of_criteria": "injury",
+        "part_of": "LOWER",
+        "function": {
+          "name": "percentile",
+          "param": {
+            "object_data": {
+              "type": "OBJECT",
+              "ID": "LX-Bone-Fibula-Cortical-R",
+              "strain_stress": "Strain"
+            },
+            "integration_point": "Mean",
+            "selection_tension_compression": "Overall",
+            "percentile": 1.0
           }
         }
       }
@@ -4024,6 +4150,2886 @@
               }
             }
           }
+        }
+      },
+      {
+        "name": "seg-1018834_belt_force",
+        "part_of": "BELT",
+        "x": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1018834",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1018834",
+          "array": [
+            "(0, belt_force)"
+          ]
+        }
+      },
+      {
+        "name": "seg-1018834_belt_length",
+        "part_of": "BELT",
+        "x": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1018834",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1018834",
+          "array": [
+            "(0, belt_length)"
+          ]
+        }
+      },
+      {
+        "name": "seg-1018836_belt_force",
+        "part_of": "BELT",
+        "x": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1018836",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1018836",
+          "array": [
+            "(0, belt_force)"
+          ]
+        }
+      },
+      {
+        "name": "seg-1018836_belt_length",
+        "part_of": "BELT",
+        "x": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1018836",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1018836",
+          "array": [
+            "(0, belt_length)"
+          ]
+        }
+      },
+      {
+        "name": "seg-1018837_belt_force",
+        "part_of": "BELT",
+        "x": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1018837",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1018837",
+          "array": [
+            "(0, belt_force)"
+          ]
+        }
+      },
+      {
+        "name": "seg-1018837_belt_length",
+        "part_of": "BELT",
+        "x": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1018837",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1018837",
+          "array": [
+            "(0, belt_length)"
+          ]
+        }
+      },
+      {
+        "name": "seg-1018838_belt_force",
+        "part_of": "BELT",
+        "x": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1018838",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1018838",
+          "array": [
+            "(0, belt_force)"
+          ]
+        }
+      },
+      {
+        "name": "seg-1018838_belt_length",
+        "part_of": "BELT",
+        "x": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1018838",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1018838",
+          "array": [
+            "(0, belt_length)"
+          ]
+        }
+      },
+      {
+        "name": "seg-1018840_belt_force",
+        "part_of": "BELT",
+        "x": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1018840",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1018840",
+          "array": [
+            "(0, belt_force)"
+          ]
+        }
+      },
+      {
+        "name": "seg-1018840_belt_length",
+        "part_of": "BELT",
+        "x": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1018840",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1018840",
+          "array": [
+            "(0, belt_length)"
+          ]
+        }
+      },
+      {
+        "name": "seg-1018842_belt_force",
+        "part_of": "BELT",
+        "x": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1018842",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1018842",
+          "array": [
+            "(0, belt_force)"
+          ]
+        }
+      },
+      {
+        "name": "seg-1018842_belt_length",
+        "part_of": "BELT",
+        "x": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1018842",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1018842",
+          "array": [
+            "(0, belt_length)"
+          ]
+        }
+      },
+      {
+        "name": "seg-1018843_belt_force",
+        "part_of": "BELT",
+        "x": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1018843",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1018843",
+          "array": [
+            "(0, belt_force)"
+          ]
+        }
+      },
+      {
+        "name": "seg-1018843_belt_length",
+        "part_of": "BELT",
+        "x": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1018843",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1018843",
+          "array": [
+            "(0, belt_length)"
+          ]
+        }
+      },
+      {
+        "name": "seg-1018845_belt_force",
+        "part_of": "BELT",
+        "x": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1018845",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1018845",
+          "array": [
+            "(0, belt_force)"
+          ]
+        }
+      },
+      {
+        "name": "seg-1018845_belt_length",
+        "part_of": "BELT",
+        "x": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1018845",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1018845",
+          "array": [
+            "(0, belt_length)"
+          ]
+        }
+      },
+      {
+        "name": "seg-1018847_belt_force",
+        "part_of": "BELT",
+        "x": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1018847",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1018847",
+          "array": [
+            "(0, belt_force)"
+          ]
+        }
+      },
+      {
+        "name": "seg-1018847_belt_length",
+        "part_of": "BELT",
+        "x": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1018847",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1018847",
+          "array": [
+            "(0, belt_length)"
+          ]
+        }
+      },
+      {
+        "name": "seg-1018848_belt_force",
+        "part_of": "BELT",
+        "x": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1018848",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1018848",
+          "array": [
+            "(0, belt_force)"
+          ]
+        }
+      },
+      {
+        "name": "seg-1018848_belt_length",
+        "part_of": "BELT",
+        "x": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1018848",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1018848",
+          "array": [
+            "(0, belt_length)"
+          ]
+        }
+      },
+      {
+        "name": "seg-1018849_belt_force",
+        "part_of": "BELT",
+        "x": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1018849",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1018849",
+          "array": [
+            "(0, belt_force)"
+          ]
+        }
+      },
+      {
+        "name": "seg-1018849_belt_length",
+        "part_of": "BELT",
+        "x": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1018849",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1018849",
+          "array": [
+            "(0, belt_length)"
+          ]
+        }
+      },
+      {
+        "name": "seg-1018850_belt_force",
+        "part_of": "BELT",
+        "x": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1018850",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1018850",
+          "array": [
+            "(0, belt_force)"
+          ]
+        }
+      },
+      {
+        "name": "seg-1018850_belt_length",
+        "part_of": "BELT",
+        "x": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1018850",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1018850",
+          "array": [
+            "(0, belt_length)"
+          ]
+        }
+      },
+      {
+        "name": "seg-1018851_belt_force",
+        "part_of": "BELT",
+        "x": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1018851",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1018851",
+          "array": [
+            "(0, belt_force)"
+          ]
+        }
+      },
+      {
+        "name": "seg-1018851_belt_length",
+        "part_of": "BELT",
+        "x": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1018851",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1018851",
+          "array": [
+            "(0, belt_length)"
+          ]
+        }
+      },
+      {
+        "name": "seg-1018852_belt_force",
+        "part_of": "BELT",
+        "x": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1018852",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1018852",
+          "array": [
+            "(0, belt_force)"
+          ]
+        }
+      },
+      {
+        "name": "seg-1018852_belt_length",
+        "part_of": "BELT",
+        "x": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1018852",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1018852",
+          "array": [
+            "(0, belt_length)"
+          ]
+        }
+      },
+      {
+        "name": "seg-1018853_belt_force",
+        "part_of": "BELT",
+        "x": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1018853",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1018853",
+          "array": [
+            "(0, belt_force)"
+          ]
+        }
+      },
+      {
+        "name": "seg-1018853_belt_length",
+        "part_of": "BELT",
+        "x": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1018853",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1018853",
+          "array": [
+            "(0, belt_length)"
+          ]
+        }
+      },
+      {
+        "name": "seg-1018856_belt_force",
+        "part_of": "BELT",
+        "x": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1018856",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1018856",
+          "array": [
+            "(0, belt_force)"
+          ]
+        }
+      },
+      {
+        "name": "seg-1018856_belt_length",
+        "part_of": "BELT",
+        "x": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1018856",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1018856",
+          "array": [
+            "(0, belt_length)"
+          ]
+        }
+      },
+      {
+        "name": "seg-1018857_belt_force",
+        "part_of": "BELT",
+        "x": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1018857",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1018857",
+          "array": [
+            "(0, belt_force)"
+          ]
+        }
+      },
+      {
+        "name": "seg-1018857_belt_length",
+        "part_of": "BELT",
+        "x": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1018857",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1018857",
+          "array": [
+            "(0, belt_length)"
+          ]
+        }
+      },
+      {
+        "name": "seg-1018858_belt_force",
+        "part_of": "BELT",
+        "x": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1018858",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1018858",
+          "array": [
+            "(0, belt_force)"
+          ]
+        }
+      },
+      {
+        "name": "seg-1018858_belt_length",
+        "part_of": "BELT",
+        "x": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1018858",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1018858",
+          "array": [
+            "(0, belt_length)"
+          ]
+        }
+      },
+      {
+        "name": "seg-1018859_belt_force",
+        "part_of": "BELT",
+        "x": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1018859",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1018859",
+          "array": [
+            "(0, belt_force)"
+          ]
+        }
+      },
+      {
+        "name": "seg-1018859_belt_length",
+        "part_of": "BELT",
+        "x": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1018859",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1018859",
+          "array": [
+            "(0, belt_length)"
+          ]
+        }
+      },
+      {
+        "name": "seg-1018861_belt_force",
+        "part_of": "BELT",
+        "x": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1018861",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1018861",
+          "array": [
+            "(0, belt_force)"
+          ]
+        }
+      },
+      {
+        "name": "seg-1018861_belt_length",
+        "part_of": "BELT",
+        "x": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1018861",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1018861",
+          "array": [
+            "(0, belt_length)"
+          ]
+        }
+      },
+      {
+        "name": "seg-1018862_belt_force",
+        "part_of": "BELT",
+        "x": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1018862",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1018862",
+          "array": [
+            "(0, belt_force)"
+          ]
+        }
+      },
+      {
+        "name": "seg-1018862_belt_length",
+        "part_of": "BELT",
+        "x": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1018862",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1018862",
+          "array": [
+            "(0, belt_length)"
+          ]
+        }
+      },
+      {
+        "name": "seg-1018864_belt_force",
+        "part_of": "BELT",
+        "x": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1018864",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1018864",
+          "array": [
+            "(0, belt_force)"
+          ]
+        }
+      },
+      {
+        "name": "seg-1018864_belt_length",
+        "part_of": "BELT",
+        "x": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1018864",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1018864",
+          "array": [
+            "(0, belt_length)"
+          ]
+        }
+      },
+      {
+        "name": "seg-1018865_belt_force",
+        "part_of": "BELT",
+        "x": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1018865",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1018865",
+          "array": [
+            "(0, belt_force)"
+          ]
+        }
+      },
+      {
+        "name": "seg-1018865_belt_length",
+        "part_of": "BELT",
+        "x": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1018865",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1018865",
+          "array": [
+            "(0, belt_length)"
+          ]
+        }
+      },
+      {
+        "name": "seg-1018866_belt_force",
+        "part_of": "BELT",
+        "x": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1018866",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1018866",
+          "array": [
+            "(0, belt_force)"
+          ]
+        }
+      },
+      {
+        "name": "seg-1018866_belt_length",
+        "part_of": "BELT",
+        "x": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1018866",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1018866",
+          "array": [
+            "(0, belt_length)"
+          ]
+        }
+      },
+      {
+        "name": "seg-1018869_belt_force",
+        "part_of": "BELT",
+        "x": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1018869",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1018869",
+          "array": [
+            "(0, belt_force)"
+          ]
+        }
+      },
+      {
+        "name": "seg-1018869_belt_length",
+        "part_of": "BELT",
+        "x": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1018869",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1018869",
+          "array": [
+            "(0, belt_length)"
+          ]
+        }
+      },
+      {
+        "name": "seg-1018870_belt_force",
+        "part_of": "BELT",
+        "x": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1018870",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1018870",
+          "array": [
+            "(0, belt_force)"
+          ]
+        }
+      },
+      {
+        "name": "seg-1018870_belt_length",
+        "part_of": "BELT",
+        "x": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1018870",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1018870",
+          "array": [
+            "(0, belt_length)"
+          ]
+        }
+      },
+      {
+        "name": "seg-1018871_belt_force",
+        "part_of": "BELT",
+        "x": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1018871",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1018871",
+          "array": [
+            "(0, belt_force)"
+          ]
+        }
+      },
+      {
+        "name": "seg-1018871_belt_length",
+        "part_of": "BELT",
+        "x": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1018871",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1018871",
+          "array": [
+            "(0, belt_length)"
+          ]
+        }
+      },
+      {
+        "name": "seg-1018872_belt_force",
+        "part_of": "BELT",
+        "x": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1018872",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1018872",
+          "array": [
+            "(0, belt_force)"
+          ]
+        }
+      },
+      {
+        "name": "seg-1018872_belt_length",
+        "part_of": "BELT",
+        "x": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1018872",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1018872",
+          "array": [
+            "(0, belt_length)"
+          ]
+        }
+      },
+      {
+        "name": "seg-1018873_belt_force",
+        "part_of": "BELT",
+        "x": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1018873",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1018873",
+          "array": [
+            "(0, belt_force)"
+          ]
+        }
+      },
+      {
+        "name": "seg-1018873_belt_length",
+        "part_of": "BELT",
+        "x": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1018873",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1018873",
+          "array": [
+            "(0, belt_length)"
+          ]
+        }
+      },
+      {
+        "name": "seg-1018875_belt_force",
+        "part_of": "BELT",
+        "x": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1018875",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1018875",
+          "array": [
+            "(0, belt_force)"
+          ]
+        }
+      },
+      {
+        "name": "seg-1018875_belt_length",
+        "part_of": "BELT",
+        "x": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1018875",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1018875",
+          "array": [
+            "(0, belt_length)"
+          ]
+        }
+      },
+      {
+        "name": "seg-1018876_belt_force",
+        "part_of": "BELT",
+        "x": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1018876",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1018876",
+          "array": [
+            "(0, belt_force)"
+          ]
+        }
+      },
+      {
+        "name": "seg-1018876_belt_length",
+        "part_of": "BELT",
+        "x": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1018876",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1018876",
+          "array": [
+            "(0, belt_length)"
+          ]
+        }
+      },
+      {
+        "name": "seg-1018878_belt_force",
+        "part_of": "BELT",
+        "x": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1018878",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1018878",
+          "array": [
+            "(0, belt_force)"
+          ]
+        }
+      },
+      {
+        "name": "seg-1018878_belt_length",
+        "part_of": "BELT",
+        "x": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1018878",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1018878",
+          "array": [
+            "(0, belt_length)"
+          ]
+        }
+      },
+      {
+        "name": "seg-1018882_belt_force",
+        "part_of": "BELT",
+        "x": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1018882",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1018882",
+          "array": [
+            "(0, belt_force)"
+          ]
+        }
+      },
+      {
+        "name": "seg-1018882_belt_length",
+        "part_of": "BELT",
+        "x": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1018882",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1018882",
+          "array": [
+            "(0, belt_length)"
+          ]
+        }
+      },
+      {
+        "name": "seg-1019129_belt_force",
+        "part_of": "BELT",
+        "x": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1019129",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1019129",
+          "array": [
+            "(0, belt_force)"
+          ]
+        }
+      },
+      {
+        "name": "seg-1019129_belt_length",
+        "part_of": "BELT",
+        "x": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1019129",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1019129",
+          "array": [
+            "(0, belt_length)"
+          ]
+        }
+      },
+      {
+        "name": "seg-1019483_belt_force",
+        "part_of": "BELT",
+        "x": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1019483",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1019483",
+          "array": [
+            "(0, belt_force)"
+          ]
+        }
+      },
+      {
+        "name": "seg-1019483_belt_length",
+        "part_of": "BELT",
+        "x": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1019483",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1019483",
+          "array": [
+            "(0, belt_length)"
+          ]
+        }
+      },
+      {
+        "name": "seg-1020267_belt_force",
+        "part_of": "BELT",
+        "x": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1020267",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1020267",
+          "array": [
+            "(0, belt_force)"
+          ]
+        }
+      },
+      {
+        "name": "seg-1020267_belt_length",
+        "part_of": "BELT",
+        "x": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1020267",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1020267",
+          "array": [
+            "(0, belt_length)"
+          ]
+        }
+      },
+      {
+        "name": "seg-1020268_belt_force",
+        "part_of": "BELT",
+        "x": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1020268",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1020268",
+          "array": [
+            "(0, belt_force)"
+          ]
+        }
+      },
+      {
+        "name": "seg-1020268_belt_length",
+        "part_of": "BELT",
+        "x": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1020268",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1020268",
+          "array": [
+            "(0, belt_length)"
+          ]
+        }
+      },
+      {
+        "name": "seg-1020269_belt_force",
+        "part_of": "BELT",
+        "x": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1020269",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1020269",
+          "array": [
+            "(0, belt_force)"
+          ]
+        }
+      },
+      {
+        "name": "seg-1020269_belt_length",
+        "part_of": "BELT",
+        "x": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1020269",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1020269",
+          "array": [
+            "(0, belt_length)"
+          ]
+        }
+      },
+      {
+        "name": "seg-1020270_belt_force",
+        "part_of": "BELT",
+        "x": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1020270",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1020270",
+          "array": [
+            "(0, belt_force)"
+          ]
+        }
+      },
+      {
+        "name": "seg-1020270_belt_length",
+        "part_of": "BELT",
+        "x": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1020270",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1020270",
+          "array": [
+            "(0, belt_length)"
+          ]
+        }
+      },
+      {
+        "name": "seg-1020271_belt_force",
+        "part_of": "BELT",
+        "x": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1020271",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1020271",
+          "array": [
+            "(0, belt_force)"
+          ]
+        }
+      },
+      {
+        "name": "seg-1020271_belt_length",
+        "part_of": "BELT",
+        "x": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1020271",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1020271",
+          "array": [
+            "(0, belt_length)"
+          ]
+        }
+      },
+      {
+        "name": "seg-1020272_belt_force",
+        "part_of": "BELT",
+        "x": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1020272",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1020272",
+          "array": [
+            "(0, belt_force)"
+          ]
+        }
+      },
+      {
+        "name": "seg-1020272_belt_length",
+        "part_of": "BELT",
+        "x": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1020272",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1020272",
+          "array": [
+            "(0, belt_length)"
+          ]
+        }
+      },
+      {
+        "name": "seg-1020666_belt_force",
+        "part_of": "BELT",
+        "x": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1020666",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1020666",
+          "array": [
+            "(0, belt_force)"
+          ]
+        }
+      },
+      {
+        "name": "seg-1020666_belt_length",
+        "part_of": "BELT",
+        "x": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1020666",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1020666",
+          "array": [
+            "(0, belt_length)"
+          ]
+        }
+      },
+      {
+        "name": "seg-1020667_belt_force",
+        "part_of": "BELT",
+        "x": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1020667",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1020667",
+          "array": [
+            "(0, belt_force)"
+          ]
+        }
+      },
+      {
+        "name": "seg-1020667_belt_length",
+        "part_of": "BELT",
+        "x": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1020667",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1020667",
+          "array": [
+            "(0, belt_length)"
+          ]
+        }
+      },
+      {
+        "name": "seg-1020668_belt_force",
+        "part_of": "BELT",
+        "x": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1020668",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1020668",
+          "array": [
+            "(0, belt_force)"
+          ]
+        }
+      },
+      {
+        "name": "seg-1020668_belt_length",
+        "part_of": "BELT",
+        "x": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1020668",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1020668",
+          "array": [
+            "(0, belt_length)"
+          ]
+        }
+      },
+      {
+        "name": "seg-1020669_belt_force",
+        "part_of": "BELT",
+        "x": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1020669",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1020669",
+          "array": [
+            "(0, belt_force)"
+          ]
+        }
+      },
+      {
+        "name": "seg-1020669_belt_length",
+        "part_of": "BELT",
+        "x": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1020669",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1020669",
+          "array": [
+            "(0, belt_length)"
+          ]
+        }
+      },
+      {
+        "name": "seg-1020670_belt_force",
+        "part_of": "BELT",
+        "x": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1020670",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1020670",
+          "array": [
+            "(0, belt_force)"
+          ]
+        }
+      },
+      {
+        "name": "seg-1020670_belt_length",
+        "part_of": "BELT",
+        "x": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1020670",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1020670",
+          "array": [
+            "(0, belt_length)"
+          ]
+        }
+      },
+      {
+        "name": "seg-1020671_belt_force",
+        "part_of": "BELT",
+        "x": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1020671",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1020671",
+          "array": [
+            "(0, belt_force)"
+          ]
+        }
+      },
+      {
+        "name": "seg-1020671_belt_length",
+        "part_of": "BELT",
+        "x": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1020671",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1020671",
+          "array": [
+            "(0, belt_length)"
+          ]
+        }
+      },
+      {
+        "name": "seg-1020672_belt_force",
+        "part_of": "BELT",
+        "x": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1020672",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1020672",
+          "array": [
+            "(0, belt_force)"
+          ]
+        }
+      },
+      {
+        "name": "seg-1020672_belt_length",
+        "part_of": "BELT",
+        "x": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1020672",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1020672",
+          "array": [
+            "(0, belt_length)"
+          ]
+        }
+      },
+      {
+        "name": "seg-1020673_belt_force",
+        "part_of": "BELT",
+        "x": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1020673",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1020673",
+          "array": [
+            "(0, belt_force)"
+          ]
+        }
+      },
+      {
+        "name": "seg-1020673_belt_length",
+        "part_of": "BELT",
+        "x": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1020673",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1020673",
+          "array": [
+            "(0, belt_length)"
+          ]
+        }
+      },
+      {
+        "name": "seg-1020674_belt_force",
+        "part_of": "BELT",
+        "x": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1020674",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1020674",
+          "array": [
+            "(0, belt_force)"
+          ]
+        }
+      },
+      {
+        "name": "seg-1020674_belt_length",
+        "part_of": "BELT",
+        "x": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1020674",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1020674",
+          "array": [
+            "(0, belt_length)"
+          ]
+        }
+      },
+      {
+        "name": "seg-1020675_belt_force",
+        "part_of": "BELT",
+        "x": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1020675",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1020675",
+          "array": [
+            "(0, belt_force)"
+          ]
+        }
+      },
+      {
+        "name": "seg-1020675_belt_length",
+        "part_of": "BELT",
+        "x": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1020675",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1020675",
+          "array": [
+            "(0, belt_length)"
+          ]
+        }
+      },
+      {
+        "name": "seg-1020676_belt_force",
+        "part_of": "BELT",
+        "x": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1020676",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1020676",
+          "array": [
+            "(0, belt_force)"
+          ]
+        }
+      },
+      {
+        "name": "seg-1020676_belt_length",
+        "part_of": "BELT",
+        "x": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1020676",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1020676",
+          "array": [
+            "(0, belt_length)"
+          ]
+        }
+      },
+      {
+        "name": "seg-1020677_belt_force",
+        "part_of": "BELT",
+        "x": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1020677",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1020677",
+          "array": [
+            "(0, belt_force)"
+          ]
+        }
+      },
+      {
+        "name": "seg-1020677_belt_length",
+        "part_of": "BELT",
+        "x": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1020677",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1020677",
+          "array": [
+            "(0, belt_length)"
+          ]
+        }
+      },
+      {
+        "name": "seg-1020678_belt_force",
+        "part_of": "BELT",
+        "x": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1020678",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1020678",
+          "array": [
+            "(0, belt_force)"
+          ]
+        }
+      },
+      {
+        "name": "seg-1020678_belt_length",
+        "part_of": "BELT",
+        "x": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1020678",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1020678",
+          "array": [
+            "(0, belt_length)"
+          ]
+        }
+      },
+      {
+        "name": "seg-1020679_belt_force",
+        "part_of": "BELT",
+        "x": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1020679",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1020679",
+          "array": [
+            "(0, belt_force)"
+          ]
+        }
+      },
+      {
+        "name": "seg-1020679_belt_length",
+        "part_of": "BELT",
+        "x": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1020679",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1020679",
+          "array": [
+            "(0, belt_length)"
+          ]
+        }
+      },
+      {
+        "name": "seg-1074367_belt_force",
+        "part_of": "BELT",
+        "x": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1074367",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1074367",
+          "array": [
+            "(0, belt_force)"
+          ]
+        }
+      },
+      {
+        "name": "seg-1074367_belt_length",
+        "part_of": "BELT",
+        "x": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1074367",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1074367",
+          "array": [
+            "(0, belt_length)"
+          ]
+        }
+      },
+      {
+        "name": "seg-1074368_belt_force",
+        "part_of": "BELT",
+        "x": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1074368",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1074368",
+          "array": [
+            "(0, belt_force)"
+          ]
+        }
+      },
+      {
+        "name": "seg-1074368_belt_length",
+        "part_of": "BELT",
+        "x": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1074368",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1074368",
+          "array": [
+            "(0, belt_length)"
+          ]
+        }
+      },
+      {
+        "name": "seg-1074369_belt_force",
+        "part_of": "BELT",
+        "x": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1074369",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1074369",
+          "array": [
+            "(0, belt_force)"
+          ]
+        }
+      },
+      {
+        "name": "seg-1074369_belt_length",
+        "part_of": "BELT",
+        "x": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1074369",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1074369",
+          "array": [
+            "(0, belt_length)"
+          ]
+        }
+      },
+      {
+        "name": "seg-1074370_belt_force",
+        "part_of": "BELT",
+        "x": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1074370",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1074370",
+          "array": [
+            "(0, belt_force)"
+          ]
+        }
+      },
+      {
+        "name": "seg-1074370_belt_length",
+        "part_of": "BELT",
+        "x": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1074370",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1074370",
+          "array": [
+            "(0, belt_length)"
+          ]
+        }
+      },
+      {
+        "name": "seg-1074371_belt_force",
+        "part_of": "BELT",
+        "x": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1074371",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1074371",
+          "array": [
+            "(0, belt_force)"
+          ]
+        }
+      },
+      {
+        "name": "seg-1074371_belt_length",
+        "part_of": "BELT",
+        "x": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1074371",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1074371",
+          "array": [
+            "(0, belt_length)"
+          ]
+        }
+      },
+      {
+        "name": "seg-1074372_belt_force",
+        "part_of": "BELT",
+        "x": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1074372",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1074372",
+          "array": [
+            "(0, belt_force)"
+          ]
+        }
+      },
+      {
+        "name": "seg-1074372_belt_length",
+        "part_of": "BELT",
+        "x": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1074372",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1074372",
+          "array": [
+            "(0, belt_length)"
+          ]
+        }
+      },
+      {
+        "name": "seg-1074373_belt_force",
+        "part_of": "BELT",
+        "x": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1074373",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1074373",
+          "array": [
+            "(0, belt_force)"
+          ]
+        }
+      },
+      {
+        "name": "seg-1074373_belt_length",
+        "part_of": "BELT",
+        "x": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1074373",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1074373",
+          "array": [
+            "(0, belt_length)"
+          ]
+        }
+      },
+      {
+        "name": "seg-1074374_belt_force",
+        "part_of": "BELT",
+        "x": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1074374",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1074374",
+          "array": [
+            "(0, belt_force)"
+          ]
+        }
+      },
+      {
+        "name": "seg-1074374_belt_length",
+        "part_of": "BELT",
+        "x": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1074374",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1074374",
+          "array": [
+            "(0, belt_length)"
+          ]
+        }
+      },
+      {
+        "name": "seg-1074375_belt_force",
+        "part_of": "BELT",
+        "x": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1074375",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1074375",
+          "array": [
+            "(0, belt_force)"
+          ]
+        }
+      },
+      {
+        "name": "seg-1074375_belt_length",
+        "part_of": "BELT",
+        "x": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1074375",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1074375",
+          "array": [
+            "(0, belt_length)"
+          ]
+        }
+      },
+      {
+        "name": "seg-1074376_belt_force",
+        "part_of": "BELT",
+        "x": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1074376",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1074376",
+          "array": [
+            "(0, belt_force)"
+          ]
+        }
+      },
+      {
+        "name": "seg-1074376_belt_length",
+        "part_of": "BELT",
+        "x": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1074376",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1074376",
+          "array": [
+            "(0, belt_length)"
+          ]
+        }
+      },
+      {
+        "name": "seg-1074377_belt_force",
+        "part_of": "BELT",
+        "x": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1074377",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1074377",
+          "array": [
+            "(0, belt_force)"
+          ]
+        }
+      },
+      {
+        "name": "seg-1074377_belt_length",
+        "part_of": "BELT",
+        "x": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1074377",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1074377",
+          "array": [
+            "(0, belt_length)"
+          ]
+        }
+      },
+      {
+        "name": "seg-1074378_belt_force",
+        "part_of": "BELT",
+        "x": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1074378",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1074378",
+          "array": [
+            "(0, belt_force)"
+          ]
+        }
+      },
+      {
+        "name": "seg-1074378_belt_length",
+        "part_of": "BELT",
+        "x": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1074378",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1074378",
+          "array": [
+            "(0, belt_length)"
+          ]
+        }
+      },
+      {
+        "name": "seg-1074379_belt_force",
+        "part_of": "BELT",
+        "x": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1074379",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1074379",
+          "array": [
+            "(0, belt_force)"
+          ]
+        }
+      },
+      {
+        "name": "seg-1074379_belt_length",
+        "part_of": "BELT",
+        "x": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1074379",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1074379",
+          "array": [
+            "(0, belt_length)"
+          ]
+        }
+      },
+      {
+        "name": "seg-1074380_belt_force",
+        "part_of": "BELT",
+        "x": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1074380",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1074380",
+          "array": [
+            "(0, belt_force)"
+          ]
+        }
+      },
+      {
+        "name": "seg-1074380_belt_length",
+        "part_of": "BELT",
+        "x": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1074380",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1074380",
+          "array": [
+            "(0, belt_length)"
+          ]
+        }
+      },
+      {
+        "name": "seg-1074381_belt_force",
+        "part_of": "BELT",
+        "x": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1074381",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1074381",
+          "array": [
+            "(0, belt_force)"
+          ]
+        }
+      },
+      {
+        "name": "seg-1074381_belt_length",
+        "part_of": "BELT",
+        "x": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1074381",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1074381",
+          "array": [
+            "(0, belt_length)"
+          ]
+        }
+      },
+      {
+        "name": "seg-1074382_belt_force",
+        "part_of": "BELT",
+        "x": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1074382",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1074382",
+          "array": [
+            "(0, belt_force)"
+          ]
+        }
+      },
+      {
+        "name": "seg-1074382_belt_length",
+        "part_of": "BELT",
+        "x": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1074382",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1074382",
+          "array": [
+            "(0, belt_length)"
+          ]
+        }
+      },
+      {
+        "name": "seg-1074383_belt_force",
+        "part_of": "BELT",
+        "x": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1074383",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1074383",
+          "array": [
+            "(0, belt_force)"
+          ]
+        }
+      },
+      {
+        "name": "seg-1074383_belt_length",
+        "part_of": "BELT",
+        "x": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1074383",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1074383",
+          "array": [
+            "(0, belt_length)"
+          ]
+        }
+      },
+      {
+        "name": "seg-1074384_belt_force",
+        "part_of": "BELT",
+        "x": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1074384",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1074384",
+          "array": [
+            "(0, belt_force)"
+          ]
+        }
+      },
+      {
+        "name": "seg-1074384_belt_length",
+        "part_of": "BELT",
+        "x": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1074384",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1074384",
+          "array": [
+            "(0, belt_length)"
+          ]
+        }
+      },
+      {
+        "name": "seg-1074385_belt_force",
+        "part_of": "BELT",
+        "x": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1074385",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1074385",
+          "array": [
+            "(0, belt_force)"
+          ]
+        }
+      },
+      {
+        "name": "seg-1074385_belt_length",
+        "part_of": "BELT",
+        "x": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1074385",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1074385",
+          "array": [
+            "(0, belt_length)"
+          ]
+        }
+      },
+      {
+        "name": "seg-1074386_belt_force",
+        "part_of": "BELT",
+        "x": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1074386",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1074386",
+          "array": [
+            "(0, belt_force)"
+          ]
+        }
+      },
+      {
+        "name": "seg-1074386_belt_length",
+        "part_of": "BELT",
+        "x": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1074386",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1074386",
+          "array": [
+            "(0, belt_length)"
+          ]
+        }
+      },
+      {
+        "name": "seg-1074387_belt_force",
+        "part_of": "BELT",
+        "x": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1074387",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1074387",
+          "array": [
+            "(0, belt_force)"
+          ]
+        }
+      },
+      {
+        "name": "seg-1074387_belt_length",
+        "part_of": "BELT",
+        "x": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1074387",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1074387",
+          "array": [
+            "(0, belt_length)"
+          ]
+        }
+      },
+      {
+        "name": "seg-1074388_belt_force",
+        "part_of": "BELT",
+        "x": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1074388",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1074388",
+          "array": [
+            "(0, belt_force)"
+          ]
+        }
+      },
+      {
+        "name": "seg-1074388_belt_length",
+        "part_of": "BELT",
+        "x": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1074388",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1074388",
+          "array": [
+            "(0, belt_length)"
+          ]
+        }
+      },
+      {
+        "name": "seg-1074389_belt_force",
+        "part_of": "BELT",
+        "x": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1074389",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1074389",
+          "array": [
+            "(0, belt_force)"
+          ]
+        }
+      },
+      {
+        "name": "seg-1074389_belt_length",
+        "part_of": "BELT",
+        "x": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1074389",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1074389",
+          "array": [
+            "(0, belt_length)"
+          ]
+        }
+      },
+      {
+        "name": "seg-1074390_belt_force",
+        "part_of": "BELT",
+        "x": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1074390",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1074390",
+          "array": [
+            "(0, belt_force)"
+          ]
+        }
+      },
+      {
+        "name": "seg-1074390_belt_length",
+        "part_of": "BELT",
+        "x": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1074390",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1074390",
+          "array": [
+            "(0, belt_length)"
+          ]
+        }
+      },
+      {
+        "name": "seg-1074391_belt_force",
+        "part_of": "BELT",
+        "x": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1074391",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1074391",
+          "array": [
+            "(0, belt_force)"
+          ]
+        }
+      },
+      {
+        "name": "seg-1074391_belt_length",
+        "part_of": "BELT",
+        "x": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1074391",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "SEAT_BELT",
+          "ID": "seg-1074391",
+          "array": [
+            "(0, belt_length)"
+          ]
         }
       },
       {
