@@ -581,6 +581,202 @@
       ]
     },
     {
+      "type": "DISCRETE",
+      "name": "knee-MCL1-L",
+      "id": [
+        17274033
+      ]
+    },
+    {
+      "type": "DISCRETE",
+      "name": "knee-MCL2-L",
+      "id": [
+        17274034
+      ]
+    },
+    {
+      "type": "DISCRETE",
+      "name": "knee-MCL3-L",
+      "id": [
+        17274035
+      ]
+    },
+    {
+      "type": "DISCRETE",
+      "name": "knee-MCL4-L",
+      "id": [
+        17274036
+      ]
+    },
+    {
+      "type": "DISCRETE",
+      "name": "knee-LCL1-L",
+      "id": [
+        17274037
+      ]
+    },
+    {
+      "type": "DISCRETE",
+      "name": "knee-LCL2-L",
+      "id": [
+        17274038
+      ]
+    },
+    {
+      "type": "DISCRETE",
+      "name": "knee-LCL3-L",
+      "id": [
+        17274039
+      ]
+    },
+    {
+      "type": "DISCRETE",
+      "name": "knee-LCL4-L",
+      "id": [
+        17274040
+      ]
+    },
+    {
+      "type": "DISCRETE",
+      "name": "knee-aACL-L",
+      "id": [
+        17274041
+      ]
+    },
+    {
+      "type": "DISCRETE",
+      "name": "knee-aPCL-L",
+      "id": [
+        17274043
+      ]
+    },
+    {
+      "type": "DISCRETE",
+      "name": "knee-PL1-L",
+      "id": [
+        17274045
+      ]
+    },
+    {
+      "type": "DISCRETE",
+      "name": "knee-PL2-L",
+      "id": [
+        17274046
+      ]
+    },
+    {
+      "type": "DISCRETE",
+      "name": "knee-PL3-L",
+      "id": [
+        17274047
+      ]
+    },
+    {
+      "type": "DISCRETE",
+      "name": "knee-PL4-L",
+      "id": [
+        17274048
+      ]
+    },
+    {
+      "type": "DISCRETE",
+      "name": "knee-MCL1-R",
+      "id": [
+        17287594
+      ]
+    },
+    {
+      "type": "DISCRETE",
+      "name": "knee-MCL2-R",
+      "id": [
+        17287595
+      ]
+    },
+    {
+      "type": "DISCRETE",
+      "name": "knee-MCL3-R",
+      "id": [
+        17287596
+      ]
+    },
+    {
+      "type": "DISCRETE",
+      "name": "knee-MCL4-R",
+      "id": [
+        17287597
+      ]
+    },
+    {
+      "type": "DISCRETE",
+      "name": "knee-LCL1-R",
+      "id": [
+        17287598
+      ]
+    },
+    {
+      "type": "DISCRETE",
+      "name": "knee-LCL2-R",
+      "id": [
+        17287599
+      ]
+    },
+    {
+      "type": "DISCRETE",
+      "name": "knee-LCL3-R",
+      "id": [
+        17287600
+      ]
+    },
+    {
+      "type": "DISCRETE",
+      "name": "knee-LCL4-R",
+      "id": [
+        17287601
+      ]
+    },
+    {
+      "type": "DISCRETE",
+      "name": "knee-aACL-R",
+      "id": [
+        17287602
+      ]
+    },
+    {
+      "type": "DISCRETE",
+      "name": "knee-aPCL-R",
+      "id": [
+        17287604
+      ]
+    },
+    {
+      "type": "DISCRETE",
+      "name": "knee-PL1-R",
+      "id": [
+        17287606
+      ]
+    },
+    {
+      "type": "DISCRETE",
+      "name": "knee-PL2-R",
+      "id": [
+        17287607
+      ]
+    },
+    {
+      "type": "DISCRETE",
+      "name": "knee-PL3-R",
+      "id": [
+        17287608
+      ]
+    },
+    {
+      "type": "DISCRETE",
+      "name": "knee-PL4-R",
+      "id": [
+        17287609
+      ]
+    },
+    {
       "type": "SEAT_BELT",
       "name": "shoulder",
       "id": [

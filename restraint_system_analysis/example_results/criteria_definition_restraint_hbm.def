@@ -3786,6 +3786,510 @@
         }
       },
       {
+        "name": "knee-MCL1-L_displacement",
+        "part_of": "LOWER",
+        "x": {
+          "type": "DISCRETE",
+          "ID": "knee-MCL1-L",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "DISCRETE",
+          "ID": "knee-MCL1-L",
+          "array": [
+            "(0, displacement)"
+          ]
+        }
+      },
+      {
+        "name": "knee-MCL2-L_displacement",
+        "part_of": "LOWER",
+        "x": {
+          "type": "DISCRETE",
+          "ID": "knee-MCL2-L",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "DISCRETE",
+          "ID": "knee-MCL2-L",
+          "array": [
+            "(0, displacement)"
+          ]
+        }
+      },
+      {
+        "name": "knee-MCL3-L_displacement",
+        "part_of": "LOWER",
+        "x": {
+          "type": "DISCRETE",
+          "ID": "knee-MCL3-L",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "DISCRETE",
+          "ID": "knee-MCL3-L",
+          "array": [
+            "(0, displacement)"
+          ]
+        }
+      },
+      {
+        "name": "knee-MCL4-L_displacement",
+        "part_of": "LOWER",
+        "x": {
+          "type": "DISCRETE",
+          "ID": "knee-MCL4-L",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "DISCRETE",
+          "ID": "knee-MCL4-L",
+          "array": [
+            "(0, displacement)"
+          ]
+        }
+      },
+      {
+        "name": "knee-LCL1-L_displacement",
+        "part_of": "LOWER",
+        "x": {
+          "type": "DISCRETE",
+          "ID": "knee-LCL1-L",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "DISCRETE",
+          "ID": "knee-LCL1-L",
+          "array": [
+            "(0, displacement)"
+          ]
+        }
+      },
+      {
+        "name": "knee-LCL2-L_displacement",
+        "part_of": "LOWER",
+        "x": {
+          "type": "DISCRETE",
+          "ID": "knee-LCL2-L",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "DISCRETE",
+          "ID": "knee-LCL2-L",
+          "array": [
+            "(0, displacement)"
+          ]
+        }
+      },
+      {
+        "name": "knee-LCL3-L_displacement",
+        "part_of": "LOWER",
+        "x": {
+          "type": "DISCRETE",
+          "ID": "knee-LCL3-L",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "DISCRETE",
+          "ID": "knee-LCL3-L",
+          "array": [
+            "(0, displacement)"
+          ]
+        }
+      },
+      {
+        "name": "knee-LCL4-L_displacement",
+        "part_of": "LOWER",
+        "x": {
+          "type": "DISCRETE",
+          "ID": "knee-LCL4-L",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "DISCRETE",
+          "ID": "knee-LCL4-L",
+          "array": [
+            "(0, displacement)"
+          ]
+        }
+      },
+      {
+        "name": "knee-aACL-L_displacement",
+        "part_of": "LOWER",
+        "x": {
+          "type": "DISCRETE",
+          "ID": "knee-aACL-L",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "DISCRETE",
+          "ID": "knee-aACL-L",
+          "array": [
+            "(0, displacement)"
+          ]
+        }
+      },
+      {
+        "name": "knee-aPCL-L_displacement",
+        "part_of": "LOWER",
+        "x": {
+          "type": "DISCRETE",
+          "ID": "knee-aPCL-L",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "DISCRETE",
+          "ID": "knee-aPCL-L",
+          "array": [
+            "(0, displacement)"
+          ]
+        }
+      },
+      {
+        "name": "knee-PL1-L_displacement",
+        "part_of": "LOWER",
+        "x": {
+          "type": "DISCRETE",
+          "ID": "knee-PL1-L",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "DISCRETE",
+          "ID": "knee-PL1-L",
+          "array": [
+            "(0, displacement)"
+          ]
+        }
+      },
+      {
+        "name": "knee-PL2-L_displacement",
+        "part_of": "LOWER",
+        "x": {
+          "type": "DISCRETE",
+          "ID": "knee-PL2-L",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "DISCRETE",
+          "ID": "knee-PL2-L",
+          "array": [
+            "(0, displacement)"
+          ]
+        }
+      },
+      {
+        "name": "knee-PL3-L_displacement",
+        "part_of": "LOWER",
+        "x": {
+          "type": "DISCRETE",
+          "ID": "knee-PL3-L",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "DISCRETE",
+          "ID": "knee-PL3-L",
+          "array": [
+            "(0, displacement)"
+          ]
+        }
+      },
+      {
+        "name": "knee-PL4-L_displacement",
+        "part_of": "LOWER",
+        "x": {
+          "type": "DISCRETE",
+          "ID": "knee-PL4-L",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "DISCRETE",
+          "ID": "knee-PL4-L",
+          "array": [
+            "(0, displacement)"
+          ]
+        }
+      },
+      {
+        "name": "knee-MCL1-R_displacement",
+        "part_of": "LOWER",
+        "x": {
+          "type": "DISCRETE",
+          "ID": "knee-MCL1-R",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "DISCRETE",
+          "ID": "knee-MCL1-R",
+          "array": [
+            "(0, displacement)"
+          ]
+        }
+      },
+      {
+        "name": "knee-MCL2-R_displacement",
+        "part_of": "LOWER",
+        "x": {
+          "type": "DISCRETE",
+          "ID": "knee-MCL2-R",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "DISCRETE",
+          "ID": "knee-MCL2-R",
+          "array": [
+            "(0, displacement)"
+          ]
+        }
+      },
+      {
+        "name": "knee-MCL3-R_displacement",
+        "part_of": "LOWER",
+        "x": {
+          "type": "DISCRETE",
+          "ID": "knee-MCL3-R",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "DISCRETE",
+          "ID": "knee-MCL3-R",
+          "array": [
+            "(0, displacement)"
+          ]
+        }
+      },
+      {
+        "name": "knee-MCL4-R_displacement",
+        "part_of": "LOWER",
+        "x": {
+          "type": "DISCRETE",
+          "ID": "knee-MCL4-R",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "DISCRETE",
+          "ID": "knee-MCL4-R",
+          "array": [
+            "(0, displacement)"
+          ]
+        }
+      },
+      {
+        "name": "knee-LCL1-R_displacement",
+        "part_of": "LOWER",
+        "x": {
+          "type": "DISCRETE",
+          "ID": "knee-LCL1-R",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "DISCRETE",
+          "ID": "knee-LCL1-R",
+          "array": [
+            "(0, displacement)"
+          ]
+        }
+      },
+      {
+        "name": "knee-LCL2-R_displacement",
+        "part_of": "LOWER",
+        "x": {
+          "type": "DISCRETE",
+          "ID": "knee-LCL2-R",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "DISCRETE",
+          "ID": "knee-LCL2-R",
+          "array": [
+            "(0, displacement)"
+          ]
+        }
+      },
+      {
+        "name": "knee-LCL3-R_displacement",
+        "part_of": "LOWER",
+        "x": {
+          "type": "DISCRETE",
+          "ID": "knee-LCL3-R",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "DISCRETE",
+          "ID": "knee-LCL3-R",
+          "array": [
+            "(0, displacement)"
+          ]
+        }
+      },
+      {
+        "name": "knee-LCL4-R_displacement",
+        "part_of": "LOWER",
+        "x": {
+          "type": "DISCRETE",
+          "ID": "knee-LCL4-R",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "DISCRETE",
+          "ID": "knee-LCL4-R",
+          "array": [
+            "(0, displacement)"
+          ]
+        }
+      },
+      {
+        "name": "knee-aACL-R_displacement",
+        "part_of": "LOWER",
+        "x": {
+          "type": "DISCRETE",
+          "ID": "knee-aACL-R",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "DISCRETE",
+          "ID": "knee-aACL-R",
+          "array": [
+            "(0, displacement)"
+          ]
+        }
+      },
+      {
+        "name": "knee-aPCL-R_displacement",
+        "part_of": "LOWER",
+        "x": {
+          "type": "DISCRETE",
+          "ID": "knee-aPCL-R",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "DISCRETE",
+          "ID": "knee-aPCL-R",
+          "array": [
+            "(0, displacement)"
+          ]
+        }
+      },
+      {
+        "name": "knee-PL1-R_displacement",
+        "part_of": "LOWER",
+        "x": {
+          "type": "DISCRETE",
+          "ID": "knee-PL1-R",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "DISCRETE",
+          "ID": "knee-PL1-R",
+          "array": [
+            "(0, displacement)"
+          ]
+        }
+      },
+      {
+        "name": "knee-PL2-R_displacement",
+        "part_of": "LOWER",
+        "x": {
+          "type": "DISCRETE",
+          "ID": "knee-PL2-R",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "DISCRETE",
+          "ID": "knee-PL2-R",
+          "array": [
+            "(0, displacement)"
+          ]
+        }
+      },
+      {
+        "name": "knee-PL3-R_displacement",
+        "part_of": "LOWER",
+        "x": {
+          "type": "DISCRETE",
+          "ID": "knee-PL3-R",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "DISCRETE",
+          "ID": "knee-PL3-R",
+          "array": [
+            "(0, displacement)"
+          ]
+        }
+      },
+      {
+        "name": "knee-PL4-R_displacement",
+        "part_of": "LOWER",
+        "x": {
+          "type": "DISCRETE",
+          "ID": "knee-PL4-R",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "DISCRETE",
+          "ID": "knee-PL4-R",
+          "array": [
+            "(0, displacement)"
+          ]
+        }
+      },
+      {
         "name": "shoulder_belt_force",
         "part_of": "BELT",
         "x": {
