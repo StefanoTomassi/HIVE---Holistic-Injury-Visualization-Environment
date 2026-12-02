@@ -153,13 +153,17 @@ def _shift_slider(side: str, color: str) -> dbc.Row:
     ], className="align-items-center g-2 mb-1")
 
 
-def _shift_controls() -> dbc.Card:
-    return dbc.Card(dbc.CardBody([
-        html.Div(["Time shift of the curves", rp._info(SHIFT_HELP, "compare-info-shift")],
-                 className="small text-muted mb-1"),
-        _shift_slider("A", A_COLOR),
-        _shift_slider("B", B_COLOR),
-    ], className="py-2"), className="mt-3")
+def _shift_controls() -> html.Div:
+    """Folded away under one link: most comparisons need no time shift."""
+    return html.Div([
+        dbc.Button(["Align the runs in time… ", rp._info(SHIFT_HELP, "compare-info-shift")],
+                   id="compare-shift-toggle", color="link", size="sm",
+                   className="p-0 small"),
+        dbc.Collapse(dbc.Card(dbc.CardBody([
+            _shift_slider("A", A_COLOR),
+            _shift_slider("B", B_COLOR),
+        ], className="py-2"), className="mt-1"), id="compare-shift-collapse", is_open=False),
+    ], className="mt-2")
 
 
 layout = html.Div([
@@ -178,13 +182,13 @@ layout = html.Div([
     dcc.Loading(html.Div([
         html.Div(id="compare-verdict", className="mt-3"),
         html.Div([
-            _shift_controls(),
             dbc.Tabs([dbc.Tab(label=label, tab_id=key) for key, label in TABS],
                      id="compare-tab", active_tab=OVERVIEW, className="mt-4"),
+            _shift_controls(),
             html.Div(id="compare-tab-content", className="pt-3"),
         ], id="compare-details", style={"display": "none"}),
     ]), type="default"),
-], style={"maxWidth": "1200px"})
+])
 
 register_page(__name__, path=COMPARE_PAGE_PATH, name="Compare simulations",
               title="Compare simulations", layout=layout)
@@ -285,8 +289,15 @@ def _info_line(prefix: str, side: str, folder: Optional[str]) -> Tuple[list, dic
 
 
 # --- verdict ---------------------------------------------------------------------------
-def _headline(rows: Sequence[cmp.Row]) -> Optional[cmp.Row]:
-    """The first row of a region that has a value on both sides."""
+def _headline(rows: Sequence[cmp.Row], verdict: Optional[str] = None) -> Optional[cmp.Row]:
+    """The row behind a region's verdict: of the rows with that verdict (for
+    "mixed": the worse ones), the one that changed most; else the first row
+    that has a value on both sides."""
+    wanted = cmp.WORSE if verdict == "mixed" else verdict
+    deciding = [r for r in rows if r.verdict == wanted and r.change is not None]
+    if deciding:
+        return max(deciding, key=lambda r: abs(r.relative) if r.relative is not None
+                   else abs(r.change) / 100.0)
     for row in rows:
         if row.a is not None and row.b is not None and row.verdict != cmp.NOT_COMPARABLE:
             return row
@@ -295,7 +306,7 @@ def _headline(rows: Sequence[cmp.Row]) -> Optional[cmp.Row]:
 
 def _tile(region: str, verdict: str, rows: Sequence[cmp.Row]) -> dbc.Col:
     text, color, symbol = VERDICT_LOOK.get(verdict, VERDICT_LOOK[cmp.NOT_COMPARABLE])
-    head = _headline(rows)
+    head = _headline(rows, verdict)
     detail = ([html.Div(head.item.label, className="text-muted text-truncate",
                         title=head.item.label),
                html.Div([html.Span(cmp.format_value(head.a, head.item),
@@ -315,7 +326,7 @@ def _tile(region: str, verdict: str, rows: Sequence[cmp.Row]) -> dbc.Col:
         title=f"Show the {region.lower()} values and charts",
         className="h-100 p-2 border bg-body shadow-sm",
         style=dict(_CARD, cursor="pointer", borderLeft=f"4px solid {color}")),
-        xs=6, md=4, xl=2)
+        xs=6, md=4, xl=True)   # wide screens: all regions in one row
 
 
 def _verdict(rows: Sequence[cmp.Row], a: dict, b: dict) -> html.Div:
@@ -438,6 +449,51 @@ def overlay(figure_a: go.Figure, figure_b: go.Figure,
     return out
 
 
+def overlay_panels(figure_a: go.Figure, figure_b: go.Figure, shift_a: float = 0.0,
+                   shift_b: float = 0.0, columns: int = 3) -> go.Figure:
+    """Small multiples for charts with many lines: one panel per line name, A
+    solid (blue) and B dashed (orange) in it, shared time axis. Fourteen lines
+    in one chart (seven per run) cannot be told apart; seven panels can."""
+    from plotly.subplots import make_subplots
+
+    def by_name(figure):
+        # the name without the numbers some charts add to it ("label · 514 mm at start")
+        return {(t.meta if isinstance(t.meta, str) and t.meta else t.name): t
+                for t in figure.data if t.name}
+
+    lines_a, lines_b = by_name(figure_a), by_name(figure_b)
+    names = list(lines_a) + [n for n in lines_b if n not in lines_a]
+    if not names:
+        return overlay(figure_a, figure_b, shift_a, shift_b)
+    rows = (len(names) + columns - 1) // columns
+    out = make_subplots(rows=rows, cols=columns, shared_xaxes=True,
+                        subplot_titles=names, vertical_spacing=0.12 / max(rows - 1, 1) + 0.04,
+                        horizontal_spacing=0.06)
+    for index, name in enumerate(names):
+        row, col = index // columns + 1, index % columns + 1
+        for side, lines, color, dash, shift in (("A", lines_a, A_COLOR, None, shift_a),
+                                                ("B", lines_b, B_COLOR, "dash", shift_b)):
+            trace = lines.get(name)
+            if trace is None:
+                continue
+            out.add_trace(go.Scattergl(
+                x=_shifted(trace.x, shift), y=trace.y, mode="lines", name=side,
+                legendgroup=side, showlegend=index == 0,
+                line=dict(color=color, dash=dash, width=2 if side == "A" else 2.5),
+                hovertemplate=f"{side} · %{{y:.3g}}<extra>{name}</extra>"), row=row, col=col)
+    for annotation in out.layout.annotations:      # the panel titles
+        annotation.font = dict(size=11)
+    title = figure_a.layout.title.text or figure_b.layout.title.text
+    y_title = figure_a.layout.yaxis.title.text or figure_b.layout.yaxis.title.text
+    x_title = figure_a.layout.xaxis.title.text or figure_b.layout.xaxis.title.text or "time [ms]"
+    out.update_layout(title=title, height=(230 if columns <= 3 else 190) * rows + 140,
+                      **rp.GRAPH_LAYOUT)
+    for row in range(1, rows + 1):
+        out.update_yaxes(title_text=y_title, row=row, col=1)
+    out.update_xaxes(title_text=x_title, row=rows)
+    return out
+
+
 def _hic_compare(values_a: Dict[str, float], values_b: Dict[str, float]) -> go.Figure:
     hics = [rp._get(v, "HIC15") for v in (values_a, values_b)]
     figure = rp._hic_risk_figure(max([h for h in hics if h] or [0]) or None)
@@ -496,13 +552,17 @@ def _tab_content(tab: str, a: dict, b: dict, shift_a: float = 0.0,
     sa, sb = a["store"], b["store"]
     va, vb = a["chart_values"], b["chart_values"]  # without values that are not valid
     pair = lambda make: overlay(make(sa), make(sb), shift_a, shift_b)  # noqa: E731
+    panels = lambda make, columns=3: overlay_panels(  # noqa: E731
+        make(sa), make(sb), shift_a, shift_b, columns)
+    # charts against something else than time (pay-out): the time shift does not apply
+    unshifted = lambda make: overlay(make(sa), make(sb))  # noqa: E731
     if tab == "head":
         return [
             _graph(_hic_compare(va, vb), "hic"),
             _graph(pair(lambda s: rp._time_figure(
                 rp._signals(s, rp.HEAD, r"resultant_acceleration"),
                 "Head acceleration", "acceleration")), "head_acc"),
-            _graph(pair(lambda s: rp._time_figure(
+            _graph(panels(lambda s: rp._time_figure(
                 rp._signals(s, rp.HEAD, r"head_r[xyz]_velocity"),
                 "Head rotation speed", "angular velocity")), "head_omega"),
         ]
@@ -523,9 +583,9 @@ def _tab_content(tab: str, a: dict, b: dict, shift_a: float = 0.0,
         ]
     if tab == "spine":
         return [
-            _graph(pair(lambda s: rp._time_figure(rp._signals(s, rp.LOWER, r"_axial$"),
-                                                  "Thoracic spine disc forces", "force")),
-                   "spine"),
+            _graph(panels(lambda s: rp._time_figure(rp._signals(s, rp.LOWER, r"_axial$"),
+                                                    "Thoracic spine disc forces", "force"),
+                          columns=4), "spine"),
         ]
     if tab == "airbag":
         figures = [pair(lambda s, i=i: rp._airbag_figures(s)[i])
@@ -533,16 +593,18 @@ def _tab_content(tab: str, a: dict, b: dict, shift_a: float = 0.0,
         return [_graph(figure, f"airbag_{i}") for i, figure in enumerate(figures)]
     if tab == "belt":
         return [
-            _graph(pair(lambda s: rp._belt_force_figure(s, {})), "belt_force"),
-            _graph(pair(lambda s: rp._limiter_force_figure(s, {})), "limiter_force"),
             _graph(pair(lambda s: rp._retractor_figure(s, {})), "retractor"),
-            _graph(pair(rp._limiter_energy_figure), "limiter"),
-            _graph(pair(rp._belt_anchor_figure), "anchors"),
-            _graph(pair(rp._fabric_energy_figure), "fabric"),
+            _graph(panels(lambda s: rp._belt_force_figure(s, {})), "belt_force"),
+            _graph(unshifted(lambda s: rp._limiter_curve_figure(
+                s, rp._values(rp._load_status(s)))), "limiter_curve"),
+            _graph(panels(lambda s: rp._belt_section_figures(
+                s, rp._values(rp._load_status(s)))[0]), "section_length"),
+            _graph(panels(lambda s: rp._belt_section_figures(
+                s, rp._values(rp._load_status(s)))[1]), "section_energy"),
         ]
     if tab == "quality":
         return [
-            _graph(pair(lambda s: rp._quality_figure(
+            _graph(panels(lambda s: rp._quality_figure(
                 s, ("total_energy", "kinetic_energy", "internal_energy"),
                 "Energy balance of the whole model", "energy [kJ]", scale=1e-3)), "energy"),
             _graph(pair(lambda s: rp._quality_figure(s, ("energy_ratio",), "Energy ratio",
@@ -560,6 +622,14 @@ def _tab_content(tab: str, a: dict, b: dict, shift_a: float = 0.0,
     return []
 
 
+def _has_lines(figure) -> bool:
+    """A chart with at least one curve that has data (others are left out)."""
+    for trace in getattr(figure, "data", ()) or ():
+        if trace.x is not None and len(trace.x):
+            return True
+    return False
+
+
 #: tab -> chart group of :func:`_tab_content`
 _CHART_KEYS = {cmp.HEAD: "head", cmp.NECK: "neck", cmp.THORAX: "chest", cmp.LOWER: "lower",
                cmp.SPINE: "spine", cmp.BELT: "belt", cmp.AIRBAG: "airbag",
@@ -571,9 +641,13 @@ def _tab(tab: str, a: dict, b: dict, rows: Sequence[cmp.Row],
     if tab == OVERVIEW:
         return [_table(rows, a["name"], b["name"], cmp.REGIONS)]
     content = []
-    if tab in cmp.REGIONS:
+    if tab in cmp.REGIONS and any(r.item.region == tab for r in rows):
         content.append(_table(rows, a["name"], b["name"], (tab,)))
-    charts = _tab_content(_CHART_KEYS.get(tab, ""), a, b, shift_a, shift_b)
+    charts = [c for c in _tab_content(_CHART_KEYS.get(tab, ""), a, b, shift_a, shift_b)
+              if not isinstance(c, dcc.Graph) or _has_lines(c.figure)]
+    if not charts and tab != OVERVIEW and _CHART_KEYS.get(tab):
+        content.append(html.Div("Neither run has time histories for this part.",
+                                className="small text-muted"))
     if charts:
         moved = [f"{side} moved by {shift:+g} ms" for side, shift in
                  (("A", shift_a), ("B", shift_b)) if shift and tab != "motion"]
@@ -718,6 +792,12 @@ def _register_study_bar(app: Dash, prefix: str, store_id: str) -> None:
 
 
 def register_callbacks(app: Dash) -> None:
+    @app.callback(Output("compare-shift-collapse", "is_open"),
+                  Input("compare-shift-toggle", "n_clicks"),
+                  State("compare-shift-collapse", "is_open"), prevent_initial_call=True)
+    def toggle_shift(_clicks, is_open):
+        return not is_open
+
     from GUI.layout.pages.project_page import PROJECT_STORE_ID
 
     _register_study_bar(app, PAGE, PROJECT_STORE_ID)

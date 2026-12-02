@@ -82,12 +82,8 @@ layout = html.Div([
     # the app layout, so it alone does not trigger them).
     dcc.Store(id="project-page-opened", data=True),
     dbc.Card(dbc.CardBody([
-        html.P(["Every simulation you analysed, with its results stored. ",
-                html.B("Show results"), " opens them at once, without running Dynasaur "
-                "again. ", html.B("Tick two"), " and press ", html.B("Compare selected"),
-                " to put them side by side. To add a simulation, press ",
-                html.I("Run restraint system analysis"), " on the main page and choose "
-                "this workspace and a study in step 4."], className="card-text"),
+        html.P("The simulations you analyse are kept here with their results, so you "
+               "can open them again or compare them.", className="card-text"),
         dbc.Row([
             dbc.Col(html.Span("Workspace", className="fw-bold small"), width="auto",
                     style={"minWidth": "80px"}),
@@ -213,12 +209,23 @@ def _simulation_rows(study) -> List:
 
 def _study_view(study) -> html.Div:
     rows = _simulation_rows(study)
-    table = (dbc.Table([html.Thead(html.Tr([html.Th(""), html.Th("Simulation"), html.Th("Keys"),
-                                            html.Th("Last analysis"), html.Th("")])),
-                        html.Tbody(rows)], size="sm", bordered=True)
-             if rows else html.P("No simulation analysed in this study yet. Start one "
-                                 "with \"Run restraint system analysis\" on the main page.",
-                                 className="small"))
+    if rows:
+        table = html.Div([
+            html.P([html.B("Show results"), " opens a simulation's stored results at once, "
+                    "without running Dynasaur again."], className="small mb-2"),
+            dbc.Table([html.Thead(html.Tr([html.Th(""), html.Th("Simulation"), html.Th("Keys"),
+                                           html.Th("Last analysis"), html.Th("")])),
+                       html.Tbody(rows)], size="sm", bordered=True),
+        ])
+    else:
+        table = dbc.Alert([
+            html.Div("No simulations here yet.", className="fw-bold mb-1"),
+            html.Div(["To add one, press ", html.I("Run restraint system analysis"),
+                      " on the main page and choose this workspace and the study '",
+                      study.name, "' in step 4. It appears here when the analysis is done."]),
+        ], color="light", className="small border mb-2")
+    # Comparing needs two analysed simulations: the controls stay hidden until then.
+    compare_style = {"display": "flex" if len(rows) >= 2 else "none", "alignItems": "center"}
     return html.Div([
         html.H5(f"Simulations in '{study.name}'", className="mb-0"),
         html.Div(html.Code(str(study.root)), className="small text-muted mb-2"),
@@ -227,9 +234,9 @@ def _study_view(study) -> html.Div:
             html.Div([
                 dbc.Button("Compare selected", id="project-compare", color="primary",
                            size="sm", disabled=True),
-                html.Span("Tick two analysed simulations to compare them.",
+                html.Span("Tick two simulations to put them side by side.",
                           className="small text-muted ms-2"),
-            ], className="mb-2", style={"display": "flex", "alignItems": "center"}),
+            ], className="mb-2", style=compare_style),
             html.Div(id="project-analyse-message", className="mt-2"),
             dbc.Accordion([dbc.AccordionItem(
                 dbc.Table(html.Tbody([html.Tr([html.Td(html.Code(name)), html.Td(text)])

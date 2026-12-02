@@ -38,6 +38,7 @@ from restraint_system_analysis.hbm_model import load_hbm_dictionary
 from restraint_system_analysis import model_requirements, sampling
 from restraint_system_analysis.seatbelt import (
     BELT_EXTRA_CSV,
+    BELT_SECTIONS_CSV,
     BELT_LAYOUT_JSON,
     cumulative_limiter_energy,
 )
@@ -57,6 +58,8 @@ from restraint_system_analysis.reference_values import (
     NIC_LIMITS,
     QUALITY_LIMITS,
     DEFAULT_OCCUPANT_AGE,
+    BAND_MEANINGS,
+    SOURCE_URLS,
     SOURCES,
     Limit,
     hic_risk,
@@ -106,9 +109,13 @@ INDICATIVE_NOTE = (
     "and are shown for the human body model as indicative values only. VIVA+ risk "
     "functions are the primary HBM measure where available."
 )
+#: Legend below the chart, anchored to the bottom edge of the figure (not to the
+#: plot area): a legend placed at a fraction below the plot area landed on the
+#: x-axis title whenever the chart height changed.
 GRAPH_LAYOUT = dict(
-    legend=dict(orientation="h", yanchor="top", y=-0.3, xanchor="left", x=0),
-    margin=dict(l=60, r=20, t=50, b=60),
+    legend=dict(orientation="h", yref="container", yanchor="bottom", y=0,
+                xanchor="left", x=0),
+    margin=dict(l=60, r=20, t=50, b=80),
 )
 
 PROGRESS_OVERLAY_ID = "restraint-progress-overlay"
@@ -130,8 +137,6 @@ def progress_overlay() -> html.Div:
                          animated=True, style={"height": "22px"}, className="mb-3"),
             html.Div(id="restraint-progress-message", className="mb-1"),
             html.Div(id="restraint-progress-elapsed", className="text-muted small"),
-            html.Div("Detailed output is printed in the terminal.",
-                     className="text-muted small"),
         ]), style={"maxWidth": "560px", "width": "90%"}),
             id=PROGRESS_OVERLAY_ID, style=_OVERLAY_HIDDEN),
     ])
@@ -164,7 +169,7 @@ _INFO_SVG = (
 
 
 def _info(text, icon_id: str, tip_id: Optional[str] = None,
-          placement: str = "right") -> html.Span:
+          placement: str = "right", wide: bool = False) -> html.Span:
     """An (i) icon; hovering it shows ``text`` (extra explanation, kept out of sight).
 
     ``tip_id`` names the tooltip so a callback can fill its text."""
@@ -174,7 +179,10 @@ def _info(text, icon_id: str, tip_id: Optional[str] = None,
                  style={"width": "0.95em", "height": "0.95em", "cursor": "help",
                         "verticalAlign": "-0.1em"}),
         dbc.Tooltip(text, target=icon_id, placement=placement,
-                    style={"maxWidth": "420px", "textAlign": "left"}, **tip_kwargs),
+                    # Bootstrap caps the tooltip body at 200 px unless this variable is set
+                    style={"maxWidth": "520px" if wide else "420px", "textAlign": "left",
+                           **({"--bs-tooltip-max-width": "440px"} if wide else {})},
+                    **tip_kwargs),
     ], className="ms-2", style={"fontSize": "1rem", "fontWeight": "normal"})
 
 
@@ -182,9 +190,17 @@ def _info(text, icon_id: str, tip_id: Optional[str] = None,
 GRAPH_IDS: List[str] = []
 
 
-def _graph(graph_id: str, caption: str = "", height: Optional[str] = None) -> html.Div:
+#: Charts whose (i) tooltip also shows a sketch of the belt system with the
+#: belt pieces of the chart's lines highlighted in the lines' colours.
+SKETCH_GRAPH_IDS: List[str] = []
+
+
+def _graph(graph_id: str, caption: str = "", height: Optional[str] = None,
+           sketch: bool = False) -> html.Div:
     """A chart; its caption sits behind an (i) icon in the top-left corner.
     The chart is hidden while it has no data (see ``hide_empty_charts``).
+    ``sketch``: the tooltip also shows where the chart's lines are in the belt
+    system (filled by :func:`_belt_sketch`).
 
     ``height`` fixes the chart height (e.g. "450px"): a responsive chart in a
     container without a height can otherwise collapse and draw over the content
@@ -196,7 +212,11 @@ def _graph(graph_id: str, caption: str = "", height: Optional[str] = None) -> ht
     if not caption:
         return html.Div(children, id=f"{graph_id}-box", className="mb-3")
     # the icon sits in a narrow left margin, level with the chart title
-    children.append(html.Div(_info(caption, f"{graph_id}-info"), className="ms-0",
+    text = caption
+    if sketch:
+        SKETCH_GRAPH_IDS.append(graph_id)
+        text = [caption, html.Div(id=f"{graph_id}-sketch", className="mt-2")]
+    children.append(html.Div(_info(text, f"{graph_id}-info", wide=sketch), className="ms-0",
                              style={"position": "absolute", "top": "10px", "left": "-6px",
                                     "zIndex": 5}))
     return html.Div(children, id=f"{graph_id}-box",
@@ -326,6 +346,12 @@ layout = html.Div([
                "developed for rear impacts, so in a frontal crash it is indicative only."),
         _graph("restraint-neck-acceleration-graph",
                "Fore-aft acceleration of the head and the upper back (T1 vertebra)."),
+        _graph("restraint-neck-vertebra-graph",
+               "Stretch of the outer (cortical) bone of each neck vertebra, C1 at the top. "
+               "Bars: 99th percentile of the element strains (robust), diamonds: the "
+               "highest single element. As in the VIVA+ post-processing "
+               "(21_neck_vertebrae_strains.def); there is no injury risk function for "
+               "them in the human body model."),
         _heading("Neck ligaments", "", "neck-ligament", tip_id="restraint-neck-ligament-plain", level=html.H4),
         _graph("restraint-neck-ligament-graph",
                "Bars: highest stretch of each ligament during the crash (median over the "
@@ -358,6 +384,13 @@ layout = html.Div([
         _graph("restraint-lower-pelvis-graph",
                "How hard the pelvis was accelerated, in g (pelvis history node, "
                "CFC 1000). The peak is in the Lower body summary card."),
+        _graph("restraint-lower-bone-graph",
+               "Stretch of the outer (cortical) bone of the pelvis and leg bones, left "
+               "and right. Bars: 99th percentile of the element strains (robust), "
+               "diamonds: the highest single element (one element, often at a contact; "
+               "diamonds far above the bars are cut off, hover shows the value); as in "
+               "the VIVA+ post-processing (92_Strain_Cortical_Bones.def). The femur "
+               "fracture risk uses the bar value (Schubert 2021)."),
     ], id=SECTION_IDS[LOWER], style={"display": "none"}),
     html.Div([
         _heading("Spine", "", "spine", tip_id="restraint-spine-plain"),
@@ -376,48 +409,57 @@ layout = html.Div([
                "retractor, slip rings (D-ring, buckle ...), anchor elements, load-limiter "
                "springs and the measuring elements whose forces are shown below. The "
                "grey stick figure is the occupant at the first output time (landmark "
-               "nodes, nodout). Left: front view (model y-z), right: side view (model "
-               "x-z); axes in mm, as in the model.",
+               "nodes, nodout). Left: front view as seen from in front of the occupant "
+               "(the model y axis is reversed when the occupant faces -x), right: side "
+               "view. Names of the slip rings, retractor and anchor are written on the "
+               "chart; hover a marker for the name of a measuring element or load "
+               "limiter. Axes in mm, in the model's coordinates.",
                height="620px"),
-        _graph("restraint-belt-force-graph",
-               "Force in the belt over time at the standard measuring points. The dashed "
-               "line is the nominal level of the main load limiter (from its curve in the "
-               "model); a dotted line marks when the limiter reached it."),
-        _graph("restraint-belt-limiter-graph",
-               "Force in each load limiter. HIVE finds a limiter as a discrete spring "
-               "whose part title contains 'limiter', or a retractor whose loading curve "
-               "has a knee; fixed element ids can be set in the belt dictionary "
-               "('limiters'). Its nominal level is the force at the knee of the model "
-               "curve, where the curve flattens. The diamond marks when the pay-out "
-               "reached the knee, i.e. when the limiter engaged."),
-        _graph("restraint-belt-limiter-curve-graph",
-               "Limiter force against its pay-out in this run (solid), on top of the "
-               "force/pay-out curve defined in the model (dashed). The circle is the "
-               "nominal limiter level. A run that stays left of the circle never reached "
-               "the limiter level."),
+        html.H4("Retractor and pretensioner", className="mt-3"),
         _graph("restraint-belt-retractor-graph",
                "Belt pulled into (negative) or paid out of (positive) the retractor. The "
                "pretensioner fires at the time set in the model (*ELEMENT_SEATBELT_"
                "PRETENSIONER and its sensors); the pull-in is counted from there, so "
-               "slack wound in while the occupant settles is left out."),
-        _graph("restraint-belt-anchor-graph",
-               "Tension in the 1D belt elements attached to the anchors (e.g. the "
-               "lap anchor, the buckle and the retractor). HIVE finds them as the belt ends that do "
-               "not continue through a slip ring; fixed element ids can be set in "
-               "the belt dictionary ('anchors')."),
+               "slack wound in while the occupant settles is left out.", sketch=True),
+        html.H4("Belt forces", className="mt-3"),
+        _graph("restraint-belt-force-graph",
+               "Tension along the belt, from the retractor to the anchor: the retractor "
+               "force, the standard measuring elements, both sides of the buckle tongue "
+               "(sbtout ring force) and the anchor element. The anchors are the belt ends "
+               "that do not continue through a slip ring (fixed element ids can be set in "
+               "the belt dictionary, 'anchors'). The dashed line is the nominal level of "
+               "the main load limiter (from its curve in the model); a dotted line marks "
+               "when the limiter reached it.", sketch=True),
+        html.H4("Load limiters", className="mt-3"),
+        _graph("restraint-belt-limiter-curve-graph",
+               "Limiter force against its pay-out in this run (solid), on top of the "
+               "force/pay-out curve defined in the model (dashed). The circle is the "
+               "nominal limiter level. A run that stays left of the circle never reached "
+               "the limiter level. The legend gives the energy each limiter absorbed "
+               "(force × pay-out, the area under its curve). HIVE finds a limiter as a "
+               "discrete spring whose part title contains 'limiter', or a retractor "
+               "whose loading curve has a knee (fixed ids: belt dictionary, 'limiters').", sketch=True),
+        html.H4("Belt sections, from the retractor to the anchor", className="mt-3"),
+        _graph("restraint-belt-sections-length-graph",
+               "Change of length of each 1D belt section since the start (sum of its "
+               "element lengths, sbtout). It grows when webbing is pulled out of the "
+               "retractor or slides in through a slip ring, and when the belt stretches.", sketch=True),
+        _graph("restraint-belt-sections-slip-graph",
+               "The 2D webbing has no length output; instead: how much webbing slid "
+               "through the slip ring at its end (sbtout ring slip).", sketch=True),
+        _graph("restraint-belt-sections-energy-graph",
+               "Internal energy of each belt section. 1D sections: work done on their "
+               "elements, force × change of length (sbtout); at a slip ring this also "
+               "includes webbing sliding through the ring, not only stretch. 2D webbing: "
+               "internal energy of the part (matsum).", sketch=True),
+        html.H4("Belt on the occupant", className="mt-3"),
         _graph("restraint-belt-contact-graph",
                "Contact force between the belt and the occupant, as computed by LS-DYNA "
                "for each belt contact (rcforc). It is larger than the tension in any "
                "single belt element: the belt wraps around the chest and pelvis, so the "
                "body carries the tension of the shoulder and the lap belt, on both sides "
                "of each wrap (about 2 × tension × sin(wrap angle / 2) per wrap), plus "
-               "friction."),
-        _graph("restraint-belt-energy-graph",
-               "Energy absorbed by each load limiter while it pays belt out "
-               "(force × pay-out)."),
-        _graph("restraint-belt-fabric-graph",
-               "Internal energy of each belt part (matsum) and the sum of the 2D "
-               "fabric parts."),
+               "friction.", sketch=True),
         html.H4("What could not be assessed"),
         html.Div(id="restraint-belt-unavailable"),
     ], id=SECTION_IDS[BELT], style={"display": "none"}),
@@ -618,7 +660,8 @@ def _flagged(text: str, key: str, invalid: Dict[str, str]) -> str:
 
 
 #: Overview table row -> stored value key.
-_OVERVIEW_KEYS = {"NIC max": "NIC_max", "Chest deflection": "chest_deflection_max"}
+_OVERVIEW_KEYS = {"NIC max": "NIC_max", "Chest deflection": "chest_deflection_max",
+                  "Nij (load cell)": "Nij", "Nij (from head motion, indicative)": "Nij"}
 
 
 def _sampling_alert(status: dict) -> Optional[dbc.Alert]:
@@ -647,9 +690,22 @@ def _get(values: Dict[str, float], key: str) -> Optional[float]:
     return None
 
 
+#: Colour of "not assessed / no limit": the theme's "secondary" is HIVE's accent
+#: (salmon red, used for outline buttons), so it would read as "exceeded".
+NOT_ASSESSED = "light"
+
+
+def _badge(text: str, color: str, **kwargs) -> dbc.Badge:
+    """A badge; the light "not assessed" one gets dark text and a border."""
+    if color == NOT_ASSESSED:
+        kwargs["text_color"] = "dark"
+        kwargs["className"] = (kwargs.get("className", "") + " border").strip()
+    return dbc.Badge(text, color=color, **kwargs)
+
+
 def _band(probability: Optional[float]) -> Tuple[str, str]:
     if probability is None:
-        return "Not assessed", "secondary"
+        return "Not assessed", NOT_ASSESSED
     for upper, label, color in RISK_BANDS:
         if probability < upper:
             return label, color
@@ -674,24 +730,41 @@ def _unavailable(status: dict, region: Optional[str] = None) -> html.Div:
 
 def _limit_badges(row: int, value: Optional[float],
                   limits: Dict[str, Limit]) -> html.Div:
-    """Limits as badges: red when exceeded, green when met; source on hover."""
+    """Limits as badges: red when exceeded, green when met. Hover explains the
+    limit and this run's verdict; a click opens the source in a new tab."""
     badges = []
     for column, (label, limit) in enumerate(limits.items()):
         badge_id = f"restraint-limit-{row}-{column}"
-        if value is None:
-            color, verdict = "secondary", "not evaluated"
+        unit = "" if limit.unit in ("-", "") else f" {limit.unit}".replace("^2", "²")
+        if limit.band == "reference":
+            color = NOT_ASSESSED
+            verdict = ("this run: not evaluated" if value is None
+                       else f"this run: {value:.3g}{unit} (for reference only)")
+        elif value is None:
+            color, verdict = NOT_ASSESSED, ("this run: not evaluated (no value, or not "
+                                            "valid because the output was saved too rarely)")
         elif value > limit.value:
-            color, verdict = "danger", "exceeded"
+            color, verdict = "danger", f"this run: {value:.3g}{unit}, above the limit"
         else:
-            color, verdict = "success", "met"
-        tip = [html.B(f"{label}: {limit.value:g} {limit.unit} ({verdict})"),
-               html.Br(), SOURCES.get(limit.source, limit.source)]
+            color, verdict = "success", f"this run: {value:.3g}{unit}, within the limit"
+        meaning = BAND_MEANINGS.get(limit.band, "{value}").format(
+            value=f"{limit.value:g}{unit}")
+        url = SOURCE_URLS.get(limit.source)
+        tip = [html.B(f"{label}: {limit.value:g}{unit}"), html.Br(), meaning, html.Br(),
+               html.I(verdict)]
         if limit.note:
-            tip += [html.Br(), html.I(limit.note)]
+            tip += [html.Br(), limit.note]
+        tip += [html.Hr(className="my-1"), html.Span(SOURCES.get(limit.source, limit.source),
+                                                     className="small")]
+        if url:
+            tip += [html.Br(), html.B("Click the badge to open the source.",
+                                      className="small")]
         text = label if f"{limit.value:g}" in label else f"{label}: {limit.value:g}"
-        badges.append(dbc.Badge(text, id=badge_id,
-                                color=color, className="me-1 mb-1",
-                                style={"cursor": "help", "fontSize": "0.85rem"}))
+        badge = _badge(text, color, className="me-1 mb-1",
+                       style={"cursor": "pointer" if url else "help", "fontSize": "0.85rem"})
+        badges.append(html.A(badge, id=badge_id, href=url, target="_blank",
+                             rel="noopener noreferrer", style={"textDecoration": "none"})
+                      if url else html.Span(badge, id=badge_id))
         badges.append(dbc.Tooltip(tip, target=badge_id, placement="top",
                                   style={"maxWidth": "420px", "textAlign": "left"}))
     return html.Div(badges)
@@ -790,7 +863,7 @@ def _card(title: str, badge: Optional[str], color: str, value: str, headline: st
     """A summary card: title with badge, big value, one-line meaning, details."""
     header = [html.B(title)]
     if badge:
-        header.append(dbc.Badge(badge, color=color, className="ms-2"))
+        header.append(_badge(badge, color, className="ms-2"))
     text_color = f"text-{color}" if color not in ("", "light") else ""
     return dbc.Col(dbc.Card([
         dbc.CardHeader(html.Div(header)),
@@ -801,8 +874,8 @@ def _card(title: str, badge: Optional[str], color: str, value: str, headline: st
             html.Ul([html.Li(d, className="small text-muted") for d in details if d],
                     className="mb-0 ps-3"),
         ]),
-    ], color=color or None, outline=True, className="h-100"), md=6, lg=3,
-        className="mb-3")
+    ], color=None if color in ("", NOT_ASSESSED) else color, outline=True,
+        className="h-100"), md=6, lg=3, className="mb-3")
 
 
 def _pct(value: Optional[float]) -> str:
@@ -885,7 +958,7 @@ def _spine_card(values: Dict[str, float]) -> dbc.Col:
     compression = values.get("spine_beam_max_compression")
     lumbar = values.get("lumbar_peak_force")
     peak = max([v for v in (tension, compression) if v is not None], default=None)
-    return _card("Spine", "No limit" if peak is not None else None, "secondary",
+    return _card("Spine", "No limit" if peak is not None else None, NOT_ASSESSED,
                  "n/a" if peak is None else f"{peak:.1f} kN",
                  "highest thoracic disc force (no injury limit for the human model)",
                  [f"Thoracic spine: max tension {tension:.1f} kN, max compression "
@@ -1312,20 +1385,200 @@ def _extra_series(store: Optional[dict],
     return read_series_csv(Path(store["output_dir"]) / file_name)
 
 
-def _belt_anchor_figure(store: Optional[dict]) -> go.Figure:
-    series = {name.split("|", 1)[1]: data
-              for name, data in _extra_series(store, BELT_EXTRA_CSV).items()
-              if name.startswith("anchor|")}
-    return _series_figure(series, "Belt force at the anchors", "force [kN]")
+# --- Belt sketches in the chart tooltips ---------------------------------------------
+def _sketch_matches(name: str, layout: dict) -> Tuple[set, set, set]:
+    """(line indices, quad indices, point indices) of the belt pieces a chart
+    line called ``name`` is about: a belt section, a webbing part, a belt
+    contact (its webbing parts) or a labelled point (retractor, slip ring,
+    anchor, load limiter, measuring element). Matched by the names HIVE gives
+    them, which all come from the run's keywords and the belt dictionary."""
+    lines, quads, points = set(), set(), set()
+    head = name.split(": ", 1)[0]
+    tail = name.split(": ", 1)[1] if ": " in name else ""
+    line_elements = layout.get("line_elements", [])
+    line_parts = layout.get("line_parts", [])
+    quad_parts = layout.get("quad_parts", [])
+    part_labels = {int(k): v for k, v in layout.get("part_labels", {}).items()}
+
+    def add_parts(parts) -> None:
+        parts = set(parts)
+        quads.update(i for i, pid in enumerate(quad_parts) if pid in parts)
+        lines.update(i for i, pid in enumerate(line_parts) if pid in parts)
+
+    for section in layout.get("sections", []):
+        if section["label"] in (name, head):
+            if section.get("part") is not None:
+                add_parts([section["part"]])
+            wanted = set(section.get("elements", []))
+            lines.update(i for i, eid in enumerate(line_elements) if eid in wanted)
+    for pid, label in part_labels.items():
+        if label in (name, head) or (tail and tail.replace(" side", "") == label):
+            add_parts([pid])
+    for label, parts in layout.get("contacts", {}).items():
+        if label == name:
+            add_parts(parts)
+    if not (lines or quads) or tail:
+        short = {head.split(" (")[0], name.split(" (")[0]}
+        if tail.startswith("through "):
+            short.add(tail[len("through "):])
+        for i, point in enumerate(layout.get("points", [])):
+            if point["label"] in (name, head) or point["label"].split(" (")[0] in short:
+                points.add(i)
+    return lines, quads, points
 
 
-def _fabric_energy_figure(store: Optional[dict]) -> go.Figure:
-    series = {name.split("|", 1)[1]: data
-              for name, data in _extra_series(store, BELT_EXTRA_CSV).items()
-              if name.startswith("fabric|")}
-    total = [name for name in series if name.startswith("Sum")]
-    return _series_figure(series, "Internal energy of the belt webbing", "energy [J]",
-                          dashed=total)
+def _belt_sketch(store: Optional[dict], figure: Optional[dict]) -> Optional[html.Div]:
+    """Front view of the belt system (as seen from in front of the occupant)
+    with the pieces of each line of ``figure`` drawn in that line's colour."""
+    import base64
+    import json
+    from html import escape
+
+    path = Path((store or {}).get("output_dir") or ".") / BELT_LAYOUT_JSON
+    if not store or not figure or not path.is_file():
+        return None
+    layout = json.loads(path.read_text(encoding="utf-8"))
+    occupant = _occupant_at_start(store)
+    forward = _occupant_forward(occupant)
+    sign = -1.0 if forward is not None and forward < 0 else 1.0
+    cycle = style.colorway()
+    legend, colored = [], []          # (name, colour), (lines, quads, points, colour)
+    for index, trace in enumerate(figure.get("data", [])):
+        # a chart may show extra numbers in the legend; ``meta`` keeps the name
+        meta = trace.get("meta")
+        name = meta if isinstance(meta, str) and meta else trace.get("name")
+        if not name or trace.get("showlegend") is False:
+            continue
+        color = (trace.get("line") or {}).get("color") or (trace.get("marker") or {}).get(
+            "color") or cycle[index % len(cycle)]
+        if not isinstance(color, str):
+            color = cycle[index % len(cycle)]
+        found = _sketch_matches(name, layout)
+        if any(found):
+            colored.append((*found, color))
+            legend.append((name, color))
+    if not colored:
+        return None
+    pts = [p for line in layout.get("lines", []) for p in line]
+    pts += [p for quad in layout.get("quads", []) for p in quad]
+    pts += [p["xyz"] for p in layout.get("points", [])]
+    pts += [p for chain in occupant for p in chain]
+    xs = [sign * p[1] for p in pts]
+    zs = [p[2] for p in pts]
+    width, height, pad = 380.0, 300.0, 14.0
+    scale = min((width - 2 * pad) / max(max(xs) - min(xs), 1.0),
+                (height - 2 * pad) / max(max(zs) - min(zs), 1.0))
+    x0 = min(xs) - (width - 2 * pad) / scale / 2 + (max(xs) - min(xs)) / 2
+
+    def xy(p) -> str:
+        return (f"{pad + (sign * p[1] - x0) * scale:.1f},"
+                f"{height - pad - (p[2] - min(zs)) * scale:.1f}")
+
+    out = []
+    for chain in occupant:
+        out.append(f'<polyline points="{" ".join(xy(p) for p in chain)}" fill="none" '
+                   'stroke="#c8c8c8" stroke-width="5" stroke-linecap="round"/>')
+    for quad in layout.get("quads", []):
+        out.append(f'<polygon points="{" ".join(xy(p) for p in quad)}" fill="#d9d9d9" '
+                   'stroke="#bdbdbd" stroke-width="0.3"/>')
+    for a, b in layout.get("lines", []):
+        out.append(f'<polyline points="{xy(a)} {xy(b)}" stroke="#9e9e9e" stroke-width="1.2"/>')
+    for lines, quads, _points, color in colored:
+        for i in quads:
+            quad = layout["quads"][i]
+            out.append(f'<polygon points="{" ".join(xy(p) for p in quad)}" fill="{color}" '
+                       f'fill-opacity="0.8" stroke="{color}" stroke-width="0.4"/>')
+        for i in lines:
+            a, b = layout["lines"][i]
+            out.append(f'<polyline points="{xy(a)} {xy(b)}" stroke="{color}" '
+                       'stroke-width="3.5" stroke-linecap="round"/>')
+    for _lines, _quads, points, color in colored:     # markers on top of the belt
+        for i in points:
+            out.append(f'<circle cx="{xy(layout["points"][i]["xyz"]).split(",")[0]}" '
+                       f'cy="{xy(layout["points"][i]["xyz"]).split(",")[1]}" r="6" '
+                       f'fill="{color}" stroke="white" stroke-width="1.5"/>')
+    svg = (f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {width:.0f} {height:.0f}" '
+           f'width="{width:.0f}" height="{height:.0f}">' + "".join(out) + "</svg>")
+    image = "data:image/svg+xml;base64," + base64.b64encode(svg.encode("utf-8")).decode()
+    return html.Div([
+        html.Img(src=image, style={"width": "100%", "maxWidth": "380px",
+                                   "background": "white", "borderRadius": "4px"}),
+        html.Div([html.Div([html.Span(style={"display": "inline-block", "width": "12px",
+                                             "height": "12px", "background": color,
+                                             "marginRight": "6px", "verticalAlign": "-1px"}),
+                            escape(name)], className="small")
+                  for name, color in legend], className="mt-1"),
+        html.Div("Front view, seen from in front of the occupant (grey: the rest of "
+                 "the belt and the occupant)." if forward is not None else
+                 "Front view of the belt system (grey: the rest of the belt).",
+                 className="small fst-italic mt-1"),
+    ])
+
+
+# --- Belt sections ----------------------------------------------------------------
+def _section_value(values: Dict[str, float], kind: str, label: str) -> Optional[float]:
+    return values.get(f"belt_section_{kind}[{label}]")
+
+
+def _belt_sections(values: Dict[str, float]) -> List[str]:
+    """Section labels in belt order (retractor to anchor), from the stored values."""
+    order = {name[len("belt_section_order["):-1]: v for name, v in values.items()
+             if name.startswith("belt_section_order[")}
+    return sorted(order, key=order.get)
+
+
+def _section_colors(values: Dict[str, float]) -> Dict[str, str]:
+    """One fixed colour per belt section (and its webbing part), the same in
+    every chart and in the belt sketches; colour-blind-safe palette (Plotly
+    "Safe"), long enough that sections do not share a colour."""
+    from plotly.colors import qualitative
+
+    palette = qualitative.Safe
+    return {label: palette[i % len(palette)]
+            for i, label in enumerate(_belt_sections(values))}
+
+
+def _colors_for(names, colors: Mapping[str, str], fallback: str = "#555555") -> List[str]:
+    return [colors.get(name, colors.get(name.split(": ", 1)[0], fallback)) for name in names]
+
+
+def _belt_section_figures(store: Optional[dict], values: Dict[str, float]
+                          ) -> List[go.Figure]:
+    """Length change (1D), energy (all) and ring slip (2D) of the belt sections."""
+    series = _extra_series(store, BELT_SECTIONS_CSV)
+    order = {label: i for i, label in enumerate(_belt_sections(values))}
+    colors = _section_colors(values)
+
+    def pick(kind: str) -> Dict[str, Tuple[np.ndarray, np.ndarray]]:
+        chosen = {name.split("|", 1)[1]: data for name, data in series.items()
+                  if name.startswith(kind + "|")}
+        return dict(sorted(chosen.items(),
+                           key=lambda item: order.get(item[0].split(": ", 1)[0], 99)))
+
+    starts = {name: v[0] for name, (_t, v) in pick("length").items() if v.size}
+    lengths = {name: (t, v - v[0]) for name, (t, v) in pick("length").items() if v.size}
+    energy, slip = pick("energy"), pick("slip")
+    figures = [
+        _series_figure(lengths, "Belt sections: change of length", "length change [mm]",
+                       colors=_colors_for(lengths, colors)),
+        _series_figure(energy, "Internal energies of belt sections", "internal energy [J]",
+                       colors=_colors_for(energy, colors)),
+        _series_figure(slip, "2D webbing: slip through its slip ring", "slip [mm]",
+                       colors=_colors_for(slip, colors)),
+    ]
+    # the key number of each section in its legend entry (the section name
+    # itself stays in ``meta``, for the belt sketch)
+    notes = [lambda n: f"{starts[n]:.0f} mm at start" if n in starts else "",
+             lambda n: f"{energy[n][1][-1]:.1f} J at the end" if n in energy else "",
+             lambda n: (f"largest {slip[n][1][np.argmax(np.abs(slip[n][1]))]:+.0f} mm"
+                        if n in slip and slip[n][1].size else "")]
+    for figure, note in zip(figures, notes):
+        for trace in figure.data:
+            text = note(trace.name)
+            trace.meta = trace.name
+            if text:
+                trace.name = f"{trace.name} · {text}"
+    return figures
 
 
 # --- Airbags ------------------------------------------------------------------
@@ -1346,8 +1599,10 @@ def _airbag_card(values: Dict[str, float]) -> Optional[dbc.Col]:
     lines = [f"Deployed: {', '.join(deployed) if deployed else 'none'} "
              f"(of {', '.join(names)})"]
     for n in deployed:
+        energy = values.get(f"airbag_{n}_peak_internal_energy")
         lines.append(f"{n}: peak pressure {values.get(f'airbag_{n}_peak_pressure', 0):.0f} "
-                     f"kPa (absolute), volume {values.get(f'airbag_{n}_peak_volume', 0):.0f} L")
+                     f"kPa (absolute), volume {values.get(f'airbag_{n}_peak_volume', 0):.0f} L"
+                     + ("" if energy is None else f", gas energy {energy / 1000:.3g} kJ"))
     headline = "highest airbag-to-occupant contact force"
     if which:
         headline += f" ({which})"
@@ -1408,8 +1663,25 @@ def _layout_coordinates(layout: dict, occupant) -> List[Sequence[float]]:
     return points + [p for chain in occupant for p in chain]
 
 
+#: Point kinds whose names are written next to the marker; the others (measuring
+#: elements, load limiters) show their names on hover only, to keep the view readable.
+BELT_LABELLED_KINDS = ("slipring", "retractor", "anchor")
+
+
+def _occupant_forward(occupant: List[List[Tuple[float, float, float]]]) -> Optional[float]:
+    """+1 / -1: the model x direction the occupant faces (the lowest landmark,
+    the feet, lies in front of the body); None without occupant data."""
+    points = [p for chain in occupant for p in chain]
+    if len(points) < 3:
+        return None
+    feet = min(points, key=lambda p: p[2])
+    centre = sum(p[0] for p in points) / len(points)
+    return 1.0 if feet[0] > centre else -1.0
+
+
 def _belt_layout_figure(store: Optional[dict]) -> go.Figure:
-    """Front (y-z) and side (x-z) view of the belt system of this run."""
+    """Front and side view of the belt system of this run. The front view is
+    drawn as seen from in front of the occupant (mirrored when needed)."""
     import json
 
     from plotly.subplots import make_subplots
@@ -1419,18 +1691,25 @@ def _belt_layout_figure(store: Optional[dict]) -> go.Figure:
     if not store or not path.is_file():
         return figure
     layout = json.loads(path.read_text(encoding="utf-8"))
-    figure = make_subplots(rows=1, cols=2, horizontal_spacing=0.08,
-                           subplot_titles=("Front view (y-z)", "Side view (x-z)"))
     occupant = _occupant_at_start(store)
-    # Labels of points close together in the front view go to alternating sides.
-    sides: Dict[int, str] = {}
-    placed: List[Tuple[float, float]] = []
-    cycle = ("middle right", "bottom right", "top right", "bottom center")
-    for point in layout.get("points", []):
-        y, z = point["xyz"][1], point["xyz"][2]
-        near = sum(1 for py, pz in placed if abs(py - y) < 60 and abs(pz - z) < 40)
-        sides[id(point)] = cycle[near % len(cycle)]
-        placed.append((y, z))
+    forward = _occupant_forward(occupant)
+    # Seen from in front of an occupant facing -x, model +y is on the viewer's
+    # left: the horizontal axis of the front view is then reversed.
+    mirror = forward is not None and forward < 0
+    figure = make_subplots(
+        rows=1, cols=2, horizontal_spacing=0.08,
+        subplot_titles=("Front view, seen from in front of the occupant"
+                        if forward is not None else "Front view (y-z)",
+                        "Side view (x-z)"))
+    # Labels go on the outer side of their marker (away from the middle of the
+    # front view), so they do not lie across the belt and the occupant.
+    ys_all = sorted(p["xyz"][1] for p in layout.get("points", []))
+    middle = ys_all[len(ys_all) // 2] if ys_all else 0.0
+
+    def outward(point: dict) -> str:
+        right = (point["xyz"][1] < middle) if mirror else (point["xyz"][1] > middle)
+        return "middle right" if right else "middle left"
+
     for col, (h, v) in ((1, (1, 2)), (2, (0, 2))):
         show = col == 1
         xs, ys = [], []
@@ -1438,10 +1717,9 @@ def _belt_layout_figure(store: Optional[dict]) -> go.Figure:
             xs += [p[h] for p in chain] + [None]
             ys += [p[v] for p in chain] + [None]
         if xs:
-            figure.add_trace(go.Scatter(x=xs, y=ys, mode="lines+markers", name="occupant",
+            figure.add_trace(go.Scatter(x=xs, y=ys, mode="lines", name="occupant (at start)",
                                         legendgroup="occupant", showlegend=show,
-                                        line=dict(color="rgba(150,150,150,0.8)", width=4),
-                                        marker=dict(size=5, color="rgba(150,150,150,0.9)"),
+                                        line=dict(color="rgba(160,160,160,0.6)", width=5),
                                         hoverinfo="skip"), row=1, col=col)
         xs, ys = [], []
         for quad in layout.get("quads", []):
@@ -1449,8 +1727,8 @@ def _belt_layout_figure(store: Optional[dict]) -> go.Figure:
             ys += [p[v] for p in quad] + [quad[0][v], None]
         if xs:
             figure.add_trace(go.Scatter(x=xs, y=ys, mode="lines", fill="toself",
-                                        fillcolor="rgba(40,40,40,0.55)",
-                                        line=dict(color="rgba(40,40,40,0.8)", width=0.5),
+                                        fillcolor="rgba(40,40,40,0.45)",
+                                        line=dict(color="rgba(40,40,40,0.6)", width=0.5),
                                         name="2D webbing", legendgroup="webbing",
                                         showlegend=show, hoverinfo="skip"), row=1, col=col)
         xs, ys = [], []
@@ -1466,40 +1744,101 @@ def _belt_layout_figure(store: Optional[dict]) -> go.Figure:
             points = [p for p in layout.get("points", []) if p["kind"] == kind]
             if not points:
                 continue
+            labelled = show and kind in BELT_LABELLED_KINDS
             figure.add_trace(go.Scatter(
                 x=[p["xyz"][h] for p in points], y=[p["xyz"][v] for p in points],
-                mode="markers+text" if show else "markers",
-                text=[p["label"] for p in points],
-                textposition=[sides.get(id(p), "middle right") for p in points],
-                textfont=dict(size=10, color=color),
-                marker=dict(color=color, symbol=symbol, size=9,
-                            line=dict(width=1, color=color)),
-                hovertemplate="%{text}<extra></extra>", name=name, legendgroup=kind,
+                mode="markers+text" if labelled else "markers",
+                text=[p["label"].split(" (")[0] for p in points],
+                customdata=[p["label"] for p in points],
+                textposition=[outward(p) for p in points],
+                textfont=dict(size=11, color=color),
+                marker=dict(color=color, symbol=symbol, size=10,
+                            line=dict(width=1, color="white")),
+                hovertemplate="%{customdata}<extra></extra>", name=name, legendgroup=kind,
                 showlegend=show), row=1, col=col)
         values = [c[h] for c in _layout_coordinates(layout, occupant)]
-        if values and show:   # room on the right for the labels
+        if values:
             low, high = min(values), max(values)
-            figure.update_xaxes(range=[low - 0.05 * (high - low), high + 0.55 * (high - low)],
+            # room for the labels on both sides of the front view
+            pad = (0.25 if show else 0.08) * (high - low)
+            span = [low - pad, high + pad]
+            figure.update_xaxes(range=span[::-1] if (mirror and show) else span,
                                 row=1, col=col)
-        figure.update_xaxes(title_text=("y" if col == 1 else "x") + " [mm]", row=1, col=col)
+        axis = "y" if col == 1 else "x"
+        figure.update_xaxes(title_text=f"model {axis} [mm]"
+                            + (" (axis reversed)" if mirror and show else ""),
+                            row=1, col=col)
         figure.update_yaxes(title_text="z [mm]", row=1, col=col,
                             scaleanchor="x" if col == 1 else "x2", scaleratio=1)
-    figure.update_layout(title="Belt system of this run", **{
-        k: v for k, v in GRAPH_LAYOUT.items() if k != "height"})
-    figure.update_layout(height=600, legend=dict(orientation="h", y=-0.12))
+    if forward is not None:   # which way the occupant faces in the side view
+        figure.add_annotation(text="occupant faces " + ("→" if forward > 0 else "←"),
+                              xref="x2 domain", yref="y2 domain", x=0.02, y=0.98,
+                              showarrow=False, font=dict(size=11, color=style.NEUTRAL),
+                              xanchor="left", yanchor="top")
+    figure.update_layout(title="Belt system of this run", height=620, **GRAPH_LAYOUT)
     return figure
 
 
+def _along_belt(names: Sequence[str], layout: Optional[dict]) -> List[str]:
+    """``names`` in the order their belt pieces come from the retractor to the
+    anchor (the order of the belt sections they are in or next to); names that
+    cannot be placed keep their order, at the end."""
+    layout = layout or {}
+    sections = layout.get("sections", [])
+    line_elements = layout.get("line_elements", [])
+    quad_parts = layout.get("quad_parts", [])
+    of_element = {e: i for i, s in enumerate(sections) for e in s.get("elements", [])}
+    of_part = {s["part"]: i for i, s in enumerate(sections) if s.get("part") is not None}
+    # every belt piece (line or quad) with its centre and its section
+    pieces = []
+    for i, (a, b) in enumerate(layout.get("lines", [])):
+        if i < len(line_elements) and line_elements[i] in of_element:
+            pieces.append((np.mean([a, b], axis=0), of_element[line_elements[i]]))
+    for i, quad in enumerate(layout.get("quads", [])):
+        if i < len(quad_parts) and quad_parts[i] in of_part:
+            pieces.append((np.mean(quad, axis=0), of_part[quad_parts[i]]))
+
+    def nearest_section(xyz) -> Optional[int]:
+        if not pieces:
+            return None
+        distances = [float(np.linalg.norm(np.asarray(xyz) - centre)) for centre, _s in pieces]
+        return pieces[int(np.argmin(distances))][1]
+
+    rank: Dict[str, float] = {}
+    for name in names:
+        lines, quads, points = _sketch_matches(name, layout)
+        found = [of_element[line_elements[i]] for i in lines
+                 if line_elements[i] in of_element]
+        found += [of_part[quad_parts[i]] for i in quads if quad_parts[i] in of_part]
+        if not found:                      # a point: the section of the belt next to it
+            found = [s for s in (nearest_section(layout["points"][i]["xyz"]) for i in points)
+                     if s is not None]
+        if found:
+            rank[name] = float(min(found))
+    return sorted(names, key=lambda n: (rank.get(n, len(sections) + 1), names.index(n)))
+
+
 def _belt_force_figure(store: Optional[dict], values: Dict[str, float]) -> go.Figure:
-    series = _signals(store, BELT, r"_belt_force$") + _signals(store, BELT, r"_retractor_force$")
+    """Tension along the belt: retractor, measuring elements, buckle sides, anchors."""
+    import json
+
     labels = _belt_labels(store)
+    series = {_belt_label(name, labels): (time, data) for name, time, data, _unit in
+              _signals(store, BELT, r"_retractor_force$") + _signals(store, BELT, r"_belt_force$")}
+    for name, data in _extra_series(store, BELT_EXTRA_CSV).items():
+        label = name.split("|", 1)[1]
+        # the retractor force is already in (sbtout); the rest: anchors, buckle sides
+        if name.startswith("anchor|") and "(retractor force)" not in label:
+            series[label] = data
+    path = Path((store or {}).get("output_dir") or ".") / BELT_LAYOUT_JSON
+    layout = json.loads(path.read_text(encoding="utf-8")) if store and path.is_file() else {}
     figure = go.Figure()
-    for name, time, data, _unit in series:
-        figure.add_trace(go.Scattergl(x=time, y=data, mode="lines",
-                                      name=_belt_label(name, labels)))
+    for name in _along_belt(list(series), layout):
+        time, data = series[name]
+        figure.add_trace(go.Scattergl(x=time, y=data, mode="lines", name=name))
     _mark_limiter(figure, values)
-    figure.update_layout(title="Belt forces", xaxis_title="time [ms]",
-                         yaxis_title="force [kN]", **GRAPH_LAYOUT)
+    figure.update_layout(title="Belt forces along the belt, from the retractor to the anchor",
+                         xaxis_title="time [ms]", yaxis_title="force [kN]", **GRAPH_LAYOUT)
     if not series:
         figure.add_annotation(text="No seatbelt outputs (needs *DATABASE_SBTOUT)",
                               showarrow=False, xref="paper", yref="paper", x=0.5, y=0.5)
@@ -1588,33 +1927,6 @@ def _limiter_parts(store: Optional[dict]) -> Dict[str, Dict[str, Tuple[np.ndarra
     return out
 
 
-def _limiter_force_figure(store: Optional[dict], values: Dict[str, float]) -> go.Figure:
-    """Limiter force over time, nominal level dashed, engagement marked."""
-    parts = _limiter_parts(store)
-    figure = go.Figure()
-    for index, (label, (time, force)) in enumerate(parts.get("limiter", {}).items()):
-        color = style.LIMITER_COLORS[index % len(style.LIMITER_COLORS)]
-        figure.add_trace(go.Scattergl(x=time, y=force, mode="lines", name=label,
-                                      line=dict(color=color)))
-        level = _get(values, f"limiter_level[{label}]")
-        if level is not None:
-            reached = _get(values, f"limiter_reached[{label}]")
-            figure.add_hline(y=level, line_dash="dash", line_color=color, line_width=1,
-                             annotation_text=f"{label}: level {level:.1f} kN"
-                             + ("" if reached else " (not reached)"),
-                             annotation_position="top left", annotation_font_size=10)
-        onset = _get(values, f"limiter_onset[{label}]")
-        if onset is not None:
-            k = int(np.argmin(np.abs(time - onset)))
-            figure.add_trace(go.Scatter(
-                x=[onset], y=[force[k]], mode="markers+text", showlegend=False,
-                marker=dict(size=11, symbol="diamond", color=color),
-                text=[f"engaged {onset:.0f} ms"], textposition="top right"))
-    figure.update_layout(title="Load limiters: force", xaxis_title="time [ms]",
-                         yaxis_title="force [kN]", **GRAPH_LAYOUT)
-    return figure
-
-
 def _limiter_curve_figure(store: Optional[dict], values: Dict[str, float]) -> go.Figure:
     """Force against pay-out: the run (solid) on the model's curve (dashed)."""
     parts = _limiter_parts(store)
@@ -1637,8 +1949,11 @@ def _limiter_curve_figure(store: Optional[dict], values: Dict[str, float]) -> go
                                         line=dict(color=color, dash="dash")))
         if payout is not None:
             n = min(payout[1].size, force.size)
+            absorbed = cumulative_limiter_energy(_time[:n], force[:n], payout[1][:n])
+            note = f" · {absorbed[-1]:.1f} J absorbed" if absorbed.size else ""
             figure.add_trace(go.Scattergl(x=payout[1][:n], y=force[:n], mode="lines",
-                                          name=f"{label}: this run", line=dict(color=color)))
+                                          name=f"{label}: this run{note}",
+                                          meta=f"{label}: this run", line=dict(color=color)))
         if knee_x is not None and knee_y is not None:
             figure.add_trace(go.Scatter(
                 x=[knee_x], y=[knee_y], mode="markers+text", showlegend=False,
@@ -1647,25 +1962,6 @@ def _limiter_curve_figure(store: Optional[dict], values: Dict[str, float]) -> go
     figure.update_layout(title="Load limiters: force vs pay-out", xaxis_title="pay-out [mm]",
                          yaxis_title="force [kN]", **GRAPH_LAYOUT)
     return figure
-
-
-def _limiter_energy_figure(store: Optional[dict]) -> go.Figure:
-    """Running energy absorbed by each limiter (force x pay-out)."""
-    parts = _limiter_parts(store)
-    figure = go.Figure()
-    for index, (label, (time, force)) in enumerate(parts.get("limiter", {}).items()):
-        payout = parts.get("limiterpayout", {}).get(label)
-        if payout is None:
-            continue
-        n = min(payout[1].size, force.size)
-        energy = cumulative_limiter_energy(time[:n], force[:n], payout[1][:n])
-        figure.add_trace(go.Scattergl(
-            x=time[:n], y=energy, mode="lines", name=label,
-            line=dict(color=style.LIMITER_COLORS[index % len(style.LIMITER_COLORS)], width=3)))
-    figure.update_layout(title="Energy absorbed by the load limiters", xaxis_title="time [ms]",
-                         yaxis_title="energy [J]", **GRAPH_LAYOUT)
-    return figure
-
 
 
 # --- Neck ligaments -------------------------------------------------------------
@@ -1719,14 +2015,70 @@ def _neck_loads_figure(store: Optional[dict]) -> go.Figure:
     return figure
 
 
+def _max_side(values: Dict[str, float], key: str) -> Optional[float]:
+    """The higher of ``{key}_L`` and ``{key}_R`` (None when neither exists)."""
+    found = [values[f"{key}_{side}"] for side in ("L", "R") if f"{key}_{side}" in values]
+    return max(found) if found else None
+
+
+def _femur_curve_note(status: Optional[dict]) -> str:
+    """The femur risk curves were calibrated on the VIVA+ 50F femur; say so when
+    this run's occupant model file does not name a 50F model."""
+    occupant = dict((status or {}).get("occupant", {}))
+    name = f"{occupant.get('model', '')} {occupant.get('file', '')}"
+    if "50f" in name.lower():
+        return ""
+    return "; curve made for the VIVA+ 50F femur, indicative here"
+
+
+def _bone_label(name: str) -> str:
+    """'LX-Bone-Femur-Cortical-Proximal-L' -> 'Femur proximal L'."""
+    words = [w for w in re.sub(r"^(LX-Bone|PE-Pelvic|PE-Bone|NE-Vertebra)-", "", name)
+             .split("-") if w not in ("Cortical", "M")]
+    if not words:
+        return name
+    # first word as written (Femur, Ilium, C3), then lower case; side letter as is
+    return " ".join([words[0]] + [w if w in ("L", "R") else w.lower() for w in words[1:]])
+
+
+def _bone_strain_figure(values: Dict[str, float], pattern: str, title: str) -> go.Figure:
+    """Bars: 99th percentile cortical strain per bone, diamonds: max element."""
+    names = [k[:-len("_99PS")] for k in values
+             if k.endswith("_99PS") and re.search(pattern, k)]
+    figure = go.Figure()
+    if not names:
+        return figure
+    labels = [_bone_label(n) for n in names]
+    figure.add_trace(go.Bar(
+        x=labels, y=[100 * values[f"{n}_99PS"] for n in names],
+        name="99th percentile of the elements", marker_color=style.NEUTRAL,
+        hovertemplate="%{x}: %{y:.2f} %<extra></extra>"))
+    figure.add_trace(go.Scatter(
+        x=labels, y=[100 * values[n + "_MPS"] if n + "_MPS" in values else None
+                     for n in names],
+        mode="markers", marker=dict(symbol="diamond-open", size=9, color=style.NEUTRAL),
+        name="Highest single element", hovertemplate="%{x}: %{y:.2f} %<extra></extra>"))
+    figure.update_layout(title=title, yaxis_title="max principal strain [%]",
+                         **GRAPH_LAYOUT)
+    # Keep the bars readable: single elements far above them (often one
+    # element at a contact) are cut off; hover still shows their value.
+    top = 2.5 * max(100 * values[f"{n}_99PS"] for n in names)
+    if top > 0 and any(100 * values.get(n + "_MPS", 0) > top for n in names):
+        figure.update_yaxes(range=[0, top])
+    return figure
+
+
 def _ligament_line(values: Dict[str, float]) -> str:
     assessed = _get(values, "neck_ligaments_assessed")
     if not assessed:
-        return "Neck ligament strain n/a (needs the d3plot)"
+        return "Neck ligament strain n/a (no output file contains it)"
     reached = (_get(values, "neck_ligaments_between_limits") or 0) + (
         _get(values, "neck_ligaments_above_upper") or 0)
+    source = _get(values, "neck_ligaments_from_elout")
+    read_from = ("" if source is None
+                 else " (read from the binout, elout)" if source else " (read from the d3plot)")
     return (f"Neck ligaments: {reached:.0f} of {assessed:.0f} stretched into the "
-            f"laboratory failure range")
+            f"laboratory failure range{read_from}")
 
 
 _LEVEL_ORDER = ("OC-C1", "C1-C2", "C2-C3", "C3-C4", "C4-C5", "C5-C6", "C6-C7", "C7-T1")
@@ -1746,7 +2098,7 @@ def _ligament_figure(rows: List[dict]) -> go.Figure:
     figure = go.Figure()
     rows = [r for r in rows if r["lower_limit_pct"] is not None]
     if not rows:
-        figure.add_annotation(text="No ligament strain available (needs the d3plot)",
+        figure.add_annotation(text="No ligament strain available",
                               showarrow=False, xref="paper", yref="paper", x=0.5, y=0.5)
         return figure
     labels = [_ligament_label(r) for r in rows]
@@ -1823,16 +2175,17 @@ def _quality_card(values: Dict[str, float]) -> dbc.Col:
     checks = [v for v in (_get(values, "quality_hourglass_ok"),
                           _get(values, "quality_added_mass_ok")) if v is not None]
     if not checks:
-        label, color = "Not assessed", "secondary"
+        label, color = "Not assessed", NOT_ASSESSED
     elif all(checks):
         label, color = "Pass", "success"
     else:
         label, color = "Check", "danger"
     return dbc.Col(dbc.Card([
         dbc.CardHeader(html.Div([html.B("Simulation quality"),
-                                 dbc.Badge(label, color=color, className="ms-2")])),
+                                 _badge(label, color, className="ms-2")])),
         dbc.CardBody([
-            html.H2(label, className=f"text-{color} mb-1",
+            html.H2(label, className=("" if color == NOT_ASSESSED else f"text-{color}")
+                    + " mb-1",
                     style={"fontFamily": style.NUMERIC_FONT}),
             html.Div("numerical checks of Euro NCAP CP 551", className="mb-2"),
             html.Ul([html.Li(line, className="small text-muted") for line in (
@@ -1841,12 +2194,13 @@ def _quality_card(values: Dict[str, float]) -> dbc.Col:
                 f"Added mass: {added:.3f} % of model mass (limit 5 %)"
                 if added is not None else "Added mass n/a")], className="mb-0 ps-3"),
         ]),
-    ], color=color, outline=True, className="h-100"), md=6, lg=3, className="mb-3")
+    ], color=None if color == NOT_ASSESSED else color, outline=True, className="h-100"),
+        md=6, lg=3, className="mb-3")
 
 
 def _check_badge(ok: Optional[float]) -> dbc.Badge:
     if ok is None:
-        return dbc.Badge("n/a", color="secondary")
+        return _badge("n/a", NOT_ASSESSED)
     return dbc.Badge("Pass", color="success") if ok else dbc.Badge("Fail", color="danger")
 
 
@@ -1856,21 +2210,32 @@ def _quality_checks(values: Dict[str, float]) -> html.Div:
         return "n/a" if value is None else fmt.format(value)
     hourglass, added = QUALITY_LIMITS["hourglass"], QUALITY_LIMITS["added_mass"]
     spikes = _get(values, "quality_energy_spikes") or 0
+    internal = _get(values, "quality_internal_energy_max")
+    # no ratio although internal energy exists: it stayed ~0 (e.g. settling run)
+    no_reference = (f"n/a: internal energy stays near zero (max {internal:.2g} J), "
+                    "so a share of it means nothing" if internal is not None else "n/a")
+    ratio_from = _get(values, "quality_energy_ratio_from")
+
+    def hourglass_text(key: str) -> str:
+        return no_reference if _get(values, key) is None else number(key, "{:.1f} %")
+
     rows = [
-        ("Hourglass energy (full model)", number("quality_hourglass_ratio", "{:.1f} %"),
+        ("Hourglass energy (full model)", hourglass_text("quality_hourglass_ratio"),
          f"< {hourglass.value:g} {hourglass.unit}",
          _check_badge(_get(values, "quality_hourglass_ok"))),
         ("Mass added by mass scaling", number("quality_added_mass_percent", "{:.3f} %"),
          f"< {added.value:g} {added.unit}",
          _check_badge(_get(values, "quality_added_mass_ok"))),
         ("Hourglass energy (human body model only)",
-         number("quality_hbm_hourglass_ratio", "{:.1f} %"),
+         hourglass_text("quality_hbm_hourglass_ratio"),
          "monitored, no limit", dbc.Badge("Info", color="info")),
         ("Energy ratio at the end", number("quality_energy_ratio_final", "{:.3f}"),
          "close to 1", dbc.Badge("Info", color="info")),
         ("Energy ratio furthest from 1" + (" (one-sample spikes left out)" if spikes else ""),
          number("quality_energy_ratio_extreme", "{:.2f}") + " at "
-         + number("quality_energy_ratio_extreme_time", "{:.0f} ms"),
+         + number("quality_energy_ratio_extreme_time", "{:.0f} ms")
+         + ("" if ratio_from is None else
+            f" (from {ratio_from:.0f} ms: before, the energy it is divided by is still ~0)"),
          "close to 1", dbc.Badge("Info", color="info")),
         ("One-sample energy spikes",
          "none" if not spikes else
@@ -2048,8 +2413,11 @@ def register_callbacks(app: Dash) -> None:
         invalid = _invalid(status)
         age = _age(values)
         rows = [
-            ("HIC15", _get(values, "HIC15"), "-", HIC15_LIMITS),
-            ("BrIC", _get(values, "BrIC"), "-", BRIC_LIMITS),
+            ("HIC15", _get(values, "HIC15"), "", HIC15_LIMITS),
+            ("BrIC", _get(values, "BrIC"), "", BRIC_LIMITS),
+            ("Nij (load cell)" if values.get("Nij_method_measured")
+             else "Nij (from head motion, indicative)", values.get("Nij"), "",
+             {"FMVSS 208": NECK_LIMITS["Nij FMVSS 208"]}),
             ("NIC max", _get(values, "NIC_max"), "m²/s²", NIC_LIMITS),
             ("Chest deflection", _get(values, "chest_deflection_max"), "mm",
              CHEST_DEFLECTION_LIMITS),
@@ -2061,9 +2429,9 @@ def register_callbacks(app: Dash) -> None:
                 + [html.Tbody([html.Tr([
                     html.Td(name),
                     html.Td("n/a" if value is None else
-                            f"{value:.3g} {unit} (not valid)"
+                            f"{value:.3g} {unit} (not valid)".replace("  ", " ")
                             if _get(invalid, _OVERVIEW_KEYS.get(name, name))
-                            else f"{value:.3g} {unit}"),
+                            else f"{value:.3g} {unit}".strip()),
                     html.Td(_limit_badges(
                         index, None if _get(invalid, _OVERVIEW_KEYS.get(name, name))
                         else value, limits)),
@@ -2071,7 +2439,8 @@ def register_callbacks(app: Dash) -> None:
                 bordered=True, size="sm",
             ),
             html.Div(["Red: limit exceeded · green: limit met · grey: not evaluated "
-                      "(no value, or not valid because the output was saved too rarely)",
+                      "(no value, or not valid because the output was saved too rarely), "
+                      "or a reference value without pass/fail (BrIC = 1)",
                       _info(
                 "Hover a limit badge to see where the limit comes from.",
                 "restraint-info-badges")], className="text-muted small mb-3"),
@@ -2135,7 +2504,8 @@ def register_callbacks(app: Dash) -> None:
             ("HIC15", hic, "", _flagged("head impact severity (limit 700)", "HIC15",
                                         invalid)),
             ("Serious head injury (AIS 3+)", risk, "%", "from HIC (NHTSA)"),
-            ("BrIC", _get(values, "BrIC"), "", "brain rotation (1.0 = critical)"),
+            ("BrIC", _get(values, "BrIC"), "",
+             "brain rotation; 1.0 is a reference value, not an injury limit"),
             ("Peak head acceleration",
              _get(values, "head_peak_resultant_acceleration"), "g",
              _flagged("CFC 1000, 1 g = gravity", "head_peak_resultant_acceleration",
@@ -2164,6 +2534,7 @@ def register_callbacks(app: Dash) -> None:
         Output("restraint-neck-loads-graph", "figure"),
         Output("restraint-neck-nic-graph", "figure"),
         Output("restraint-neck-acceleration-graph", "figure"),
+        Output("restraint-neck-vertebra-graph", "figure"),
         Output("restraint-neck-ligament-plain", "children"),
         Output("restraint-neck-ligament-graph", "figure"),
         Output("restraint-neck-ligament-table", "children"),
@@ -2201,6 +2572,7 @@ def register_callbacks(app: Dash) -> None:
         if nij is not None:
             plain += (f" Nij combines the neck force and bending moment; here it is "
                       f"{nij:.2f} ({method}); above 1 fails FMVSS 208.")
+        vertebrae = _bone_strain_figure(values, r"^NE-Vertebra-", "Neck vertebra strain")
         nic_series = _signals(store, NECK, r"(^|_)NIC$")
         figure = _time_figure(nic_series, "Neck Injury Criterion over time", "NIC")
         for label, limit in NIC_LIMITS.items():
@@ -2214,6 +2586,7 @@ def register_callbacks(app: Dash) -> None:
             figure,
             _time_figure(_signals(store, NECK, r"x_acceleration"),
                          "Head and upper-back acceleration (fore-aft)", "acceleration"),
+            vertebrae,
             _plain("Ligaments hold the neck vertebrae together. In a frontal crash the "
                    "head swings forward and the ligaments at the back of the neck are "
                    "stretched. " + _ligament_line(values) + ". The failure strains come "
@@ -2269,6 +2642,7 @@ def register_callbacks(app: Dash) -> None:
         Output("restraint-lower-plain", "children"),
         Output("restraint-lower-metrics", "children"),
         Output("restraint-lower-pelvis-graph", "figure"),
+        Output("restraint-lower-bone-graph", "figure"),
         Input(RESTRAINT_RESULTS_STORE_ID, "data"),
     )
     def update_lower(store: Optional[dict]):
@@ -2276,11 +2650,16 @@ def register_callbacks(app: Dash) -> None:
         values = _values(status)
         invalid = _invalid(status)
         pelvis = _get(values, "pelvis_peak_resultant_acceleration")
-        plain = _plain(
-            "No injury risk function exists for the pelvis and legs of the human body "
-            "model. The femur force is compared with crash-test dummy limits when the "
-            "simulation has femur load cells; the pelvis acceleration is shown for "
-            "engineers.")
+        femur = {region: _max_side(values, f"femur_{region}_fracture_risk")
+                 for region in ("proximal", "shaft")}
+        text = ("The femur fracture risk comes from the strain of the thigh bone, with "
+                "risk curves made for this human body model family (VIVA+, Schubert "
+                "2021). " if any(v is not None for v in femur.values()) else
+                "No injury risk function is available here for the pelvis and legs. ")
+        text += ("The femur force is compared with crash-test dummy limits when the "
+                 "simulation has femur load cells; the pelvis acceleration is shown for "
+                 "engineers.")
+        note = _femur_curve_note(status)
         cards = _metric_cards([
             ("Pelvis peak acceleration", pelvis, "g",
              _flagged("pelvis history node, 1 g = gravity",
@@ -2289,12 +2668,15 @@ def register_callbacks(app: Dash) -> None:
              "load cell (secforc)"),
             ("Femur right peak force", values.get("femur_right_peak_force"), "kN",
              "load cell (secforc)"),
-        ])
+        ] + [(f"Femur {region} fracture", risk, "%",
+              "higher of left and right, cortical strain" + note)
+             for region, risk in femur.items() if risk is not None])
         return (
-            plain,
+            _plain(text),
             html.Div([cards, _unavailable(status, LOWER)]),
             _time_figure(_signals(store, LOWER, r"pelvis"),
                          "Pelvis acceleration", "acceleration"),
+            _bone_strain_figure(values, r"^(LX|PE)-", "Pelvis and leg bone strain"),
         )
 
     @app.callback(
@@ -2343,18 +2725,27 @@ def register_callbacks(app: Dash) -> None:
         ])
         return listing, _all_values_table(store)
 
+    def register_sketch(graph_id: str) -> None:
+        @app.callback(Output(f"{graph_id}-sketch", "children"),
+                      Input(graph_id, "figure"),
+                      State(RESTRAINT_RESULTS_STORE_ID, "data"))
+        def update_sketch(figure, store):
+            return _belt_sketch(store, figure)
+
+    for graph_id in SKETCH_GRAPH_IDS:
+        register_sketch(graph_id)
+
     @app.callback(
         Output("restraint-belt-plain", "children"),
         Output("restraint-belt-metrics", "children"),
         Output("restraint-belt-layout-graph", "figure"),
-        Output("restraint-belt-force-graph", "figure"),
-        Output("restraint-belt-limiter-graph", "figure"),
-        Output("restraint-belt-limiter-curve-graph", "figure"),
         Output("restraint-belt-retractor-graph", "figure"),
+        Output("restraint-belt-force-graph", "figure"),
+        Output("restraint-belt-limiter-curve-graph", "figure"),
+        Output("restraint-belt-sections-length-graph", "figure"),
+        Output("restraint-belt-sections-slip-graph", "figure"),
+        Output("restraint-belt-sections-energy-graph", "figure"),
         Output("restraint-belt-contact-graph", "figure"),
-        Output("restraint-belt-energy-graph", "figure"),
-        Output("restraint-belt-anchor-graph", "figure"),
-        Output("restraint-belt-fabric-graph", "figure"),
         Output("restraint-belt-unavailable", "children"),
         Input(RESTRAINT_RESULTS_STORE_ID, "data"),
     )
@@ -2366,12 +2757,11 @@ def register_callbacks(app: Dash) -> None:
             "pretensioner pulls the slack out of the belt; when the belt force reaches "
             "the load limiter's level the limiter lets belt out so the force stays "
             "capped instead of rising further.")
+        length, energy, slip = _belt_section_figures(store, values)
         return (plain, _belt_cards(values, _belt_labels(store)),
-                _belt_layout_figure(store),
-                _belt_force_figure(store, values), _limiter_force_figure(store, values),
-                _limiter_curve_figure(store, values), _retractor_figure(store, values),
-                _belt_contact_figure(store), _limiter_energy_figure(store),
-                _belt_anchor_figure(store), _fabric_energy_figure(store),
+                _belt_layout_figure(store), _retractor_figure(store, values),
+                _belt_force_figure(store, values), _limiter_curve_figure(store, values),
+                length, slip, energy, _belt_contact_figure(store),
                 _unavailable(status, BELT))
 
     @app.callback(
