@@ -12,7 +12,7 @@ import json
 import math
 import re
 from pathlib import Path
-from typing import Dict, List, Mapping, Optional, Sequence, Tuple
+from typing import Dict, List, Mapping, Optional, Sequence, Tuple, Union
 
 import dash_bootstrap_components as dbc
 import numpy as np
@@ -32,6 +32,8 @@ from restraint_system_analysis.hbm_criteria import (
     THORAX,
     VEHICLE_REFERENCE,
 )
+from restraint_system_analysis.body_layout import BODY_LAYOUT_JSON
+from restraint_system_analysis.knee_ligaments import KNEE_CSV, ligament_labels
 from restraint_system_analysis.neck_ligaments import read_ligament_table
 from restraint_system_analysis.quality import ENERGY_LABELS
 from restraint_system_analysis.hbm_model import load_hbm_dictionary
@@ -190,17 +192,17 @@ def _info(text, icon_id: str, tip_id: Optional[str] = None,
 GRAPH_IDS: List[str] = []
 
 
-#: Charts whose (i) tooltip also shows a sketch of the belt system with the
-#: belt pieces of the chart's lines highlighted in the lines' colours.
-SKETCH_GRAPH_IDS: List[str] = []
+#: Charts whose (i) tooltip also shows a sketch of where the plotted quantity is:
+#: ``{graph id: "belt" / "spine" / "knee"}``.
+SKETCH_GRAPH_IDS: Dict[str, str] = {}
 
 
 def _graph(graph_id: str, caption: str = "", height: Optional[str] = None,
-           sketch: bool = False) -> html.Div:
+           sketch: Union[bool, str] = False) -> html.Div:
     """A chart; its caption sits behind an (i) icon in the top-left corner.
     The chart is hidden while it has no data (see ``hide_empty_charts``).
-    ``sketch``: the tooltip also shows where the chart's lines are in the belt
-    system (filled by :func:`_belt_sketch`).
+    ``sketch``: the tooltip also shows where the chart's lines are: True in the belt
+    system (:func:`_belt_sketch`), "spine" / "knee" in the body.
 
     ``height`` fixes the chart height (e.g. "450px"): a responsive chart in a
     container without a height can otherwise collapse and draw over the content
@@ -214,9 +216,9 @@ def _graph(graph_id: str, caption: str = "", height: Optional[str] = None,
     # the icon sits in a narrow left margin, level with the chart title
     text = caption
     if sketch:
-        SKETCH_GRAPH_IDS.append(graph_id)
+        SKETCH_GRAPH_IDS[graph_id] = sketch if isinstance(sketch, str) else "belt"
         text = [caption, html.Div(id=f"{graph_id}-sketch", className="mt-2")]
-    children.append(html.Div(_info(text, f"{graph_id}-info", wide=sketch), className="ms-0",
+    children.append(html.Div(_info(text, f"{graph_id}-info", wide=bool(sketch)), className="ms-0",
                              style={"position": "absolute", "top": "10px", "left": "-6px",
                                     "zIndex": 5}))
     return html.Div(children, id=f"{graph_id}-box",
@@ -384,6 +386,16 @@ layout = html.Div([
         _graph("restraint-lower-pelvis-graph",
                "How hard the pelvis was accelerated, in g (pelvis history node, "
                "CFC 1000). The peak is in the Lower body summary card."),
+        _graph("restraint-lower-knee-graph",
+               "Highest stretch of each knee ligament since the start of the run, left and "
+               "right. Bars: mean of the ligament's springs; diamonds: its most stretched "
+               "spring. Elongation (deforc) over the distance of the spring's ends at the "
+               "start. A ligament that only shortens has no bar. VIVA+ has no injury risk "
+               "function for the knee ligaments, so there is no limit.", sketch="knee"),
+        _graph("restraint-lower-knee-time-graph",
+               "Stretch of each knee ligament over time (mean of its springs), one panel "
+               "per ligament; negative: shorter than at the start.", height="620px",
+               sketch="knee"),
         _graph("restraint-lower-bone-graph",
                "Stretch of the outer (cortical) bone of the pelvis and leg bones, left "
                "and right. Bars: 99th percentile of the element strains (robust), "
@@ -398,7 +410,7 @@ layout = html.Div([
         _graph("restraint-spine-graph",
                "Force through each disc of the upper/middle back (thoracic spine). "
                "Positive: the spine is pulled apart, negative: it is compressed. There "
-               "is no injury limit for these forces in the human body model."),
+               "is no injury limit for these forces in the human body model.", sketch="spine"),
     ], id=SECTION_IDS[SPINE], style={"display": "none"}),
     html.Div([
         _heading("Seatbelt", "", "belt", tip_id="restraint-belt-plain"),
@@ -1515,6 +1527,169 @@ def _belt_sketch(store: Optional[dict], figure: Optional[dict]) -> Optional[html
     ])
 
 
+# --- Body sketches in the chart tooltips ----------------------------------------------
+BONE_FILL, BONE_LINE = "#efe6d0", "#a89a78"
+#: Colour of each knee ligament in the knee sketch (colour-blind-safe, Wong 2011).
+KNEE_COLORS = ("#0072b2", "#d55e00", "#009e73", "#cc79a7", "#e69f00")
+
+
+def _body_layout(store: Optional[dict]) -> dict:
+    path = Path((store or {}).get("output_dir") or ".") / BODY_LAYOUT_JSON
+    if not store or not path.is_file():
+        return {}
+    return json.loads(path.read_text(encoding="utf-8"))
+
+
+def _svg_image(parts: Sequence[str], width: int, height: int) -> html.Img:
+    import base64
+
+    svg = (f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {width} {height}" '
+           f'width="{width}" height="{height}" font-family="Arial, sans-serif">'
+           + "".join(parts) + "</svg>")
+    return html.Img(src="data:image/svg+xml;base64,"
+                        + base64.b64encode(svg.encode("utf-8")).decode(),
+                    style={"width": "100%", "maxWidth": f"{width}px", "background": "white",
+                           "borderRadius": "4px"})
+
+
+def _polygon(points: Sequence[str], fill: str = BONE_FILL) -> str:
+    return (f'<polygon points="{" ".join(points)}" fill="{fill}" stroke="{BONE_LINE}" '
+            'stroke-width="0.8" stroke-linejoin="round"/>')
+
+
+def _text(x: float, y: float, text: str, size: int = 10, anchor: str = "start",
+          color: str = "#444444") -> str:
+    from html import escape
+
+    return (f'<text x="{x:.1f}" y="{y:.1f}" font-size="{size}" text-anchor="{anchor}" '
+            f'fill="{color}" stroke="white" stroke-width="2.5" paint-order="stroke">'
+            f'{escape(text)}</text>')
+
+
+def _spine_sketch(store: Optional[dict], figure: Optional[dict]) -> Optional[html.Div]:
+    """Side view of the model's spine, body facing left, with every disc of the
+    chart as a dot in its line's colour."""
+    layout = _body_layout(store)
+    spine = layout.get("spine")
+    if not spine or not figure:
+        return None
+    colors = {t.get("name"): (t.get("line") or {}).get("color") for t in figure.get("data", [])}
+    sign = -1.0 if layout.get("forward", 1) > 0 else 1.0      # facing left
+    xs = [sign * x for v in spine["vertebrae"] for x, _z in v["outline"]]
+    zs = [z for v in spine["vertebrae"] for _x, z in v["outline"]]
+    width, height, pad = 360, 480, 12
+    scale = min((height - 2 * pad) / max(max(zs) - min(zs), 1.0),
+                (width - 190) / max(max(xs) - min(xs), 1.0))
+
+    def xy(x: float, z: float) -> Tuple[float, float]:
+        return pad + (sign * x - min(xs)) * scale, height - pad - (z - min(zs)) * scale
+
+    out, ranges = [], {}
+    column = pad + (max(xs) - min(xs)) * scale + 10           # level names behind the spine
+    for vertebra in spine["vertebrae"]:
+        pixels = [xy(x, z) for x, z in vertebra["outline"]]
+        out.append(_polygon([f"{a:.1f},{b:.1f}" for a, b in pixels]))
+        level = vertebra["level"]
+        front = min(pixels)                                   # the vertebral body
+        body = [b for a, b in pixels if a <= front[0] + 25 * scale]
+        middle = sum((min(body), max(body))) / 2
+        back = max(a for a, _b in pixels)
+        out.append(f'<line x1="{back + 2:.1f}" y1="{middle:.1f}" x2="{column - 2:.1f}" '
+                   f'y2="{middle:.1f}" stroke="#d0d0d0" stroke-width="0.6"/>')
+        # the neck levels are close together: smaller type
+        out.append(_text(column, middle + 3, level, 7 if level[0] == "C" else 9))
+        low, high = ranges.get(level[0], (middle, middle))
+        ranges[level[0]] = (min(low, middle), max(high, middle))
+    bracket = column + 46
+    for letter, text in (("C", "Cervical (neck)"), ("T", "Thoracic (chest)"),
+                         ("L", "Lumbar (lower back)")):
+        if letter in ranges:
+            low, high = ranges[letter]
+            out.append(f'<path d="M{bracket - 5:.1f} {low - 4:.1f}H{bracket:.1f}V{high + 4:.1f}'
+                       f'H{bracket - 5:.1f}" fill="none" stroke="#888888"/>')
+            out.append(_text(bracket + 5, (low + high) / 2 + 3, text, 10))
+    shown = 0
+    for disc in spine["discs"]:
+        color = colors.get(f"{disc['label']} disc")
+        if color:
+            a, b = xy(*disc["xz"])
+            out.append(f'<circle cx="{a:.1f}" cy="{b:.1f}" r="4.5" fill="{color}" '
+                       'stroke="white" stroke-width="1"/>')
+            shown += 1
+    if not shown:
+        return None
+    return html.Div([
+        _svg_image(out, width, height),
+        html.Div("Spine of this run's human body model at the start, from the side, facing "
+                 "left. Each dot is a disc of the chart, in its line's colour.",
+                 className="small fst-italic mt-1")])
+
+
+def _knee_sketch(store: Optional[dict], figure: Optional[dict]) -> Optional[html.Div]:
+    """Side and front view of one knee of the model with its ligaments."""
+    layout = _body_layout(store)
+    knees = layout.get("knee") or {}
+    if not knees or not (figure or {}).get("data"):
+        return None
+    side = "L" if "L" in knees else next(iter(knees))
+    knee = knees[side]
+    labels = ligament_labels(load_hbm_dictionary())
+    colors = {key: KNEE_COLORS[i % len(KNEE_COLORS)] for i, key in enumerate(labels)}
+    sign = -1.0 if layout.get("forward", 1) > 0 else 1.0
+    outer = 1.0 if knee["centre"][1] > 0 else -1.0            # away from the midline
+    out, panel, height = [], 210, 250
+    for index, (view, axis, flip, title) in enumerate((
+            ("side", 0, sign, "From the side, facing left"),
+            ("front", 1, outer, "From the front"))):
+        flat = [(flip * a, z) for bone in knee["bones"] for a, z in bone[view]]
+        flat += [(flip * e[axis], e[2]) for s in knee["strands"] for e in s["ends"]]
+        us, zs = [u for u, _z in flat], [z for _u, z in flat]
+        scale = min((panel - 20) / max(max(us) - min(us), 1.0),
+                    (height - 60) / max(max(zs) - min(zs), 1.0))
+        left = index * panel + (panel - (max(us) - min(us)) * scale) / 2
+
+        def xy(a: float, z: float) -> Tuple[float, float]:
+            return left + (flip * a - min(us)) * scale, 24 + (max(zs) - z) * scale
+
+        out.append(_text(index * panel + panel / 2, 14, title, 10, "middle"))
+        for bone in knee["bones"]:
+            if bone[view]:
+                out.append(_polygon([f"{a:.1f},{b:.1f}" for a, b in
+                                     (xy(*p) for p in bone[view])]).replace(
+                                         'stroke-width="0.8"', 'stroke-width="0.8" '
+                                                               'fill-opacity="0.6"'))
+        # the cruciates last: the collateral ligaments lie in front of them
+        for strand in sorted(knee["strands"], key=lambda k: k["ligament"] in ("ACL", "PCL")):
+            (a, b), (c, d) = (xy(e[axis], e[2]) for e in strand["ends"])
+            out.append(f'<line x1="{a:.1f}" y1="{b:.1f}" x2="{c:.1f}" y2="{d:.1f}" '
+                       f'stroke="{colors.get(strand["ligament"], "#555555")}" '
+                       f'stroke-width="{4 if strand["ligament"] in ("ACL", "PCL") else 1.8}" '
+                       'stroke-linecap="round"/>')
+        if view == "side":
+            middle = np.mean([xy(e[axis], e[2]) for s in knee["strands"] for e in s["ends"]],
+                             axis=0)
+            for bone in knee["bones"]:
+                if bone[view]:
+                    # in the bone, on the side away from the ligaments
+                    pixels = np.array([xy(*p) for p in bone[view]])
+                    far = pixels[np.argmax(np.linalg.norm(pixels - middle, axis=1))]
+                    a, b = 0.45 * pixels.mean(axis=0) + 0.55 * far
+                    out.append(_text(a, b + 3, bone["bone"], 9, "middle"))
+        else:
+            out.append(_text(panel + 6, height - 8, "inner side", 9))
+            out.append(_text(2 * panel - 6, height - 8, "outer side", 9, "end"))
+    present = {s["ligament"] for s in knee["strands"]}
+    legend = [html.Div([html.Span(style={
+        "display": "inline-block", "width": "12px", "height": "12px",
+        "background": colors[key], "marginRight": "6px", "verticalAlign": "-1px"}), label],
+        className="small") for key, label in labels.items() if key in present]
+    return html.Div([
+        _svg_image(out, 2 * panel, height), html.Div(legend, className="mt-1"),
+        html.Div(f"The {'left' if side == 'L' else 'right'} knee of this run's human body model "
+                 "at the start. The colours mark the ligaments here; in the chart they mark "
+                 "left and right.", className="small fst-italic mt-1")])
+
+
 # --- Belt sections ----------------------------------------------------------------
 def _section_value(values: Dict[str, float], kind: str, label: str) -> Optional[float]:
     return values.get(f"belt_section_{kind}[{label}]")
@@ -2012,6 +2187,72 @@ def _neck_loads_figure(store: Optional[dict]) -> go.Figure:
         figure.add_annotation(text="No neck loads (no load cell output and no head mass "
                                    "in d3hsp)", showarrow=False,
                               xref="paper", yref="paper", x=0.5, y=0.5)
+    return figure
+
+
+def _knee_peak_figure(values: Dict[str, float]) -> go.Figure:
+    """Peak strain per knee ligament, left and right."""
+    labels = ligament_labels(load_hbm_dictionary())
+    figure = go.Figure()
+    colors = style.side_colors()
+    for side, name in (("L", "Left"), ("R", "Right")):
+        keys = [k for k in labels if f"knee_strain_{k}_{side}" in values]
+        if not keys:
+            continue
+        figure.add_trace(go.Bar(
+            x=[labels[k] for k in keys],
+            y=[values[f"knee_strain_{k}_{side}"] for k in keys],
+            name=name, marker_color=colors[side], offsetgroup=side,
+            customdata=[[values.get(f"knee_elongation_{k}_{side}", math.nan),
+                         values.get(f"knee_strain_time_{k}_{side}", math.nan)] for k in keys],
+            hovertemplate=name + ", %{x}: %{y:.1f} % at %{customdata[1]:.0f} ms<br>largest "
+                                 "elongation of a spring %{customdata[0]:.1f} mm<extra></extra>"))
+        figure.add_trace(go.Scatter(
+            x=[labels[k] for k in keys],
+            y=[values.get(f"knee_strand_strain_{k}_{side}") for k in keys],
+            name=f"{name}: most stretched spring", mode="markers", offsetgroup=side,
+            marker=dict(symbol="diamond-open", size=9, color=colors[side]),
+            hovertemplate=name + ", most stretched spring: %{y:.1f} %<extra></extra>"))
+    figure.update_layout(title="Knee ligament strain, peak", yaxis_title="strain [%]",
+                         barmode="group", scattermode="group", **GRAPH_LAYOUT)
+    return figure
+
+
+def _knee_time_figure(store: Optional[dict]) -> go.Figure:
+    """Strain over time, one panel per knee ligament with left and right."""
+    from plotly.subplots import make_subplots
+
+    labels = ligament_labels(load_hbm_dictionary())
+    series = _extra_series(store, KNEE_CSV)
+    keys = [k for k in labels if any(n.split("|", 1)[0] == k for n in series)]
+    if not keys:
+        return go.Figure()
+    columns = 3
+    rows = (len(keys) + columns - 1) // columns
+    figure = make_subplots(rows=rows, cols=columns, shared_xaxes="all", shared_yaxes="all",
+                           subplot_titles=[labels[k] for k in keys],
+                           horizontal_spacing=0.04, vertical_spacing=0.14)
+    colors, named = style.side_colors(), set()
+    for index, key in enumerate(keys):
+        for side, text in (("L", "Left"), ("R", "Right")):
+            if f"{key}|{side}" not in series:
+                continue
+            time, strain = series[f"{key}|{side}"]
+            figure.add_trace(go.Scattergl(
+                x=time, y=strain, mode="lines", name=text, legendgroup=side,
+                showlegend=side not in named, line=dict(color=colors[side], width=2),
+                meta=f"{labels[key]}, {text.lower()}"),   # panel name on the compare page
+                row=index // columns + 1, col=index % columns + 1)
+            named.add(side)
+    for row in range(1, rows + 1):
+        figure.update_yaxes(title_text="strain [%]", row=row, col=1)
+    figure.update_xaxes(showticklabels=True)
+    for index in range(max(0, len(keys) - columns), len(keys)):   # lowest panel per column
+        figure.update_xaxes(title_text="time [ms]", row=index // columns + 1,
+                            col=index % columns + 1)
+    figure.update_annotations(font_size=12)
+    figure.update_layout(title="Knee ligament strain over time", height=240 * rows + 140,
+                         **GRAPH_LAYOUT)
     return figure
 
 
@@ -2642,6 +2883,8 @@ def register_callbacks(app: Dash) -> None:
         Output("restraint-lower-plain", "children"),
         Output("restraint-lower-metrics", "children"),
         Output("restraint-lower-pelvis-graph", "figure"),
+        Output("restraint-lower-knee-graph", "figure"),
+        Output("restraint-lower-knee-time-graph", "figure"),
         Output("restraint-lower-bone-graph", "figure"),
         Input(RESTRAINT_RESULTS_STORE_ID, "data"),
     )
@@ -2676,6 +2919,8 @@ def register_callbacks(app: Dash) -> None:
             html.Div([cards, _unavailable(status, LOWER)]),
             _time_figure(_signals(store, LOWER, r"pelvis"),
                          "Pelvis acceleration", "acceleration"),
+            _knee_peak_figure(values),
+            _knee_time_figure(store),
             _bone_strain_figure(values, r"^(LX|PE)-", "Pelvis and leg bone strain"),
         )
 
@@ -2725,15 +2970,17 @@ def register_callbacks(app: Dash) -> None:
         ])
         return listing, _all_values_table(store)
 
-    def register_sketch(graph_id: str) -> None:
+    def register_sketch(graph_id: str, kind: str) -> None:
+        build = {"belt": _belt_sketch, "spine": _spine_sketch, "knee": _knee_sketch}[kind]
+
         @app.callback(Output(f"{graph_id}-sketch", "children"),
                       Input(graph_id, "figure"),
                       State(RESTRAINT_RESULTS_STORE_ID, "data"))
         def update_sketch(figure, store):
-            return _belt_sketch(store, figure)
+            return build(store, figure)
 
-    for graph_id in SKETCH_GRAPH_IDS:
-        register_sketch(graph_id)
+    for graph_id, kind in SKETCH_GRAPH_IDS.items():
+        register_sketch(graph_id, kind)
 
     @app.callback(
         Output("restraint-belt-plain", "children"),

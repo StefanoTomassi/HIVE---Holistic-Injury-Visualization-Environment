@@ -36,6 +36,25 @@
     },
     "sides": ["L", "R"]
   },
+  "body_sketches": {
+    "note": "Bones drawn in the chart sketches: regular expressions on the part names. Vertebrae: group 1 is the level. Knee bones: group 1 is the bone, group 2 the side",
+    "vertebrae": ["^NE-Vertebra-(C\\d)-(?:Cortical|Trabecular)", "^TX-Spine-(T\\d+)-(?:Cortical|Trabecular)",
+                  "^AB-(?:Spine-)?(L\\d)-?(?:Cortical|Trabecular)", "^PE-Pelvic-(Sacrum)-Cortical"],
+    "knee_bones": ["^LX-Bone-(Femur)-(?:distal|shaft-distal).*-(L|R)$", "^LX-Bone-(Tibia)-(?:proximal|shaft).*-(L|R)$",
+                   "^LX-Bone-(Fibula)-(?:proximal|shaft).*-(L|R)$", "^LX-Bone-(Patella)-.*-(L|R)$"]
+  },
+  "knee_ligaments": {
+    "note": "Knee ligament springs (one titled part per strand), as in the VIVA+ post-processing 70_Knee_Ligaments.def. The springs join: MCL tibia-femur (medial), LCL fibula-femur (lateral), ACL and PCL tibia-femur (intercondylar), PL tibia-patella",
+    "part_pattern": "LX-Knee-Ligament-{strand}-{side}",
+    "sides": ["L", "R"],
+    "ligaments": {
+      "MCL": {"label": "Medial collateral (MCL)", "strands": ["MCL1", "MCL2", "MCL3", "MCL4"]},
+      "LCL": {"label": "Lateral collateral (LCL)", "strands": ["LCL1", "LCL2", "LCL3", "LCL4"]},
+      "ACL": {"label": "Anterior cruciate (ACL)", "strands": ["aACL", "pACL"]},
+      "PCL": {"label": "Posterior cruciate (PCL)", "strands": ["aPCL", "pPCL"]},
+      "PL": {"label": "Patellar ligament (PL)", "strands": ["PL1", "PL2", "PL3", "PL4"]}
+    }
+  },
   "hbm_part_range": {
     "ids": [100001, 756210],
     "note": "VIVA+ part ID range (ENERGY_PART HBM_vivaplus in 00_vivaplus_IDs.def), before the include offset"

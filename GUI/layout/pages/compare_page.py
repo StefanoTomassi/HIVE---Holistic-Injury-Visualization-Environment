@@ -580,6 +580,7 @@ def _tab_content(tab: str, a: dict, b: dict, shift_a: float = 0.0,
             _graph(pair(lambda s: rp._time_figure(rp._signals(s, rp.LOWER, r"pelvis"),
                                                   "Pelvis acceleration", "acceleration")),
                    "pelvis"),
+            _graph(panels(rp._knee_time_figure, columns=4), "knee"),
         ]
     if tab == "spine":
         return [

@@ -34,6 +34,7 @@ from restraint_system_analysis.hbm_criteria import (
     AIRBAG,
     BELT,
     LOADS,
+    LOWER,
     QUALITY,
     CriteriaBundle,
     build_all,
@@ -134,13 +135,16 @@ def run_restraint_analysis(files: SimulationFiles,
         print("Warning: include files not found: " + ", ".join(model.missing_includes))
 
     bundle = CriteriaBundle()
+    knee_strands = []
     if plan.hbm:
-        from restraint_system_analysis import neck_loads
+        from restraint_system_analysis import knee_ligaments, neck_loads
 
         bundle.extend(build_all(model, dictionary, regions,
                                 elout_part_ids(files.simulation_dir)))
         # nodout/secforc channels of the neck loads and load cells, read by Dynasaur
         bundle.extend(neck_loads.build_load_requests(_neck_nodes(model, dictionary)))
+        knee_strands = knee_ligaments.find_strands(model, dictionary)
+        bundle.extend(knee_ligaments.build_knee_ligaments(knee_strands))
 
     belt_dictionary = None
     belt_system = None
@@ -238,8 +242,19 @@ def run_restraint_analysis(files: SimulationFiles,
 
         derived.update(quality.compute_quality(results.region_csvs.get(QUALITY)))
     if plan.hbm:
-        from restraint_system_analysis import neck_ligaments
+        from restraint_system_analysis import knee_ligaments, neck_ligaments
 
+        knee, knee_status = knee_ligaments.assess_knee_ligaments(
+            results.region_csvs.get(LOWER), knee_strands, output_dir)
+        derived.update(knee)
+        statuses.append(knee_status)
+        try:
+            from restraint_system_analysis import body_layout
+
+            body_layout.write_body_layout(
+                body_layout.build_body_layout(model, dictionary, knee_strands), output_dir)
+        except Exception as error:  # only the sketches need it
+            print(f"Warning: no body sketches: {type(error).__name__}: {error}")
         progress.update(0.95, "Reading neck ligament strain (elout, else d3plot)")
         try:
             ligaments, results.ligament_csv, ligament_status = (

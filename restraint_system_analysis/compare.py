@@ -68,6 +68,9 @@ def catalogue(age: int = DEFAULT_AGE, airbags: Sequence[str] = ()) -> List[Item]
              RISK, 100),
         Item(LOWER, "Femur shaft fracture, left", "femur_shaft_fracture_risk_L", "%", RISK, 100),
         Item(LOWER, "Femur shaft fracture, right", "femur_shaft_fracture_risk_R", "%", RISK, 100),
+        *[Item(LOWER, f"Knee {key} strain, {name}", f"knee_strain_{key}_{side}", "%", DESCRIPTIVE)
+          for key in ("MCL", "LCL", "ACL", "PCL", "PL")
+          for side, name in (("L", "left"), ("R", "right"))],
         Item(LOWER, "Femur force, left", "femur_left_peak_force", "kN", LOWER_IS_BETTER),
         Item(LOWER, "Femur force, right", "femur_right_peak_force", "kN", LOWER_IS_BETTER),
         Item(LOWER, "Peak pelvis acceleration", "pelvis_peak_resultant_acceleration", "g",
