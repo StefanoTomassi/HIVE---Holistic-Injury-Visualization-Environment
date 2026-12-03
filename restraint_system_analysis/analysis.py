@@ -44,6 +44,7 @@ from restraint_system_analysis.project_results import (
     ANALYSIS_VERSION,
     fingerprint,
     record_in_project,
+    record_kept_ligaments,
 )
 
 
@@ -259,13 +260,15 @@ def run_restraint_analysis(files: SimulationFiles,
         try:
             ligaments, results.ligament_csv, ligament_status = (
                 neck_ligaments.assess_neck_ligaments(
-                    files.simulation_dir, model, dictionary, output_dir))
+                    files.simulation_dir, model, dictionary, output_dir,
+                    files.run_folder))
             derived.update(ligaments)
         except Exception as error:  # optional: report it, keep the other results
             ligament_status = CriterionStatus(
                 "Neck ligament strain", "NECK", False,
                 f"could not read the ligament strain: {type(error).__name__}: {error}")
         statuses.append(ligament_status)
+        record_kept_ligaments(files, ligament_status.available)
 
         progress.update(0.97, "Computing neck loads and Nij")
         statuses.extend(_neck_and_load_cells(files, model, dictionary, output_dir, derived,
@@ -284,11 +287,12 @@ def run_restraint_analysis(files: SimulationFiles,
     results.status_json = output_dir / STATUS_JSON
     results.status_json.write_text(json.dumps({
         "main_keyword": str(files.main_keyword),
-        "simulation_dir": str(files.simulation_dir),
+        "simulation_dir": str(files.run_folder or files.simulation_dir),
+        "outputs_dir": str(files.simulation_dir),
         "model_dirs": [str(d) for d in files.model_dirs],
         "definition_dir": str(definition_dir),
         "hive_analysis_version": ANALYSIS_VERSION,
-        "fingerprint": fingerprint(files.simulation_dir),
+        "fingerprint": fingerprint(files.simulation_dir, files.run_folder),
         "analyses": asdict(plan),
         "hbm_offsets": asdict(model.offsets),
         "missing_includes": model.missing_includes,
@@ -321,13 +325,14 @@ def analyse_or_load(files: SimulationFiles,
         archive_previous,
         find_stored_results,
         in_working_folder,
+        ligaments_to_keep,
     )
 
     if files.project_root is not None:
         progress.update(0.01, "Preparing the HIVE folder (copying the main and "
                               "environment keys)")
     files, notes = in_working_folder(files)
-    if files.reuse_results:
+    if files.reuse_results and not ligaments_to_keep(files):
         progress.update(0.02, "Looking for earlier results of this run")
         stored = find_stored_results(files)
         if stored is not None:

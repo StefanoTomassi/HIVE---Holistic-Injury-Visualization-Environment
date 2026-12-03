@@ -9,7 +9,9 @@ read from the binout ``elout`` when
 the model writes the ligament shells there (``*DATABASE_HISTORY_SHELL_SET``);
 elout elements are matched to the ligament parts by element ID, from the
 ``*ELEMENT_SHELL`` cards. Without them in elout it is read from the ``d3plot``
-with ``lsreader``.
+with ``lsreader``. When the run's outputs are kept in the workspace
+(:mod:`~restraint_system_analysis.kept_outputs`), the strain of every ligament
+element is stored there once (:data:`HISTORY_FILE`), so the d3plot can be deleted.
 
 Following the whiplash module (median element strain, ``percentile 0.5``),
 each ligament's strain at a state is the median over its elements; the
@@ -29,6 +31,10 @@ from restraint_system_analysis.context import CriterionStatus, HbmModel
 from restraint_system_analysis.hbm_criteria import NECK
 
 LIGAMENT_CSV = "restraint_neck_ligaments.csv"
+#: Element strain of the ligaments from the d3plot, next to the kept binout files.
+HISTORY_FILE = "hive_neck_ligament_strain.npz"
+#: ``(times [ms], {ligament: strain[state, element]})``, strain as a fraction.
+Histories = Tuple[np.ndarray, Dict[str, np.ndarray]]
 REPO_ROOT = Path(__file__).resolve().parents[1]
 COLUMNS = ("ligament", "level", "ligament_type", "peak_median_strain_pct", "peak_time_ms",
            "peak_element_strain_pct", "lower_limit_pct", "upper_limit_pct", "status")
@@ -151,7 +157,7 @@ def elout_ligament_columns(run_dir: Path, elements: Mapping[int, int]):
 def read_ligament_strains_elout(binout, columns: Mapping[int, np.ndarray],
                                 parts: Mapping[str, int]
                                 ) -> Dict[str, Tuple[float, float, float]]:
-    """As :func:`read_ligament_strains`, from elout shell strains: the
+    """As :func:`summarise_histories`, from elout shell strains: the
     lower-surface strain tensor (shear terms as stored, as Dynasaur reads them)
     and its largest eigenvalue per element and state. Checked on rib cortical
     shells (in both outputs): identical to the d3plot reader's ``ipt=1``."""
@@ -188,9 +194,8 @@ def find_d3plot(run_dir: Path) -> Optional[Path]:
     return path if path.is_file() else None
 
 
-def read_ligament_strains(d3plot: Path, parts: Mapping[str, int]
-                          ) -> Dict[str, Tuple[float, float, float]]:
-    """``{name: (peak median strain, time of it [ms], peak element strain)}`` as fractions."""
+def read_ligament_histories(d3plot: Path, parts: Mapping[str, int]) -> Histories:
+    """Lower-surface maximum principal strain of every ligament element and state."""
     import lsreader as lr
 
     # lsreader needs a native Windows path (forward slashes crash the reader)
@@ -215,32 +220,56 @@ def read_ligament_strains(d3plot: Path, parts: Mapping[str, int]
         index = index[all_ids[index] == ids]
         if index.size:
             positions[name] = index
-    # One read of all shell strains per state, then the median per ligament.
-    medians = {name: [] for name in positions}
-    peaks = {name: [] for name in positions}
+    # One read of all shell strains per state.
+    rows: Dict[str, List[np.ndarray]] = {name: [] for name in positions}
     for state in range(states):
         strain = np.asarray(reader.get_data(
             lr.DataType.D3P_SHELL_MAX_PRINCIPAL_STRAIN, ist=state, ipt=1,
             ask_for_numpy_array=True), dtype=float).reshape(-1)
         for name, index in positions.items():
-            medians[name].append(float(np.median(strain[index])))
-            peaks[name].append(float(np.max(strain[index])))
+            rows[name].append(strain[index])
+    return times, {name: np.array(values) for name, values in rows.items() if values}
 
+
+def summarise_histories(histories: Histories) -> Dict[str, Tuple[float, float, float]]:
+    """``{name: (peak median strain, time of it [ms], peak element strain)}`` as fractions."""
+    times, strains = histories
     results: Dict[str, Tuple[float, float, float]] = {}
-    for name in positions:
-        if all(math.isnan(m) for m in medians[name]):
+    for name, strain in strains.items():
+        medians, peaks = np.median(strain, axis=1), np.max(strain, axis=1)
+        if np.isnan(medians).all():
             continue
-        k = int(np.nanargmax(medians[name]))
-        results[name] = (medians[name][k],
+        k = int(np.nanargmax(medians))
+        results[name] = (float(medians[k]),
                          float(times[k]) if k < times.size else float("nan"),
-                         float(np.nanmax(peaks[name])))
+                         float(np.nanmax(peaks)))
     return results
 
 
+def write_histories(histories: Histories, path: Path) -> None:
+    """Store the histories; the d3plot holds single precision, so nothing is lost."""
+    times, strains = histories
+    part = Path(str(path) + ".part.npz")
+    np.savez_compressed(str(part), time=times,
+                        **{f"strain_{name}": strain.astype(np.float32)
+                           for name, strain in strains.items()})
+    part.replace(path)
+
+
+def read_histories(path: Path, parts: Mapping[str, int]) -> Histories:
+    with np.load(str(path)) as data:
+        return data["time"], {name: data[f"strain_{name}"].astype(float)
+                              for name in parts if f"strain_{name}" in data.files}
+
+
 def assess_neck_ligaments(run_dir: Path, model: HbmModel, dictionary: Mapping[str, object],
-                          output_dir: Path) -> Tuple[Dict[str, Tuple[str, str, float]],
-                                                     Optional[Path], CriterionStatus]:
-    """Strain of every VIVA+ neck ligament in the run, written to ``LIGAMENT_CSV``."""
+                          output_dir: Path, d3plot_dir: Optional[Path] = None,
+                          ) -> Tuple[Dict[str, Tuple[str, str, float]],
+                                     Optional[Path], CriterionStatus]:
+    """Strain of every VIVA+ neck ligament in the run, written to ``LIGAMENT_CSV``.
+
+    ``d3plot_dir`` is given when ``run_dir`` holds the kept outputs: the strain is
+    then read from ``HISTORY_FILE``, which is made from the d3plot when missing."""
     name = "Neck ligament strain"
     limits = load_ligament_limits(dictionary)
     parts = {lig: model.parts[lig] for lig in limits if lig in model.parts}
@@ -253,10 +282,16 @@ def assess_neck_ligaments(run_dir: Path, model: HbmModel, dictionary: Mapping[st
     if found is not None:
         strains = read_ligament_strains_elout(found[0], found[1], parts)
         from_elout = True
+    history = Path(run_dir) / HISTORY_FILE
+    if not strains and d3plot_dir is not None and history.is_file():
+        strains = summarise_histories(read_histories(history, parts))
     if not strains:
-        d3plot = find_d3plot(run_dir)
+        d3plot = find_d3plot(d3plot_dir or run_dir)
         if d3plot is not None:
-            strains = read_ligament_strains(d3plot, parts)
+            histories = read_ligament_histories(d3plot, parts)
+            strains = summarise_histories(histories)
+            if strains and d3plot_dir is not None:
+                write_histories(histories, history)
     if not strains:
         return {}, None, CriterionStatus(
             name, NECK, False, "no output file contains neck ligament strain")

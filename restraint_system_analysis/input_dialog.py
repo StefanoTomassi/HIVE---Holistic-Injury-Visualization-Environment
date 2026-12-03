@@ -27,8 +27,8 @@ WORK_HELP = ("Where HIVE keeps its own files for this run: a copy of the main ke
              "the environment keys (cockpit, belts, contacts), the Dynasaur .def files "
              "and all results. Each study is a folder in the workspace; each simulation "
              "gets a subfolder '<date>_<name>': type a name for it, or leave it empty "
-             "for a name taken from the run folder. The VIVA+ model and the binout/d3plot "
-             "files are not copied. Leave the workspace empty to write the results "
+             "for a name taken from the run folder. The VIVA+ model and the d3plot files "
+             "are not copied. Leave the workspace empty to write the results "
              "into '<run folder>\\hive_restraint' instead.")
 WRAP = 560
 #: Returned instead of SimulationFiles when the user asks for the bundled example.
@@ -130,12 +130,21 @@ class InputDialog:
             variable.trace_add("write", lambda *_a: self._update_name_hint())
         self._update_name_hint()
 
+        self.keep = tk.BooleanVar(value=bool(settings.get("keep_outputs", True)))
+        ttk.Checkbutton(
+            frame, variable=self.keep,
+            text="Keep the simulation outputs in the workspace (binout files and d3hsp), to "
+                 "analyse the run again when its folder is gone.\n"
+                 "The d3plot files are not saved; the 3D animation needs them.",
+        ).grid(row=row, column=0, columnspan=2, sticky="w", pady=(10, 0))
+        row += 1
+
         self.reuse = tk.BooleanVar(value=True)
         ttk.Checkbutton(
             frame, variable=self.reuse,
             text="Use earlier results of this run if its files have not changed "
                  "(no new Dynasaur run). Untick to compute everything again.",
-        ).grid(row=row, column=0, columnspan=2, sticky="w", pady=(10, 0))
+        ).grid(row=row, column=0, columnspan=2, sticky="w", pady=(2, 0))
         row += 1
 
         actions = ttk.Frame(frame)
@@ -331,11 +340,13 @@ class InputDialog:
             reuse_results=bool(self.reuse.get()),
             project_root=self._study_dir(),
             run_name=self.run_name.get().strip() or None,
+            keep_outputs=bool(self.keep.get()),
         )
         from core.project import workspace as hive_workspace
 
         hive_workspace.save_settings(workspace=self.workspace.get().strip() or None,
-                                     last_study=self.study.get().strip() or None)
+                                     last_study=self.study.get().strip() or None,
+                                     keep_outputs=bool(self.keep.get()))
         self.root.destroy()
 
     def _cancel(self) -> None:

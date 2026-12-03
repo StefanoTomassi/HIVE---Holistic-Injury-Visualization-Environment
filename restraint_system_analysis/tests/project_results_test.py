@@ -92,3 +92,13 @@ def test_rerun_keeps_previous_outputs(tmp_path: Path):
     archived = archive_previous(files)
     assert archived is not None and (archived / STATUS_JSON).is_file()
     assert find_stored_results(files) is None
+
+
+def test_long_include_paths_give_one_note():
+    from restraint_system_analysis.project_results import _short_warnings
+
+    long_path = "dyna/main.key: include path longer than 80 characters: ../a.k"
+    notes = _short_warnings([long_path, "Include files not found: b.k", long_path + "2"])
+    assert len(notes) == 2 and notes[0] == "Include files not found: b.k"
+    assert ": 2." in notes[1] and "not affected" in notes[1]
+    assert _short_warnings([]) == []

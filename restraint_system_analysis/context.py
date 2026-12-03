@@ -25,6 +25,10 @@ class SimulationFiles:
             (``<YYYY-MM-DD>_<simulation>``).
         reuse_results: Load earlier results of the same run instead of
             running Dynasaur again, when they still match the run's files.
+        keep_outputs: Keep the run's binout files and d3hsp in its
+            HIVE folder (see ``kept_outputs``).
+        run_folder: The run's own folder, set when ``simulation_dir`` is the
+            folder of the kept outputs; it may be cleaned up or gone.
     """
 
     simulation_dir: Path
@@ -38,6 +42,8 @@ class SimulationFiles:
     project_root: Optional[Path] = None
     run_name: Optional[str] = None
     reuse_results: bool = True
+    keep_outputs: bool = False
+    run_folder: Optional[Path] = None
 
     @property
     def data_source(self) -> str:

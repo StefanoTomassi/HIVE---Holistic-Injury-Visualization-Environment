@@ -544,7 +544,9 @@ def _neck_figure(store_a: Optional[dict], store_b: Optional[dict],
 
 
 def _graph(figure: go.Figure, key: str) -> dcc.Graph:
-    return dcc.Graph(figure=figure, config=style.graph_config(f"hive_compare_{key}"))
+    # a fixed height: a responsive chart without one can collapse (see rp._graph)
+    return dcc.Graph(figure=figure, config=style.graph_config(f"hive_compare_{key}"),
+                     style={"height": f"{figure.layout.height or 450}px"})
 
 
 def _tab_content(tab: str, a: dict, b: dict, shift_a: float = 0.0,

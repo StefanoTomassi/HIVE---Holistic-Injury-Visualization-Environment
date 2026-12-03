@@ -66,8 +66,10 @@ class HbmResults:
     derived: Dict[str, float] = field(default_factory=dict)
     ligament_csv: Optional[Path] = None
     neck_loads_csv: Optional[Path] = None
-    #: Set when stored results were loaded instead of running Dynasaur.
+    #: What the user should know about these results (``None``: nothing).
     note: Optional[str] = None
+    #: Stored results were loaded instead of running Dynasaur.
+    reused: bool = False
 
     def to_store(self) -> dict:
         """JSON-serialisable summary for a Dash ``dcc.Store``."""
@@ -80,6 +82,7 @@ class HbmResults:
             "ligament_csv": str(self.ligament_csv) if self.ligament_csv else None,
             "neck_loads_csv": str(self.neck_loads_csv) if self.neck_loads_csv else None,
             "note": self.note,
+            "reused": self.reused,
         }
 
 

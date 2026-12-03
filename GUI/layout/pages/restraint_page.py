@@ -479,15 +479,18 @@ layout = html.Div([
         _heading("Airbags", "", "airbag", tip_id="restraint-airbag-plain"),
         html.Div(id="restraint-airbag-metrics"),
         _graph("restraint-airbag-pressure-graph",
-               "Gas pressure inside each airbag (abstat), one line per airbag."),
+               "Gas pressure inside each airbag (abstat), one line per airbag. When the gas "
+               "starts to flow before a bag opens, it is squeezed into the tiny volume of the "
+               "folded bag and the pressure can spike. Zoom in to see the inflated bag.",
+               height="450px"),
         _graph("restraint-airbag-volume-graph",
-               "Volume of each airbag (abstat): how far it has inflated."),
+               "Volume of each airbag (abstat): how far it has inflated.", height="450px"),
         _graph("restraint-airbag-energy-graph",
-               "Internal energy of the gas in each airbag (abstat)."),
+               "Internal energy of the gas in each airbag (abstat).", height="450px"),
         _graph("restraint-airbag-contact-graph",
                "Contact force between each airbag and the whole occupant (rcforc of the "
                "'Occupant to …' contacts). rcforc is often saved less often than "
-               "abstat (e.g. every 1 ms), so short peaks may be missed."),
+               "abstat (e.g. every 1 ms), so short peaks may be missed.", height="450px"),
     ], id=SECTION_IDS[AIRBAG], style={"display": "none"}),
     html.Div([
         _heading("Simulation quality", "Before trusting the injury numbers, check that the simulation itself is "
@@ -2558,6 +2561,11 @@ def _signal_channels(path: str) -> List[Tuple[int, int, str, float, str]]:
 
 
 def register_callbacks(app: Dash) -> None:
+    # the filter icon in the toolbar of the time charts
+    script = Path(__file__).with_name("chart_filter.js").read_text(encoding="utf-8")
+    app.index_string = app.index_string.replace(
+        "</head>", f"<script>{script}</script></head>")
+
     # A chart without data (output missing in the run, or values not computed by
     # the HIVE version that analysed it) is not shown at all.
     for graph_id in GRAPH_IDS:
@@ -2690,14 +2698,14 @@ def register_callbacks(app: Dash) -> None:
             message = html.Span([html.B("Example results: "),
                                  status.get("simulation_dir", "")],
                                 className="text-info")
-        elif store.get("note"):
-            message = html.Span(["Earlier results loaded", _info(
-                [store["note"], html.Br(), f"Results folder: {store.get('output_dir')}"],
-                "restraint-info-results", placement="bottom")], className="text-info")
         else:
-            message = html.Span(["Results ready", _info(
-                f"Results folder: {store.get('output_dir')}", "restraint-info-results",
-                placement="bottom")])
+            reused = bool(store.get("reused"))
+            note = [store["note"], html.Br()] if store.get("note") else []
+            message = html.Span(
+                ["Earlier results loaded" if reused else "Results ready", _info(
+                    note + [f"Results folder: {store.get('output_dir')}"],
+                    "restraint-info-results", placement="bottom")],
+                className="text-info" if reused else None)
         version = _outdated_version(status)
         if version:
             message = html.Span([message, html.Br(), html.Span(
