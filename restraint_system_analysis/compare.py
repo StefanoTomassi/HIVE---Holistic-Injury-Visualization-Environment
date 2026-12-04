@@ -1,4 +1,4 @@
-"""Compare two analysed simulations (A and B): the numbers behind ``/compare``.
+"""Compare analysed simulations with a reference: the numbers behind ``/compare``.
 
 Pure logic, no Dash. Every compared value comes from the stored status JSON of
 each run (``criteria`` + ``derived``). Injury values and risks: lower is
@@ -11,7 +11,8 @@ than ``SIMILAR_RISK_POINTS`` percentage points count as similar.
 """
 
 import json
-from dataclasses import dataclass
+import re
+from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Dict, List, Optional, Sequence, Tuple
 
@@ -20,6 +21,8 @@ SIMILAR_RISK_POINTS = 2.0
 
 BETTER, WORSE, SIMILAR, NOT_COMPARABLE, INFO = (
     "better", "worse", "similar", "not comparable", "info")
+REFERENCE = "reference"  # the run the others are judged against
+MIXED = "mixed"          # a body region with better and worse values
 #: kinds of value
 RISK, LOWER_IS_BETTER, PASS_FAIL, DESCRIPTIVE = "risk", "lower", "pass", "info"
 
@@ -27,6 +30,12 @@ HEAD, NECK, THORAX, LOWER, SPINE, BELT, AIRBAG, QUALITY = (
     "Head", "Neck", "Chest", "Lower body", "Spine", "Seatbelt", "Airbags",
     "Simulation quality")
 REGIONS = (HEAD, NECK, THORAX, LOWER, SPINE, BELT, AIRBAG, QUALITY)
+#: The values shown first on the compare page, the others open with their region.
+MAIN_VALUES = re.compile(
+    r"HIC15|BrIC|Nij|NIC_max|thorax_risk_AIS3\+_\d+YO|chest_deflection_max|"
+    r"femur_(left|right)_peak_force|lumbar_peak_force|shoulder_belt_peak_force|"
+    r"airbag_.+_peak_contact_force|quality_hourglass_(ok|ratio)")
+
 #: Default occupant age of results stored before the age was read from the model.
 DEFAULT_AGE = 50
 
@@ -39,6 +48,10 @@ class Item:
     unit: str
     kind: str
     scale: float = 1.0  # stored value * scale = shown value
+
+    @property
+    def main(self) -> bool:
+        return MAIN_VALUES.fullmatch(self.key) is not None
 
 
 def catalogue(age: int = DEFAULT_AGE, airbags: Sequence[str] = ()) -> List[Item]:
@@ -101,6 +114,10 @@ def catalogue(age: int = DEFAULT_AGE, airbags: Sequence[str] = ()) -> List[Item]
                  f"airbag_{name}_peak_contact_force", "kN", DESCRIPTIVE))
     ] + [
         Item(QUALITY, "Hourglass energy check", "quality_hourglass_ok", "", PASS_FAIL),
+        Item(QUALITY, "Hourglass energy / internal energy", "quality_hourglass_ratio", "%",
+             LOWER_IS_BETTER),
+        Item(QUALITY, "Hourglass energy / internal energy, human body model",
+             "quality_hbm_hourglass_ratio", "%", LOWER_IS_BETTER),
         Item(QUALITY, "Added mass check", "quality_added_mass_ok", "", PASS_FAIL),
         Item(QUALITY, "Final energy ratio", "quality_energy_ratio_final", "", DESCRIPTIVE),
     ]
@@ -187,7 +204,9 @@ def _calculated_nij_key(values: Dict[str, float]) -> str:
 
 def compare_values(values_a: Dict[str, float], values_b: Dict[str, float],
                    age: Optional[int] = None, invalid_a: Optional[Dict[str, str]] = None,
-                   invalid_b: Optional[Dict[str, str]] = None) -> List[Row]:
+                   invalid_b: Optional[Dict[str, str]] = None,
+                   calculated_nij: bool = False,
+                   names: Tuple[str, str] = ("A", "B")) -> List[Row]:
     """Rows of B against A.
 
     * Neck loads measured in one run and calculated in the other are not mixed:
@@ -195,7 +214,10 @@ def compare_values(values_a: Dict[str, float], values_b: Dict[str, float],
       the neck force and moment are marked not comparable.
     * ``invalid_a`` / ``invalid_b`` (``{key: reason}``, see
       :func:`restraint_system_analysis.sampling.invalid_keys`): values that are not
-      valid in a run, e.g. HIC from output saved too rarely, are not comparable."""
+      valid in a run, e.g. HIC from output saved too rarely, are not comparable.
+    * ``calculated_nij``: use the calculated Nij of both runs in any case, because
+      another run of the comparison has no measured one.
+    * ``names`` of A and B in the notes."""
     invalid_a, invalid_b = invalid_a or {}, invalid_b or {}
     methods = [v.get("Nij_method_measured") for v in (values_a, values_b)]
     mixed = None not in methods and bool(methods[0]) != bool(methods[1])
@@ -214,14 +236,15 @@ def compare_values(values_a: Dict[str, float], values_b: Dict[str, float],
         if key_b != item.key and (a is not None or b is not None):
             rows.append(Row(item, a if a is None else a * item.scale,
                             b if b is None else b * item.scale, NOT_COMPARABLE,
-                            f"different occupant age in the models (A {ages[0]}, "
-                            f"B {ages[1]} years)"))
+                            f"different occupant age in the models ({names[0]}: "
+                            f"{ages[0]}, {names[1]}: {ages[1]} years)"))
             continue
-        if mixed and item.key in NECK_LOAD_KEYS:
+        if (mixed and item.key in NECK_LOAD_KEYS) or (calculated_nij and item.key == "Nij"):
             if item.key == "Nij":
                 a, b = _calculated_nij(values_a), _calculated_nij(values_b)
                 keys = (_calculated_nij_key(values_a), _calculated_nij_key(values_b))
-                note = "calculated from head motion in both (one run has a load cell)"
+                note = ("calculated from head motion in all runs (not every run has a "
+                        "load cell)")
             else:
                 rows.append(Row(item, a, b, NOT_COMPARABLE,
                                 "measured in one run, calculated in the other"))
@@ -231,7 +254,8 @@ def compare_values(values_a: Dict[str, float], values_b: Dict[str, float],
         if a is None and b is None:
             continue
         reasons = [f"not valid in {side}: {reason}" for side, reason in
-                   (("A", lookup(invalid_a, keys[0])), ("B", lookup(invalid_b, keys[1])))
+                   ((names[0], lookup(invalid_a, keys[0])),
+                    (names[1], lookup(invalid_b, keys[1])))
                    if reason]
         if reasons:
             rows.append(Row(item, a, b, NOT_COMPARABLE, "; ".join(reasons)))
@@ -240,54 +264,78 @@ def compare_values(values_a: Dict[str, float], values_b: Dict[str, float],
     return rows
 
 
-def region_verdicts(rows: Sequence[Row]) -> Dict[str, str]:
-    """One verdict per region: worse if anything got worse, better if anything
-    got better (and nothing worse), else similar; regions without comparable
-    rows are 'not comparable'."""
-    out: Dict[str, str] = {}
-    for region in REGIONS:
-        verdicts = {r.verdict for r in rows if r.item.region == region}
-        if WORSE in verdicts and BETTER in verdicts:
-            out[region] = "mixed"
-        elif WORSE in verdicts:
-            out[region] = WORSE
-        elif BETTER in verdicts:
-            out[region] = BETTER
-        elif SIMILAR in verdicts:
-            out[region] = SIMILAR
-        elif verdicts:
-            out[region] = NOT_COMPARABLE if verdicts != {INFO} else INFO
+@dataclass
+class Run:
+    """One simulation of a comparison."""
+    name: str
+    values: Dict[str, float]
+    invalid: Dict[str, str] = field(default_factory=dict)
+
+
+@dataclass
+class ManyRow:
+    """One value of several runs: a cell per run, each judged against the reference."""
+    item: Item
+    cells: List[Row]
+
+
+def compare_many(runs: Sequence[Run], reference: int = 0) -> List[ManyRow]:
+    """Every run against ``runs[reference]``. The reference's own cell has the
+    verdict :data:`REFERENCE`. Values that no run has are left out."""
+    base = runs[reference]
+    methods = {bool(r.values["Nij_method_measured"]) for r in runs
+               if "Nij_method_measured" in r.values}
+    columns = []
+    for index, run in enumerate(runs):
+        rows = compare_values(base.values, run.values, invalid_a=base.invalid,
+                              invalid_b={} if index == reference else run.invalid,
+                              calculated_nij=len(methods) > 1, names=(base.name, run.name))
+        columns.append({row.item.key: row for row in rows})
+    airbags = sorted({key[len("airbag_"):-len("_peak_volume")] for run in runs
+                      for key in run.values
+                      if key.startswith("airbag_") and key.endswith("_peak_volume")})
+    age = int(round(base.values.get("occupant_age", DEFAULT_AGE)))
+    out = []
+    for item in catalogue(age, airbags):
+        cells = [column.get(item.key) or Row(item, None, None, NOT_COMPARABLE)
+                 for column in columns]
+        if all(cell.a is None and cell.b is None for cell in cells):
+            continue
+        own = cells[reference]
+        if own.verdict != NOT_COMPARABLE:       # else missing or not valid in the reference
+            own.verdict = REFERENCE
+        out.append(ManyRow(item, cells))
     return out
 
 
-def summary_sentence(verdicts: Dict[str, str]) -> str:
-    """Plain-words verdict of B relative to A."""
-    judged = {r: v for r, v in verdicts.items() if v in (BETTER, WORSE, SIMILAR, "mixed")}
-    if not judged:
-        return "A and B have no injury values in common to compare."
-    better = [r for r, v in judged.items() if v == BETTER]
-    worse = [r for r, v in judged.items() if v == WORSE]
-    mixed = [r for r, v in judged.items() if v == "mixed"]
-    if not better and not worse and not mixed:
-        return "A and B give similar results."
-    parts = []
-    if better:
-        parts.append(f"B is better in {_join(better)}")
-    if worse:
-        parts.append(f"worse in {_join(worse)}" if parts else f"B is worse in {_join(worse)}")
-    if mixed:
-        parts.append(f"mixed in {_join(mixed)}" if parts
-                     else f"Results are mixed in {_join(mixed)}")
-    similar = [r for r, v in judged.items() if v == SIMILAR]
-    sentence = "; ".join(parts)
-    if similar:
-        sentence += f"; similar in {_join(similar)}"
-    return sentence + "."
+def region_basis(rows: Sequence[ManyRow], index: int, region: str) -> List[ManyRow]:
+    """The values that judge run ``index`` in one body region: the main ones, or the
+    region's others when no main value can be compared (e.g. no load cell)."""
+    judged = [row for row in rows if row.item.region == region
+              and row.cells[index].verdict in (BETTER, WORSE, SIMILAR)]
+    return [row for row in judged if row.item.main] or judged
 
 
-def _join(names: Sequence[str]) -> str:
-    names = [n.lower() for n in names]
-    return names[0] if len(names) == 1 else ", ".join(names[:-1]) + " and " + names[-1]
+def region_verdict(rows: Sequence[ManyRow], index: int, region: str) -> str:
+    """Run ``index`` in one body region, from :func:`region_basis`. The values are not
+    weighed against each other: some better and some worse is :data:`MIXED`."""
+    found = {row.cells[index].verdict for row in region_basis(rows, index, region)}
+    if {BETTER, WORSE} <= found:
+        return MIXED
+    return next((v for v in (BETTER, WORSE, SIMILAR) if v in found), NOT_COMPARABLE)
+
+
+def short_names(names: Sequence[str]) -> List[str]:
+    """The names without the analysis date and the parts they all share; full
+    names when that leaves nothing or two equal ones."""
+    plain = [re.sub(r"^\d{4}-\d\d-\d\d_", "", name) or name for name in names]
+    parts = [name.split("_") for name in plain]
+    common = set(parts[0]).intersection(*parts[1:]) if len(parts) > 1 else set()
+    short = ["_".join(p for p in name if p not in common) for name in parts]
+    for candidate in (short, plain):
+        if all(candidate) and len(set(candidate)) == len(names):
+            return candidate
+    return list(names)
 
 
 def format_value(value: Optional[float], item: Item) -> str:
