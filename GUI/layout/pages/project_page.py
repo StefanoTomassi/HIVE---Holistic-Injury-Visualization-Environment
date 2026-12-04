@@ -6,7 +6,7 @@ environment keys, the Dynasaur ``.def`` files and the results (see
 ``core.project``). New simulations are added by running an analysis from the
 main page. This page lists what is there: "Show results" opens the stored
 results at once (no new Dynasaur run), "Analyse again" re-runs an analysis,
-and two ticked simulations are compared on the compare page. The main page
+and the ticked simulations are compared on the compare page. The main page
 only links here (:func:`home_card`). All work is done in Python; the page only
 shows it.
 """
@@ -52,7 +52,7 @@ def home_card() -> dbc.Card:
     return dbc.Card(dbc.CardBody([
         html.H3("HIVE workspace", className="card-title mb-2"),
         html.P("Every simulation you analysed is kept here with its results: open them "
-               "at once, analyse them again, or compare two of them.",
+               "at once, analyse them again, or compare them.",
                className="card-text mb-2"),
         html.Div(id="home-workspace-summary", className="small mb-3"),
         dbc.Button("Open HIVE workspace", href=PROJECT_PAGE_PATH, color="primary",
@@ -345,7 +345,7 @@ def _simulation_rows(study, sort: Optional[dict] = None, picked: Sequence[str] =
             html.Td(dbc.Checkbox(id={"type": "project-pick", "sim": sim.name},
                                  value=has_results and sim.name in picked,
                                  disabled=not has_results),
-                    title="Tick two analysed simulations to compare them",
+                    title="Tick the analysed simulations to compare",
                     style={"width": "2em"}),
             html.Td(html.B(sim.name)),
             html.Td([html.Div(html.Code(Path(info.get("main_keyword", "?")).name)),
@@ -401,7 +401,7 @@ def _study_view(study, sort: Optional[dict] = None, picked: Sequence[str] = ()) 
             html.Div([
                 dbc.Button("Compare selected", id="project-compare", color="primary",
                            size="sm", disabled=True),
-                html.Span("Tick two simulations to put them side by side.",
+                html.Span("Tick 2 to 6 simulations to put them side by side.",
                           className="small text-muted ms-2"),
             ], className="mb-2", style=compare_style),
             dbc.Accordion([dbc.AccordionItem(
@@ -669,7 +669,7 @@ def register_callbacks(app: Dash) -> None:
         Input({"type": "project-pick", "sim": ALL}, "value"),
     )
     def enable_compare(picked):
-        return sum(bool(v) for v in picked or []) != 2
+        return not 2 <= sum(bool(v) for v in picked or []) <= 6
 
     @app.callback(
         Output("compare-store", "data", allow_duplicate=True),
@@ -686,9 +686,9 @@ def register_callbacks(app: Dash) -> None:
             raise PreventUpdate
         study = _study(dict(store or {}, study=value or (store or {}).get("study")))
         names = [i["sim"] for i, v in zip(ids, picked) if v]
-        if study is None or len(names) != 2:
+        if study is None or not 2 <= len(names) <= 6:
             raise PreventUpdate
         from core.project.layout import SimulationFolder
 
         folders = [str(SimulationFolder(study.root / n).processed) for n in sorted(names)]
-        return {"a": folders[0], "b": folders[1]}, "/compare"
+        return {"sims": folders}, "/compare"

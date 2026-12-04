@@ -3146,4 +3146,4 @@ def register_callbacks(app: Dash) -> None:
         if not clicks:
             raise PreventUpdate
         folder = (store or {}).get("output_dir")
-        return ({"a": folder, "b": None} if folder else None), "/compare"
+        return ({"sims": [folder]} if folder else None), "/compare"

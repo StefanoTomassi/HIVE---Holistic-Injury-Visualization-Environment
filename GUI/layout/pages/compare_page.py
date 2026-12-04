@@ -1,54 +1,61 @@
-"""Compare two simulations, A and B (``/compare``; opened from the HIVE workspace page).
+"""Compare up to six simulations (``/compare``; opened from the HIVE workspace page).
+
+Every simulation is judged against a reference simulation that the user chooses. The
+overview is drawn: an occupant per simulation, and a card per body region with a curve
+and the main values as bars. Every body region has its own page with all its values (a
+column per simulation) and its charts, one chart at a time.
 
 The numbers come from ``restraint_system_analysis.compare``. The charts reuse the
-restraint page's figure helpers, drawn for A and B on the same axes (A solid,
-B dashed).
+restraint page's figure helpers, drawn for all simulations on the same axes.
+``compare_highlight.js`` fades or hides simulations in the table and the charts.
 
-A simulation is picked from the open HIVE study. A run without results can be
-analysed from the picker: either a simulation of the study ("Analyse now") or a
-new run folder ("Analyse a new run…", the same input window as on the main page).
+Simulations are picked from the open HIVE study. A run without results can be
+analysed from here: either a simulation of the study ("Analyse now") or a new run
+folder ("Analyse a new run…", the same input window as on the main page).
 """
 
+import hashlib
+import re
 import time
+from dataclasses import dataclass, replace
+from functools import lru_cache
 from pathlib import Path
-from typing import Dict, List, Optional, Sequence, Tuple
+from typing import Callable, Dict, List, Optional, Sequence, Tuple
 
 import dash_bootstrap_components as dbc
+import numpy as np
 import plotly.graph_objects as go
-from dash import ALL, Dash, Input, Output, State, ctx, dcc, html, no_update, register_page
+from dash import ALL, Dash, MATCH, Input, Output, State, ctx, dcc, html, no_update, register_page
 from dash.exceptions import PreventUpdate
+from plotly.subplots import make_subplots
 
 from GUI.layout.pages import restraint_page as rp
 from GUI.layout.pages import restraint_style as style
 from restraint_system_analysis import compare as cmp
+from restraint_system_analysis import reference_values as ref
 from restraint_system_analysis import sampling
 
 COMPARE_PAGE_PATH = "/compare"
 COMPARE_STORE_ID = "compare-store"
-PAGE = "compare"  # id prefix of the two pickers
-A_COLOR, B_COLOR = style.colorway()[0], style.WARNING
-A_SHADES = (A_COLOR, "#5b9bd5", "#0b2e59", "#9cc3ee")
-B_SHADES = (B_COLOR, "#f2a65a", "#8a4b00", "#f8cf9c")
-SIDES = (("A", A_COLOR, "solid lines in the charts"),
-         ("B", B_COLOR, "dashed lines in the charts"))
-VERDICT_LOOK = {  # text, colour, symbol
-    cmp.BETTER: ("better", style.SUCCESS, "▼"),
-    cmp.WORSE: ("worse", style.DANGER, "▲"),
-    cmp.SIMILAR: ("similar", style.NEUTRAL, "="),
-    "mixed": ("mixed", style.WARNING, "▲▼"),
-    cmp.NOT_COMPARABLE: ("not comparable", "#9aa5ae", "–"),
-    cmp.INFO: ("for information", "#9aa5ae", "i"),
+PAGE = "compare"  # id prefix
+MAX_SIMS = 6
+REFERENCE_COLOR = "#111111"
+#: One per simulation. Chosen so that every pair (and black) stays apart for
+#: colour-blind readers, without the green and red of the verdicts.
+SIM_COLORS = ("#0f41cc", "#f8935d", "#892c63", "#47c5d1", "#a170eb", "#787618")
+VERDICT_LOOK = {  # text, colour, symbol, cell background
+    cmp.BETTER: ("better", style.SUCCESS, "▼", "rgba(31, 157, 85, 0.13)"),
+    cmp.WORSE: ("worse", style.DANGER, "▲", "rgba(214, 69, 69, 0.13)"),
+    cmp.SIMILAR: ("similar", style.NEUTRAL, "=", None),
 }
-OVERVIEW = "overview"
-TABS = ((OVERVIEW, "All values"), (cmp.HEAD, "Head"), (cmp.NECK, "Neck"),
-        (cmp.THORAX, "Chest"), (cmp.LOWER, "Lower body"), (cmp.SPINE, "Spine"),
-        (cmp.BELT, "Seatbelt"), (cmp.AIRBAG, "Airbags"),
-        (cmp.QUALITY, "Simulation quality"), ("motion", "Occupant motion"))
+MOTION = "Occupant motion"
+OVERVIEW = "Overview"
 SIMILAR_HELP = (
     f"Changes smaller than {100 * cmp.SIMILAR_RELATIVE:.0f} % (or, for risks, smaller "
     f"than {cmp.SIMILAR_RISK_POINTS:g} percentage points) count as similar. This band "
     "is a display choice of HIVE, not an injury threshold. For injury values and "
-    "risks lower is better; belt values describe the restraint, so they get no verdict.")
+    "risks lower is better; belt and airbag values describe the restraint, so they get "
+    "no verdict.")
 _CARD = {"borderRadius": "10px"}
 # flex set here, not with Bootstrap's d-flex: that class would beat display: none
 _BAR_ROW = {"display": "flex", "flexWrap": "wrap", "alignItems": "center"}
@@ -57,30 +64,6 @@ _NO_WORKSPACE_STYLE = dict(_CARD, **_BAR_ROW, justifyContent="space-between",
 
 
 # --- pickers (page and main-page card) ---------------------------------------------
-def _picker(prefix: str, side: str, color: str, hint: str) -> dbc.Card:
-    key = side.lower()
-    return dbc.Card(dbc.CardBody([
-        html.Div([
-            html.Span(side, style={
-                "background": color, "color": "white", "borderRadius": "50%",
-                "width": "1.9rem", "height": "1.9rem", "display": "inline-flex",
-                "alignItems": "center", "justifyContent": "center", "fontWeight": 700}),
-            html.Span(hint, className="small text-muted ms-2"),
-        ], className="d-flex align-items-center mb-2"),
-        dcc.Dropdown(id=f"{prefix}-{key}", clearable=False,
-                     placeholder=f"Choose simulation {side}", optionHeight=44),
-        html.Div(id=f"{prefix}-{key}-info", className="small mt-2",
-                 style={"minHeight": "1.4rem"}),
-        html.Div([
-            dbc.Button("Analyse now", id=f"{prefix}-analyse-{key}", color="primary",
-                       size="sm", className="me-2", style={"display": "none"}),
-            dbc.Button("+ Analyse a new run…", id=f"{prefix}-new-{key}", color="link",
-                       size="sm", className="px-0"),
-        ], className="d-flex align-items-center mt-1"),
-    ]), className="h-100 shadow-sm",
-        style=dict(_CARD, borderTop=f"4px solid {color}"))
-
-
 def _study_bar(prefix: str) -> html.Div:
     """Where HIVE looks for analysed simulations: workspace folder and study."""
     return html.Div([
@@ -115,80 +98,42 @@ def _study_bar(prefix: str) -> html.Div:
     ], className="mb-3")
 
 
-def _pickers(prefix: str, swap: bool) -> dbc.Row:
-    middle = (dbc.Col(dbc.Button("⇄", id=f"{prefix}-swap", color="light",
-                                 title="Swap A and B", className="rounded-circle border",
-                                 style={"width": "2.6rem", "height": "2.6rem"}),
-                      xs=12, md="auto", className="d-flex align-items-center "
-                                                   "justify-content-center")
-              if swap else None)
-    cols = [dbc.Col(_picker(prefix, *SIDES[0]), xs=12, md=True), middle,
-            dbc.Col(_picker(prefix, *SIDES[1]), xs=12, md=True)]
-    return dbc.Row([c for c in cols if c is not None], className="g-2 align-items-stretch")
-
-
 SHIFT_RANGE_MS = 500
-SHIFT_HELP = ("Moves a run's curves along the time axis, e.g. +150 ms when the other run "
+SHIFT_HELP = ("Moves a run's curves along the time axis, e.g. +150 ms when another run "
               "settles the occupant for 150 ms before the crash starts. Only the charts "
-              "move: peak values, verdicts and the table do not depend on time. "
-              "The occupant motion views are not moved.")
-
-
-def _shift_slider(side: str, color: str) -> dbc.Row:
-    key = side.lower()
-    marks = {t: str(t) for t in range(-SHIFT_RANGE_MS, SHIFT_RANGE_MS + 1, 100)}
-    return dbc.Row([
-        dbc.Col(html.Span(f"Move {side} by", className="fw-bold small",
-                          style={"color": color}), width="auto",
-                style={"minWidth": "90px"}),
-        dbc.Col(dcc.Slider(id=f"compare-shift-{key}", min=-SHIFT_RANGE_MS,
-                           max=SHIFT_RANGE_MS, step=5, value=0, marks=marks,
-                           updatemode="mouseup"),
-                style={"minWidth": "200px"}),
-        dbc.Col(dbc.InputGroup([
-            dbc.Input(id=f"compare-shift-{key}-ms", type="number", value=0, step=1,
-                      min=-SHIFT_RANGE_MS, max=SHIFT_RANGE_MS, debounce=True,
-                      style={"width": "80px"}),
-            dbc.InputGroupText("ms")], size="sm"), width="auto"),
-    ], className="align-items-center g-2 mb-1")
-
-
-def _shift_controls() -> html.Div:
-    """Folded away under one link: most comparisons need no time shift."""
-    return html.Div([
-        dbc.Button(["Align the runs in time… ", rp._info(SHIFT_HELP, "compare-info-shift")],
-                   id="compare-shift-toggle", color="link", size="sm",
-                   className="p-0 small"),
-        dbc.Collapse(dbc.Card(dbc.CardBody([
-            _shift_slider("A", A_COLOR),
-            _shift_slider("B", B_COLOR),
-        ], className="py-2"), className="mt-1"), id="compare-shift-collapse", is_open=False),
-    ], className="mt-2")
+              "move: peak values and verdicts do not depend on time. "
+              "Occupant motion uses it for 'Play together'.")
 
 
 layout = html.Div([
-    html.Div([
-        html.H2("Compare simulations", className="mb-1"),
-        html.P(["B is compared with A. ",
-                html.Span("▼ green", style={"color": style.SUCCESS, "fontWeight": 600}),
-                " means B is better (lower injury value), ",
-                html.Span("▲ red", style={"color": style.DANGER, "fontWeight": 600}),
-                " means B is worse.", rp._info(SIMILAR_HELP, "compare-info-page")],
-               className="text-muted mb-3"),
-    ]),
+    html.H2("Compare simulations", className="mb-1"),
+    html.P(["Every simulation is compared with the reference ★. ",
+            html.Span("▼ green", style={"color": style.SUCCESS, "fontWeight": 600}),
+            " is better (lower injury value), ",
+            html.Span("▲ red", style={"color": style.DANGER, "fontWeight": 600}),
+            " is worse.", rp._info(SIMILAR_HELP, "compare-info-page")],
+           className="text-muted mb-3"),
     _study_bar(PAGE),
-    _pickers(PAGE, swap=True),
+    html.Div([
+        html.Div(dcc.Dropdown(id=f"{PAGE}-sims", multi=True, optionHeight=36,
+                              placeholder=f"Choose 2 to {MAX_SIMS} simulations to compare"),
+                 style={"flex": "1 1 420px"}),
+        dbc.Button("+ Analyse a new run…", id=f"{PAGE}-new", color="link", size="sm"),
+    ], className="d-flex flex-wrap align-items-center gap-2"),
     html.Div(id=f"{PAGE}-message", className="small mt-2"),
-    dcc.Loading(html.Div([
-        html.Div(id="compare-verdict", className="mt-3"),
-        html.Div([
-            dbc.Tabs([dbc.Tab(label=label, tab_id=key) for key, label in TABS],
-                     id="compare-tab", active_tab=OVERVIEW, className="mt-4"),
-            _shift_controls(),
-            html.Div(id="compare-tab-content", className="pt-3"),
-        ], id="compare-details", style={"display": "none"}),
-    ]), type="default"),
-])
+    html.Div(id=f"{PAGE}-notes", className="small mt-2"),
+    html.Div([
+        dbc.Button("Align the runs in time…", id="compare-shift-toggle", color="link",
+                   size="sm", className="p-0 small"),
+        rp._info(SHIFT_HELP, "compare-info-shift"),
+        dbc.Collapse(html.Div(id="compare-shifts", className="d-flex flex-wrap gap-3 pt-2"),
+                     id="compare-shift-collapse", is_open=False),
+    ], id="compare-shift-box", style={"display": "none"}, className="mt-2"),
+    dcc.Store(id="compare-analysed", data=None),  # time of the last analysis from here
+    dcc.Store(id="compare-drawn", data=None),     # time the table was last drawn
+    dcc.Store(id="compare-view", data={}),        # {"region": page, "charts": {region: key}}
+    html.Div(id="compare-table", className="mt-3"),
+], id="compare-root")
 
 register_page(__name__, path=COMPARE_PAGE_PATH, name="Compare simulations",
               title="Compare simulations", layout=layout)
@@ -248,299 +193,629 @@ def _side(folder: Optional[str]) -> Optional[dict]:
     if store is None:
         return None
     status = rp._load_status(store)
-    return {"name": _name(folder), "store": store, "status": status,
+    return {"name": _name(folder), "folder": folder, "store": store, "status": status,
             "values": cmp.values_of(status),
             "chart_values": sampling.drop_invalid(cmp.values_of(status), status),
             "invalid": sampling.invalid_keys(status, short=True),
             "problems": sampling.problems(status)}
 
 
-def _info_line(prefix: str, side: str, folder: Optional[str]) -> Tuple[list, dict]:
-    """Small text under a picker and the style of its 'Analyse now' button."""
-    hidden, shown = {"display": "none"}, {}
-    if not folder:
-        return [], hidden
-    if not _has_results(Path(folder)):
-        return [html.Span("Not analysed yet. ", className="fw-semibold"),
-                "Analyse it to compare (takes a few minutes)."], shown
-    data = _side(folder)
-    if data is None:
-        return [html.Span("The stored results could not be read.", className="text-danger")], shown
+def _wanted(store: Optional[dict]) -> List[str]:
+    """Simulations of the compare store, also of one saved by an older HIVE."""
+    store = store or {}
+    folders = store.get("sims") or [store.get("a"), store.get("b")]
+    return list(dict.fromkeys(f for f in folders if f))[:MAX_SIMS]
+
+
+def _updated_store(store: Optional[dict], sims: Sequence[str],
+                   reference: Optional[str] = None) -> dict:
+    """The store for ``sims``: a simulation keeps its colour as long as it is chosen."""
+    store = store or {}
+    colors = {f: c for f, c in (store.get("colors") or {}).items() if f in sims}
+    for folder in sims:
+        if folder not in colors:
+            colors[folder] = next(i for i in range(MAX_SIMS) if i not in colors.values())
+    reference = reference or store.get("reference")
+    if reference not in sims:
+        reference = sims[0] if sims else None
+    return {"sims": list(sims), "reference": reference, "colors": colors,
+            "shifts": {f: s for f, s in (store.get("shifts") or {}).items() if f in sims}}
+
+
+def _runs(store: Optional[dict]) -> List[dict]:
+    """The analysed simulations of the store, with short name, colour and time shift.
+    The reference is the chosen one, else the first."""
+    store = _updated_store(store, _wanted(store))
+    runs = [run for run in map(_side, store["sims"]) if run is not None]
+    if not runs:
+        return []
+    folders = [run["folder"] for run in runs]
+    reference = store["reference"] if store["reference"] in folders else folders[0]
+    for run, short in zip(runs, cmp.short_names([run["name"] for run in runs])):
+        folder = run["folder"]
+        run.update(short=short, reference=folder == reference,
+                   id="s" + hashlib.md5(folder.encode("utf-8")).hexdigest()[:8],
+                   color=(REFERENCE_COLOR if folder == reference
+                          else SIM_COLORS[store["colors"][folder]]),
+                   shift=store["shifts"].get(folder) or 0)
+    return runs
+
+
+def _analysed_on(run: dict) -> str:
     from restraint_system_analysis.hbm import CRITERIA_CSV
 
-    stamp = Path(folder) / CRITERIA_CSV  # the status file is updated later on
+    stamp = Path(run["folder"]) / CRITERIA_CSV  # the status file is updated later on
     if not stamp.is_file():
-        stamp = Path(folder) / "restraint_hbm_status.json"
-    when = time.strftime("%d %b %Y, %H:%M", time.localtime(stamp.stat().st_mtime))
-    parts: list = [f"Analysed {when}",
-                   rp._info(f"Run folder: {data['status'].get('simulation_dir', '?')}",
-                            f"{prefix}-{side}-folder-info")]
-    if data["problems"]:
-        names = ", ".join(dict.fromkeys(p.check.name for p in data["problems"]))
-        parts += [html.Span(" · ", className="text-muted"),
-                  html.Span("⚠ some values not valid", style={"color": style.WARNING}),
-                  rp._info([html.B(names), html.Br(),
-                            sampling.status_rows(data["status"])[0]["missing_reason"]],
-                           f"{prefix}-{side}-sampling-info")]
-    else:
-        parts += [html.Span(" · ", className="text-muted"),
-                  html.Span("✓ data checks passed", style={"color": style.SUCCESS})]
-    return parts, hidden
+        stamp = Path(run["folder"]) / "restraint_hbm_status.json"
+    return time.strftime("%d %b %Y, %H:%M", time.localtime(stamp.stat().st_mtime))
 
 
-# --- verdict ---------------------------------------------------------------------------
-def _headline(rows: Sequence[cmp.Row], verdict: Optional[str] = None) -> Optional[cmp.Row]:
-    """The row behind a region's verdict: of the rows with that verdict (for
-    "mixed": the worse ones), the one that changed most; else the first row
-    that has a value on both sides."""
-    wanted = cmp.WORSE if verdict == "mixed" else verdict
-    deciding = [r for r in rows if r.verdict == wanted and r.change is not None]
-    if deciding:
-        return max(deciding, key=lambda r: abs(r.relative) if r.relative is not None
-                   else abs(r.change) / 100.0)
-    for row in rows:
-        if row.a is not None and row.b is not None and row.verdict != cmp.NOT_COMPARABLE:
-            return row
-    return None
+# --- notes above the table ------------------------------------------------------------
+def _waiting_notes(folders: Sequence[str]) -> List[html.Div]:
+    """One line with 'Analyse now' per chosen simulation that cannot be compared yet."""
+    return [html.Div([
+        html.B(_name(folder)),
+        " has no results that can be read. " if _has_results(Path(folder))
+        else " is not analysed yet. ",
+        dbc.Button("Analyse now", id={"type": "compare-analyse", "sim": folder},
+                   color="primary", size="sm", className="py-0 ms-1"),
+        html.Span(" takes a few minutes", className="text-muted ms-1"),
+    ], className="mb-1") for folder in folders]
 
 
-def _tile(region: str, verdict: str, rows: Sequence[cmp.Row]) -> dbc.Col:
-    text, color, symbol = VERDICT_LOOK.get(verdict, VERDICT_LOOK[cmp.NOT_COMPARABLE])
-    head = _headline(rows, verdict)
-    detail = ([html.Div(head.item.label, className="text-muted text-truncate",
-                        title=head.item.label),
-               html.Div([html.Span(cmp.format_value(head.a, head.item),
-                                   style={"color": A_COLOR}),
-                         html.Span(" → ", className="text-muted"),
-                         html.Span(cmp.format_value(head.b, head.item),
-                                   style={"color": B_COLOR})],
-                        style={"fontFamily": style.NUMERIC_FONT})]
-              if head else [html.Div("no value to compare", className="text-muted")])
-    return dbc.Col(html.Div([
-        html.Div(region, className="small text-uppercase fw-semibold text-muted",
-                 style={"letterSpacing": "0.04em"}),
-        html.Div([html.Span(symbol, className="me-2"), text],
-                 style={"color": color, "fontWeight": 700, "fontSize": "1.15rem"}),
-        html.Div(detail, className="small mt-1"),
-    ], id={"type": "compare-tile", "region": region}, n_clicks=0,
-        title=f"Show the {region.lower()} values and charts",
-        className="h-100 p-2 border bg-body shadow-sm",
-        style=dict(_CARD, cursor="pointer", borderLeft=f"4px solid {color}")),
-        xs=6, md=4, xl=True)   # wide screens: all regions in one row
-
-
-def _verdict(rows: Sequence[cmp.Row], a: dict, b: dict) -> html.Div:
-    verdicts = cmp.region_verdicts(rows)
-    tiles = [_tile(region, verdicts[region], [r for r in rows if r.item.region == region])
-             for region in cmp.REGIONS if region in verdicts]
-    return html.Div([
-        html.H4(cmp.summary_sentence(verdicts), className="mb-2"),
-        _sampling_note(a, b),
-        dbc.Row(tiles, className="g-2"),
-    ])
-
-
-def _sampling_note(a: dict, b: dict) -> Optional[html.Div]:
+def _sampling_note(runs: Sequence[dict]) -> Optional[html.Div]:
     """One line on values left out because a run saved its data too rarely."""
-    sides = [(side, data) for side, data in (("A", a), ("B", b)) if data["problems"]]
-    if not sides:
+    affected = [run for run in runs if run["problems"]]
+    if not affected:
         return None
     detail = []
-    for side, data in sides:
-        names = ", ".join(dict.fromkeys(p.check.name for p in data["problems"]))
-        detail += [html.B(f"{side}: "), names, html.Br()]
+    for run in affected:
+        names = ", ".join(dict.fromkeys(p.check.name for p in run["problems"]))
+        detail += [html.B(f"{run['short']}: "), names, html.Br()]
     detail.append("A filter of class CFC n needs a sample every 1/(10 n) s, e.g. every "
                   "0.1 ms for HIC (CFC 1000), per SAE J211-1 sec. 9.2.")
-    who = " and ".join(side for side, _d in sides)
     return html.Div([
         html.Span("⚠ ", style={"color": style.WARNING}),
-        f"Some values of {who} are not compared: that simulation saved its data too "
-        "rarely for them.", rp._info(detail, "compare-sampling-info", placement="bottom"),
-    ], className="small mb-2")
+        f"Some values of {', '.join(run['short'] for run in affected)} are not compared: "
+        "the data was saved too rarely for them.",
+        rp._info(detail, "compare-sampling-info", placement="bottom"),
+    ], className="mb-1")
 
 
 # --- table -------------------------------------------------------------------------
-def _verdict_text(row: cmp.Row) -> html.Span:
-    text, color, symbol = VERDICT_LOOK.get(row.verdict, VERDICT_LOOK[cmp.NOT_COMPARABLE])
-    if row.verdict == cmp.INFO:
-        return html.Span()
-    return html.Span(f"{symbol} {text}", style={"color": color, "fontWeight": 600,
-                                                "whiteSpace": "nowrap"})
+def _slug(region: str) -> str:
+    return re.sub(r"\W+", "-", region)
 
 
-def _table(rows: Sequence[cmp.Row], a_name: str, b_name: str,
-           regions: Sequence[str]) -> html.Div:
-    def dot(side: str, color: str, name: str) -> html.Th:
-        return html.Th([html.Span("●", style={"color": color}), f" {side}"],
-                       title=name, className="text-end")
+def _cell(row: cmp.ManyRow, cell: cmp.Row, run: dict, alone: bool) -> html.Td:
+    """Value with the verdict as symbol and tint; the rest is in the tooltip."""
+    text, color, symbol, background = VERDICT_LOOK.get(cell.verdict, ("", None, "", None))
+    if alone:
+        symbol = ""
+    value = cmp.format_value(cell.b, replace(row.item, unit=""))
+    tip = [run["name"]]
+    css = {"fontFamily": style.NUMERIC_FONT}
+    if cell.verdict == cmp.NOT_COMPARABLE:
+        css.update(color="#8a949c")
+        if cell.b is not None:
+            css.update(textDecoration="underline dotted", cursor="help")
+            tip.append("Not compared: " + (cell.note or "the reference has no value"))
+    else:
+        if text:
+            tip.append(f"{text} than the reference" if cell.verdict != cmp.SIMILAR
+                       else "similar to the reference")
+        if cell.verdict != cmp.REFERENCE and cmp.format_change(cell):
+            tip.append(f"{cmp.format_change(cell)} from the reference")
+        if cell.note:
+            tip.append(cell.note)
+    if background:
+        css["backgroundColor"] = background
+    return html.Td([value, html.Span(symbol, className="cmp-mark", style={"color": color})],
+                   title="\n".join(tip), className="text-end", style=css,
+                   **{"data-sim": run["id"]})
 
-    body = []
-    for region in regions:
+
+def _head(runs: Sequence[dict]) -> html.Thead:
+    cells = [html.Th("", className="cmp-label")]
+    for run in runs:
+        star = (html.Span("★", title="This is the reference", className="cmp-star")
+                if run["reference"] else
+                html.Button("☆", id={"type": "compare-ref", "sim": run["folder"]},
+                            title="Make this the reference", className="cmp-star"))
+        cells.append(html.Th(html.Div([
+            html.Button([html.Span(className="cmp-swatch", style={"background": run["color"]}),
+                         # a long name may break after its underscores
+                         html.Span(run["short"].replace("_", "_\u200b"))],
+                        className="cmp-chip", **{"data-chip": run["id"]},
+                        title=f"{run['name']}\nAnalysed {_analysed_on(run)}\n"
+                              "Point: highlight · click: hide or show"),
+            star,
+        ], className="cmp-name"), **{"data-sim": run["id"]}))
+    return html.Thead(html.Tr(cells))
+
+
+def _table(runs: Sequence[dict]) -> html.Div:
+    """One table for all pages: ``compare_highlight.js`` shows the rows of the open one
+    (the overview has its own two), so changing the page is immediate."""
+    reference = next(i for i, run in enumerate(runs) if run["reference"])
+    rows = cmp.compare_many([cmp.Run(r["short"], r["values"], r["invalid"]) for r in runs],
+                            reference)
+    body = ([_occupants(rows, runs)] if len(runs) > 1 else []) + [_cards(rows, runs)]
+    pages = [OVERVIEW]
+    for region in cmp.REGIONS + (MOTION,):
         region_rows = [r for r in rows if r.item.region == region]
-        if not region_rows:
+        if not region_rows and region != MOTION:
             continue
-        if len(regions) > 1:
-            body.append(html.Tr(html.Td(region, colSpan=5, className="fw-semibold pt-3",
-                                        style={"borderBottom": "2px solid #dee2e6"})))
-        for row in region_rows:
-            label = [row.item.label]
-            if row.note:
-                label.append(rp._info(row.note, f"compare-note-{row.item.key}"))
-            muted = row.verdict == cmp.NOT_COMPARABLE
-            body.append(html.Tr([
-                html.Td(label),
-                html.Td(cmp.format_value(row.a, row.item), className="text-end",
-                        style={"color": A_COLOR, "opacity": 0.55 if muted else 1,
-                               "fontFamily": style.NUMERIC_FONT}),
-                html.Td(cmp.format_value(row.b, row.item), className="text-end",
-                        style={"color": B_COLOR, "opacity": 0.55 if muted else 1,
-                               "fontFamily": style.NUMERIC_FONT}),
-                html.Td(cmp.format_change(row), className="text-end text-muted",
-                        style={"fontFamily": style.NUMERIC_FONT}),
-                html.Td(_verdict_text(row)),
-            ]))
-    head = html.Thead(html.Tr([html.Th(""), dot("A", A_COLOR, a_name),
-                               dot("B", B_COLOR, b_name),
-                               html.Th("B − A", className="text-end"), html.Th("")]))
-    return html.Div(dbc.Table([head, html.Tbody(body)], size="sm", borderless=True,
-                              hover=True, className="mb-0 align-middle",
-                              style={"fontSize": "0.92rem"}),
-                    className="border rounded-3 px-2 py-1 mb-3",
-                    style={"overflowX": "auto"})
+        slug = _slug(region)
+        pages.append(region)
+        for row in sorted(region_rows, key=lambda r: not r.item.main):
+            unit = f" [{row.item.unit}]" if row.item.unit else ""
+            body.append(html.Tr(
+                [html.Td(row.item.label + unit)]
+                + [_cell(row, cell, run, len(runs) == 1) for cell, run in zip(row.cells, runs)],
+                className=f"cmp-of-{slug}"))
+        body.append(html.Tr(html.Td(
+            html.Div(id={"type": "compare-charts", "region": region},
+                     className="cmp-charts"),
+            colSpan=len(runs) + 1), className=f"cmp-of-{slug}"))
+    buttons = [html.Button(page, id={"type": "compare-region", "region": page, "from": "tab"},
+                           className="cmp-tab", **{"data-page": _slug(page)}) for page in pages]
+    return html.Div([
+        html.Div(buttons, className="cmp-tabs"),
+        html.Div(html.Table([_head(runs), html.Tbody(body)], className="cmp-table",
+                            style={"minWidth": f"{260 + 110 * len(runs)}px"}),
+                 className="cmp-wrap"),
+    ])
 
 
 # --- charts -----------------------------------------------------------------------
-def _shifted(x, shift: float):
-    """``x`` moved by ``shift`` (numbers only; anything else is left as is)."""
-    if not shift or x is None:
-        return x
-    try:
-        return [value + shift for value in x]
-    except TypeError:
-        return x
+@dataclass(frozen=True)
+class Chart:
+    key: str
+    label: str
+    make: Callable[[dict], go.Figure]   # results store of one run -> its figure
+    columns: int = 3                    # panels side by side when a run has several lines
+    shift: bool = True                  # False: not over time
+    panel: Optional[Callable[[str], str]] = None    # line name -> panel name
 
 
-def overlay(figure_a: go.Figure, figure_b: go.Figure,
-            shift_a: float = 0.0, shift_b: float = 0.0) -> go.Figure:
-    """One chart with A's traces solid and B's dashed, matched colours.
+def _signal_chart(key: str, label: str, region: str, pattern: str, title: str, y_title: str,
+                  columns: int = 3) -> Chart:
+    def make(store: dict) -> go.Figure:
+        # arrays: Plotly checks every single number of a list
+        return rp._time_figure([(name, np.asarray(x), np.asarray(y), unit) for name, x, y, unit
+                                in rp._signals(store, region, pattern)], title, y_title)
 
-    Limit lines and annotations are taken from A's figure only."""
-    # A always in blues, B always in oranges (B also dashed); with several lines
-    # per run, the shade tells them apart
-    out = go.Figure(layout=figure_a.layout)
-    if shift_a:  # limit lines / markers drawn on A's time axis move with A
-        for shape in out.layout.shapes or ():
-            if shape.xref in (None, "x") and shape.x0 is not None:
-                shape.update(x0=shape.x0 + shift_a, x1=shape.x1 + shift_a)
-    shifts = {"A": shift_a, "B": shift_b}
-    for side, figure, dash in (("A", figure_a, None), ("B", figure_b, "dash")):
-        shades = A_SHADES if side == "A" else B_SHADES
-        for index, trace in enumerate(figure.data):
-            trace = go.Figure(trace).data[0]  # copy
-            trace.x = _shifted(trace.x, shifts[side])
-            color = shades[index % len(shades)]
-            trace.update(name=f"{side} · {trace.name or ''}".strip(" ·"),
-                         legendgroup=side,
-                         line=dict(color=color, dash=dash,
-                                   width=2 if side == "A" else 2.5))
-            out.add_trace(trace)
-    if not figure_a.data and figure_b.data:
-        out.layout.annotations = ()
-    return out
+    return Chart(key, label, make, columns)
 
 
-def overlay_panels(figure_a: go.Figure, figure_b: go.Figure, shift_a: float = 0.0,
-                   shift_b: float = 0.0, columns: int = 3) -> go.Figure:
-    """Small multiples for charts with many lines: one panel per line name, A
-    solid (blue) and B dashed (orange) in it, shared time axis. Fourteen lines
-    in one chart (seven per run) cannot be told apart; seven panels can."""
-    from plotly.subplots import make_subplots
+def _neck_chart(key: str, label: str, channel: str, factor: float, y_title: str) -> Chart:
+    def make(store: dict) -> go.Figure:
+        from restraint_system_analysis.neck_loads import read_neck_load_series
 
-    def by_name(figure):
-        # the name without the numbers some charts add to it ("label · 514 mm at start")
-        return {(t.meta if isinstance(t.meta, str) and t.meta else t.name): t
-                for t in figure.data if t.name}
+        series = read_neck_load_series(store.get("neck_loads_csv"))
+        method = "measured" if "measured" in series else "calculated"
+        figure = go.Figure()
+        if series.get(method):
+            figure.add_trace(go.Scattergl(x=series[method]["time"],
+                                          y=series[method][channel] * factor, mode="lines",
+                                          name=f"{label} ({method})"))
+        figure.update_layout(title=f"Upper neck: {label.lower()}", xaxis_title="time [ms]",
+                             yaxis_title=y_title, **rp.GRAPH_LAYOUT)
+        return figure
 
-    lines_a, lines_b = by_name(figure_a), by_name(figure_b)
-    names = list(lines_a) + [n for n in lines_b if n not in lines_a]
-    if not names:
-        return overlay(figure_a, figure_b, shift_a, shift_b)
+    return Chart(key, label, make)
+
+
+def _all_values(store: dict) -> Dict[str, float]:
+    return rp._values(rp._load_status(store))
+
+
+#: Charts per region, most important first. "hic_risk" is drawn from the values.
+CHARTS: Dict[str, Tuple[Chart, ...]] = {
+    cmp.HEAD: (
+        _signal_chart("head_acc", "Acceleration", rp.HEAD, r"resultant_acceleration",
+                      "Head acceleration", "acceleration"),
+        _signal_chart("head_omega", "Rotation speed", rp.HEAD, r"head_r[xyz]_velocity",
+                      "Head rotation speed", "angular velocity"),
+        Chart("hic_risk", "HIC risk curve", lambda s: go.Figure(), shift=False),
+    ),
+    cmp.NECK: (
+        _neck_chart("neck_force", "Axial force", "Fz", 1000.0, "force [N], tension +"),
+        _neck_chart("neck_moment", "Bending moment", "My", 1.0, "moment [Nm], flexion +"),
+        _signal_chart("nic", "NIC", rp.NECK, r"(^|_)NIC$", "Neck Injury Criterion", "NIC"),
+    ),
+    cmp.THORAX: (Chart("deflection", "Chest deflection",
+                       lambda s: rp._deflection_figure(s, {})),),
+    cmp.LOWER: (
+        _signal_chart("pelvis", "Pelvis acceleration", rp.LOWER, r"pelvis",
+                      "Pelvis acceleration", "acceleration"),
+        Chart("knee", "Knee ligament strain", lambda s: rp._knee_time_figure(s), 4),
+    ),
+    cmp.SPINE: (_signal_chart("spine", "Thoracic disc forces", rp.LOWER, r"_axial$",
+                              "Thoracic spine disc forces", "force", 4),),
+    cmp.BELT: (
+        Chart("belt_force", "Belt forces", lambda s: rp._belt_force_figure(s, {})),
+        Chart("retractor", "Retractor", lambda s: rp._retractor_figure(s, {})),
+        Chart("limiter_curve", "Load limiter",
+              lambda s: rp._limiter_curve_figure(s, _all_values(s)), shift=False,
+              panel=lambda name: name.rsplit(": ", 1)[0]),
+        Chart("section_length", "Change of length",
+              lambda s: rp._belt_section_figures(s, _all_values(s))[0]),
+        Chart("section_energy", "Section energy",
+              lambda s: rp._belt_section_figures(s, _all_values(s))[1]),
+    ),
+    cmp.AIRBAG: tuple(
+        Chart(f"airbag_{i}", label, lambda s, i=i: rp._airbag_figures(s)[i])
+        for i, label in enumerate(("Pressure", "Volume", "Gas internal energy",
+                                   "Contact force"))),
+    cmp.QUALITY: (
+        Chart("energy", "Energy balance", lambda s: rp._quality_figure(
+            s, ("total_energy", "kinetic_energy", "internal_energy"),
+            "Energy balance of the whole model", "energy [kJ]", scale=1e-3)),
+        Chart("hourglass", "Hourglass energy", lambda s: rp._quality_figure(
+            s, ("hourglass_energy", "hbm_hourglass_energy"), "Hourglass energy",
+            "energy [J]")),
+        Chart("ratio", "Energy ratio", lambda s: rp._quality_figure(
+            s, ("energy_ratio",), "Energy ratio", "energy ratio [-]")),
+    ),
+}
+
+
+@lru_cache(maxsize=200)
+def _cached_figure(folder: str, _stamp: float, region: str, key: str) -> go.Figure:
+    chart = next(c for c in CHARTS[region] if c.key == key)
+    return chart.make(_store_of(folder))
+
+
+def _figure_of(run: dict, region: str, chart: Chart) -> go.Figure:
+    """One run's own figure; read again only after a new analysis."""
+    stamp = (Path(run["folder"]) / "restraint_hbm_status.json").stat().st_mtime
+    return _cached_figure(run["folder"], stamp, region, chart.key)
+
+
+def _lines(figure: go.Figure) -> list:
+    return [t for t in figure.data
+            if t.name and "lines" in (t.mode or "") and t.x is not None and len(t.x)]
+
+
+#: What a line name says in brackets: the filter, how the neck loads were found.
+_BRACKETS = re.compile(r"\([^()]*\)$")
+
+
+def _line_name(trace) -> str:
+    # the name without the numbers some charts add to it ("label · 514 mm at start")
+    return trace.meta if isinstance(trace.meta, str) and trace.meta else trace.name
+
+
+def _draw_order(runs: Sequence[dict]) -> List[dict]:
+    """The reference last, so it lies on top."""
+    return sorted(runs, key=lambda run: run["reference"])
+
+
+def _trace(run: dict, trace, chart: Chart, label: str, legend: bool) -> go.Scattergl:
+    return go.Scattergl(
+        x=np.asarray(trace.x, dtype=float) + (run["shift"] if chart.shift else 0),
+        y=np.asarray(trace.y, dtype=float), mode="lines",
+        name=run["short"], legendgroup=run["id"], showlegend=legend,
+        legendrank=1001 if run["reference"] else 1002,
+        line=dict(color=run["color"], width=2.5 if run["reference"] else 2,
+                  dash=trace.line.dash if chart.panel else None),
+        hovertemplate=f"{run['short']}: %{{y:.4g}}<extra>{label}</extra>")
+
+
+def _chart_figure(runs: Sequence[dict], region: str, chart: Chart) -> go.Figure:
+    """All runs in one chart; one panel per line when a run has several lines."""
+    figures = {run["id"]: _figure_of(run, region, chart) for run in runs}
+    first = next(f for f in figures.values() if _lines(f))
+    single = max(len(_lines(f)) for f in figures.values()) == 1
+    panels: Dict[str, list] = {}                 # panel name -> [(run id, line)]
+    for run in runs:
+        for trace in _lines(figures[run["id"]]):
+            name = _line_name(trace)
+            panels.setdefault(chart.panel(name) if chart.panel else name, []).append(
+                (run["id"], trace))
+    layout = dict(rp.GRAPH_LAYOUT)
+    # the names above the table hide and show the runs, in all charts at once
+    layout["legend"] = dict(layout["legend"], itemclick=False, itemdoubleclick=False)
+    named = set()
+    # the title names the line, unless the runs have different ones (e.g. neck methods)
+    differ = single and len(panels) > 1
+
+    def add(out: go.Figure, name: str, **position) -> None:
+        for run in _draw_order(runs):
+            for owner, trace in panels[name]:
+                if owner == run["id"]:
+                    out.add_trace(_trace(run, trace, chart, name if differ else "",
+                                         owner not in named), **position)
+                    named.add(owner)
+
+    if single or len(panels) == 1:
+        out = go.Figure(layout=first.layout)     # with the limit lines
+        for name in panels:
+            add(out, name)
+        if not differ:
+            out.layout.title.text = " ".join(
+                [out.layout.title.text, *_BRACKETS.findall(next(iter(panels)))])
+        out.update_layout(height=450, **layout)
+        return out
+    names = list(panels)
+    columns = min(chart.columns, len(names))
     rows = (len(names) + columns - 1) // columns
-    out = make_subplots(rows=rows, cols=columns, shared_xaxes=True,
-                        subplot_titles=names, vertical_spacing=0.12 / max(rows - 1, 1) + 0.04,
+    out = make_subplots(rows=rows, cols=columns, shared_xaxes=True, subplot_titles=names,
+                        vertical_spacing=0.12 / max(rows - 1, 1) + 0.04,
                         horizontal_spacing=0.06)
     for index, name in enumerate(names):
-        row, col = index // columns + 1, index % columns + 1
-        for side, lines, color, dash, shift in (("A", lines_a, A_COLOR, None, shift_a),
-                                                ("B", lines_b, B_COLOR, "dash", shift_b)):
-            trace = lines.get(name)
-            if trace is None:
-                continue
-            out.add_trace(go.Scattergl(
-                x=_shifted(trace.x, shift), y=trace.y, mode="lines", name=side,
-                legendgroup=side, showlegend=index == 0,
-                line=dict(color=color, dash=dash, width=2 if side == "A" else 2.5),
-                hovertemplate=f"{side} · %{{y:.3g}}<extra>{name}</extra>"), row=row, col=col)
-    for annotation in out.layout.annotations:      # the panel titles
-        annotation.font = dict(size=11)
-    title = figure_a.layout.title.text or figure_b.layout.title.text
-    y_title = figure_a.layout.yaxis.title.text or figure_b.layout.yaxis.title.text
-    x_title = figure_a.layout.xaxis.title.text or figure_b.layout.xaxis.title.text or "time [ms]"
-    out.update_layout(title=title, height=(230 if columns <= 3 else 190) * rows + 140,
-                      **rp.GRAPH_LAYOUT)
-    for row in range(1, rows + 1):
-        out.update_yaxes(title_text=y_title, row=row, col=1)
-    out.update_xaxes(title_text=x_title, row=rows)
+        add(out, name, row=index // columns + 1, col=index % columns + 1)
+    out.update_annotations(font_size=11)         # the panel titles
+    out.update_layout(title=first.layout.title.text,
+                      height=max(450, (230 if columns <= 3 else 190) * rows + 140), **layout)
+    out.update_yaxes(title_text=first.layout.yaxis.title.text, col=1)
+    out.update_xaxes(title_text=first.layout.xaxis.title.text or "time [ms]", row=rows)
     return out
 
 
-def _hic_compare(values_a: Dict[str, float], values_b: Dict[str, float]) -> go.Figure:
-    hics = [rp._get(v, "HIC15") for v in (values_a, values_b)]
-    figure = rp._hic_risk_figure(max([h for h in hics if h] or [0]) or None)
-    # keep the curves and the limit zones, replace "this crash" by A and B
+def _hic_figure(runs: Sequence[dict]) -> Optional[go.Figure]:
+    """The risk curves with the markers of every run."""
+    hics = [(run, rp._get(run["chart_values"], "HIC15")) for run in _draw_order(runs)]
+    hics = [(run, hic) for run, hic in hics if hic]
+    if not hics:
+        return None
+    figure = rp._hic_risk_figure(max(hic for _run, hic in hics))
     figure.data = [t for t in figure.data if t.mode == "lines"]
-    for trace, dash in zip(figure.data, ("dot", "solid")):  # grey: blue/orange are A/B
-        trace.line.color, trace.line.dash = style.NEUTRAL, dash
+    for trace, dash in zip(figure.data, ("dot", "solid")):
+        trace.line.color, trace.line.dash, trace.line.width = "#9aa5ae", dash, 2
     figure.layout.shapes = [s for s in figure.layout.shapes
                             if not (s.type == "line" and s.line.color == style.NEUTRAL)]
     figure.layout.annotations = [a for a in figure.layout.annotations
                                  if "this crash" not in str(a.text)]
-    for side, hic, color, dash in (("A", hics[0], A_COLOR, "solid"),
-                                   ("B", hics[1], B_COLOR, "dash")):
-        if hic:
-            figure.add_vline(x=hic, line_color=color, line_dash=dash, line_width=2,
-                             annotation_text=f"{side}: HIC {hic:.0f}",
-                             annotation_position="top left" if side == "A" else "top right")
+    levels = list(rp.HIC_RISK_LOGNORMAL)
+    for run, hic in hics:
+        figure.add_trace(go.Scatter(
+            x=[hic] * len(levels), y=[100 * rp.hic_risk(hic, level) for level in levels],
+            mode="markers", name=run["short"], legendgroup=run["id"], text=levels,
+            legendrank=1001 if run["reference"] else 1002,
+            marker=dict(size=11, color=run["color"], line=dict(color="white", width=2)),
+            hovertemplate=f"{run['short']}: HIC %{{x:.0f}}, %{{text}} risk %{{y:.0f}} %"
+                          "<extra></extra>"))
+    figure.update_layout(height=450)
     return figure
 
 
-def _neck_figure(store_a: Optional[dict], store_b: Optional[dict],
-                 shift_a: float = 0.0, shift_b: float = 0.0) -> go.Figure:
-    from restraint_system_analysis.neck_loads import read_neck_load_series
+# --- overview ---------------------------------------------------------------------------
+#: Occupant drawing: colour and symbol per verdict of a body region.
+BODY_LOOK = {
+    cmp.BETTER: (style.SUCCESS, "▼"), cmp.WORSE: (style.DANGER, "▲"),
+    cmp.MIXED: (style.WARNING, "±"), cmp.SIMILAR: ("#8d99a3", "="),
+}
+BODY_PLAIN = "#d5dbe0"          # the reference, and what cannot be compared
+BODY_REGIONS = (cmp.HEAD, cmp.NECK, cmp.THORAX, cmp.SPINE, cmp.LOWER)
+#: Limits drawn in the bars (same units as the values): FMVSS 208 and, for the
+#: hourglass energy, Euro NCAP CP 551.
+BAR_LIMITS = {
+    "HIC15": ref.HIC15_LIMITS["FMVSS 208"], "Nij": ref.NECK_LIMITS["Nij FMVSS 208"],
+    "chest_deflection_max": ref.CHEST_DEFLECTION_LIMITS["FMVSS 208"],
+    "femur_left_peak_force": ref.FEMUR_LIMITS["FMVSS 208"],
+    "femur_right_peak_force": ref.FEMUR_LIMITS["FMVSS 208"],
+    "quality_hourglass_ratio": ref.QUALITY_LIMITS["hourglass"],
+}
+#: A limit further away than this many times the largest value is written, not drawn.
+LIMIT_IN_VIEW = 3.0
+#: The curve of a region's card: chart, start of the line's name (its first line).
+MINI_CURVES = {
+    cmp.HEAD: ("head_acc", ""), cmp.NECK: ("neck_force", ""), cmp.THORAX: ("deflection", ""),
+    cmp.LOWER: ("pelvis", ""), cmp.BELT: ("belt_force", "Shoulder belt"),
+    cmp.QUALITY: ("hourglass", "Hourglass energy"),
+}
 
-    figure = go.Figure()
-    for side, store, dash in (("A", store_a, None), ("B", store_b, "dash")):
-        series = read_neck_load_series((store or {}).get("neck_loads_csv"))
-        method = "measured" if "measured" in series else "calculated"
-        data = series.get(method)
-        if not data:
+
+def _occupant(looks: Dict[str, Tuple[str, str]], tip: str) -> html.Img:
+    """Seated occupant from the side, a colour and symbol per body region."""
+    def color(region: str) -> str:
+        return looks.get(region, (BODY_PLAIN, ""))[0]
+
+    def limb(points: str, region: str, width: int) -> str:
+        return (f'<polyline points="{points}" fill="none" stroke="{color(region)}" '
+                f'stroke-width="{width}" stroke-linecap="round" stroke-linejoin="round"/>')
+
+    parts = [
+        '<path d="M24 38 L34 100 L82 100" fill="none" stroke="#edf0f2" stroke-width="13" '
+        'stroke-linecap="round" stroke-linejoin="round"/>',
+        limb("54,94 90,88 101,122 110,122", cmp.LOWER, 12),
+        limb("42,47 48,86", cmp.SPINE, 6),
+        f'<ellipse cx="60" cy="63" rx="13" ry="18" fill="{color(cmp.THORAX)}"/>',
+        limb("53,36 52,40", cmp.NECK, 8),
+        f'<circle cx="57" cy="18" r="14" fill="{color(cmp.HEAD)}"/>',
+    ]
+    for region, x, y in ((cmp.HEAD, 57, 23), (cmp.NECK, 69, 43), (cmp.THORAX, 60, 68),
+                         (cmp.SPINE, 30, 70), (cmp.LOWER, 74, 96)):
+        if region in looks:
+            parts.append(rp._text(x, y, looks[region][1], 13, "middle", "#222222"))
+    image = rp._svg_image(parts, 125, 132)
+    image.alt = image.title = tip
+    image.style = {"width": "100%", "maxWidth": "125px"}
+    return image
+
+
+def _occupants(rows: Sequence[cmp.ManyRow], runs: Sequence[dict]) -> html.Tr:
+    """One occupant under every name: where it is loaded more or less."""
+    def entry(verdict: str, text: str) -> html.Div:
+        color, symbol = BODY_LOOK[verdict]
+        return html.Div([html.Span(symbol, className="cmp-mark", style={"color": color}), text])
+
+    cells = [html.Td([html.Div("Injury values compared with ★", className="fw-bold mb-1"),
+                      entry(cmp.BETTER, "lower"), entry(cmp.WORSE, "higher"),
+                      entry(cmp.MIXED, "some lower, some higher"),
+                      entry(cmp.SIMILAR, "similar"),
+                      html.Div("pale: no comparison", className="text-muted")],
+                     className="small")]
+    for index, run in enumerate(runs):
+        looks, tip = {}, [run["name"]]
+        for region in BODY_REGIONS:
+            verdict = cmp.region_verdict(rows, index, region)
+            if verdict in BODY_LOOK:
+                looks[region] = BODY_LOOK[verdict]
+            basis = [f"{row.item.label} {row.cells[index].verdict}"
+                     for row in cmp.region_basis(rows, index, region)]
+            if not run["reference"]:
+                tip.append(f"{region}: {', '.join(basis) or 'no value to compare'}")
+        cells.append(html.Td([
+            _occupant(looks, "\n".join(tip)),
+            html.Div("reference" if run["reference"] else "", className="small text-muted"),
+        ], className="text-end", **{"data-sim": run["id"]}))
+    return html.Tr(cells, className=f"cmp-of-{OVERVIEW}")
+
+
+def _bars(row: cmp.ManyRow, runs: Sequence[dict]) -> html.Div:
+    """One value: a bar per run, in the order of the names above."""
+    item = row.item
+    unit = f" [{item.unit}]" if item.unit else ""
+    bad = [cmp.lookup(run["invalid"], item.key) for run in runs]
+    values = [None if reason else cell.b for cell, reason in zip(row.cells, bad)]
+    known = [value for value in values if value is not None]
+    if not known:
+        return html.Div([item.label, html.Span(": not valid in these runs",
+                                               className="text-muted")],
+                        title=next((r for r in bad if r), ""), className="cmp-value small")
+    if item.kind == cmp.PASS_FAIL:
+        marks = [html.Span([html.Span(className="cmp-swatch", style={"background": run["color"]}),
+                            "n/a" if value is None else "✓ pass" if value else "✗ fail"],
+                           className="cmp-sim", title=run["name"], **{"data-sim": run["id"]})
+                 for run, value in zip(runs, values)]
+        return html.Div([html.Div(item.label), html.Div(marks, className="cmp-checks")],
+                        className="cmp-value small")
+    if not any(known) and len(known) == len(runs) > 1:
+        return html.Div([item.label, html.Span(f": 0{unit and ' ' + item.unit} in all runs",
+                                               className="text-muted")],
+                        className="cmp-value small")
+    top, limit, note = max(known), BAR_LIMITS.get(item.key), None
+    if item.kind == cmp.RISK:
+        top = 100.0
+    elif limit is not None:
+        if limit.value <= LIMIT_IN_VIEW * top:
+            top = max(top, limit.value)
+        else:
+            note, limit = f"far below the limit ({limit.value:g})", None
+    lines, without = [], 0
+    for run, cell, value, reason in zip(runs, row.cells, values, bad):
+        if value is None and not reason:
+            without += 1
             continue
-        time = _shifted(list(data["time"]), shift_a if side == "A" else shift_b)
-        figure.add_trace(go.Scattergl(x=time, y=data["Fz"] * 1000.0, mode="lines",
-                                      name=f"{side} · axial force [N] ({method})",
-                                      line=dict(color=A_COLOR if side == "A" else B_COLOR,
-                                                dash=dash)))
-        figure.add_trace(go.Scattergl(x=time, y=data["My"], mode="lines", yaxis="y2",
-                                      name=f"{side} · bending moment [Nm] ({method})",
-                                      line=dict(color=style.NEUTRAL, dash=dash, width=1.5)))
-    figure.update_layout(title="Upper-neck loads (tension +, flexion +)",
-                         xaxis_title="time [ms]", yaxis_title="axial force [N]",
-                         yaxis2=dict(title="moment [Nm]", overlaying="y", side="right"),
-                         **rp.GRAPH_LAYOUT)
+        _text, color, symbol, _tint = VERDICT_LOOK.get(cell.verdict, ("", None, "", None))
+        text = ("not valid" if reason else cmp.format_value(value, replace(item, unit="")))
+        tip = [f"{run['name']}: {text}", cmp.format_change(cell)
+               if cell.verdict != cmp.REFERENCE else "", reason or cell.note]
+        track = [html.Span(className="cmp-fill", style={
+            "width": f"{100 * max(value or 0, 0) / top if top > 0 else 0:.1f}%",
+            "background": run["color"]})] if value is not None else []
+        if limit is not None:
+            track.append(html.Span(className="cmp-limit",
+                                   style={"left": f"{100 * limit.value / top:.1f}%"}))
+        lines.append(html.Div([
+            html.Span(track, className="cmp-track"),
+            html.Span([text, html.Span(symbol if len(runs) > 1 else "", className="cmp-mark",
+                                       style={"color": color})], className="cmp-number"),
+        ], className="cmp-sim cmp-bar", title="\n".join(filter(None, tip)),
+            **{"data-sim": run["id"]}))
+    if without:
+        lines.append(html.Div(f"no value in {without} of {len(runs)} runs",
+                              className="text-muted"))
+    return html.Div([html.Div([item.label + unit, html.Span(note, className="text-muted ms-2")]),
+                     *lines], className="cmp-value small")
+
+
+def _missing_airbags(runs: Sequence[dict]) -> List[html.Div]:
+    """Why runs with airbags in the model have no airbag data (the stored reason)."""
+    reasons: Dict[str, List[str]] = {}
+    for run in runs:
+        for entry in run["status"].get("statuses", []):
+            if entry.get("region") == rp.AIRBAG and not entry.get("available"):
+                reasons.setdefault(entry.get("missing_reason") or "not evaluated",
+                                   []).append(run["short"])
+    return [html.Div([f"{'All runs' if len(names) == len(runs) > 1 else ', '.join(names)}: ",
+                      reason], className="cmp-value small text-muted")
+            for reason, names in reasons.items()]
+
+
+def _cards(rows: Sequence[cmp.ManyRow], runs: Sequence[dict]) -> html.Tr:
+    """One card per body region: its curve and its main values as bars."""
+    cards = []
+    for region in cmp.REGIONS:
+        shown = [row for row in rows if row.item.region == region and row.item.main]
+        if region in BODY_REGIONS:      # also what colours the occupants instead of them
+            used = {row.item.key for index in range(len(runs))
+                    for row in cmp.region_basis(rows, index, region)}
+            shown += [row for row in rows if row.item.key in used and not row.item.main]
+        missing = _missing_airbags(runs) if region == cmp.AIRBAG else []
+        if not shown:
+            if missing:                 # no page to open
+                cards.append(html.Div([html.Div(region, className="cmp-region"), *missing],
+                                      className="cmp-card cmp-empty"))
+            continue
+        cards.append(html.Div([
+            html.Button([region, html.Span("›", className="cmp-arrow")], className="cmp-region",
+                        title=f"All values and charts: {region}"),
+            html.Div(id={"type": "compare-mini", "region": region}, className="cmp-mini")
+            if region in MINI_CURVES else None,
+            *[_bars(row, runs) for row in shown], *missing,
+        ], id={"type": "compare-region", "region": region, "from": "card"}, n_clicks=0,
+            className="cmp-card"))
+    caption = html.Div([
+        html.Span(className="cmp-limit-key"),
+        "Limit: FMVSS 208 for crash-test dummies, indicative for the human body model; "
+        "hourglass energy: Euro NCAP CP 551",
+        rp._info(f"{rp.INDICATIVE_NOTE} Sources: {ref.SOURCES['FMVSS208']}; "
+                 f"{ref.SOURCES['EuroNCAP_CP551']}",
+                 "compare-info-limit"),
+    ], className="small text-muted mt-2")
+    return html.Tr(html.Td([html.Div(cards, className="cmp-cards"), caption],
+                           colSpan=len(runs) + 1), className=f"cmp-of-{OVERVIEW}")
+
+
+def _thin(x: np.ndarray, y: np.ndarray, bins: int = 200) -> Tuple[np.ndarray, np.ndarray]:
+    """Smallest and largest point of every bin: a small curve that keeps its peaks."""
+    size = len(x) // bins
+    if size < 3:
+        return x, y
+    count = len(x) // size * size
+    blocks = np.where(np.isfinite(y[:count]), y[:count], 0).reshape(-1, size)
+    start = np.arange(0, count, size)
+    keep = np.unique(np.concatenate([start + blocks.argmin(axis=1), start + blocks.argmax(axis=1),
+                                     np.arange(count, len(x))]))
+    return x[keep], y[keep]
+
+
+def _mini_curve(runs: Sequence[dict], region: str):
+    """The region's most important curve, small."""
+    key, start = MINI_CURVES[region]
+    chart = next(c for c in CHARTS[region] if c.key == key)
+    figure, names, title = go.Figure(), set(), ""
+    for run in _draw_order(runs):
+        own = _figure_of(run, region, chart)
+        trace = next((t for t in _lines(own) if _line_name(t).startswith(start)), None)
+        if trace is None:
+            continue
+        names.add(_line_name(trace))
+        title = " ".join([_line_name(trace) if start else own.layout.title.text,
+                          *([] if start else _BRACKETS.findall(_line_name(trace))),
+                          *re.findall(r"\[.*?\]", own.layout.yaxis.title.text or "")])
+        x, y = _thin(np.asarray(trace.x, dtype=float), np.asarray(trace.y, dtype=float))
+        figure.add_trace(go.Scatter(x=x + run["shift"], y=y, mode="lines",
+                                    legendgroup=run["id"],
+                                    line=dict(color=run["color"],
+                                              width=2 if run["reference"] else 1.5)))
     if not figure.data:
-        figure.add_annotation(text="No neck loads in either run", showarrow=False,
-                              xref="paper", yref="paper", x=0.5, y=0.5)
-    return figure
+        return None
+    if region == cmp.NECK and len(names) > 1:
+        return html.Div("Neck loads are measured in some runs and calculated in others, so "
+                        "they are not drawn together here.", className="small text-muted")
+    axis = dict(nticks=4, tickfont_size=10, showgrid=False, zeroline=False)
+    figure.update_layout(
+        title=dict(text=title, font_size=11, x=0, xref="paper", y=0.97, yanchor="top"),
+        height=150, showlegend=False, margin=dict(l=40, r=8, t=24, b=22),
+        xaxis=dict(axis, ticksuffix=" ms"), yaxis=axis)
+    return dcc.Graph(figure=figure, responsive=True, style={"height": "150px"},
+                     config={"staticPlot": True})
 
 
 def _graph(figure: go.Figure, key: str) -> dcc.Graph:
@@ -549,121 +824,90 @@ def _graph(figure: go.Figure, key: str) -> dcc.Graph:
                      style={"height": f"{figure.layout.height or 450}px"})
 
 
-def _tab_content(tab: str, a: dict, b: dict, shift_a: float = 0.0,
-                 shift_b: float = 0.0) -> List:
-    sa, sb = a["store"], b["store"]
-    va, vb = a["chart_values"], b["chart_values"]  # without values that are not valid
-    pair = lambda make: overlay(make(sa), make(sb), shift_a, shift_b)  # noqa: E731
-    panels = lambda make, columns=3: overlay_panels(  # noqa: E731
-        make(sa), make(sb), shift_a, shift_b, columns)
-    # charts against something else than time (pay-out): the time shift does not apply
-    unshifted = lambda make: overlay(make(sa), make(sb))  # noqa: E731
-    if tab == "head":
-        return [
-            _graph(_hic_compare(va, vb), "hic"),
-            _graph(pair(lambda s: rp._time_figure(
-                rp._signals(s, rp.HEAD, r"resultant_acceleration"),
-                "Head acceleration", "acceleration")), "head_acc"),
-            _graph(panels(lambda s: rp._time_figure(
-                rp._signals(s, rp.HEAD, r"head_r[xyz]_velocity"),
-                "Head rotation speed", "angular velocity")), "head_omega"),
-        ]
-    if tab == "neck":
-        return [
-            _graph(_neck_figure(sa, sb, shift_a, shift_b), "neck_loads"),
-            _graph(pair(lambda s: rp._time_figure(
-                rp._signals(s, rp.NECK, r"(^|_)NIC$"), "Neck Injury Criterion", "NIC")),
-                "nic"),
-        ]
-    if tab == "chest":
-        return [_graph(pair(lambda s: rp._deflection_figure(s, {})), "deflection")]
-    if tab == "lower":
-        return [
-            _graph(pair(lambda s: rp._time_figure(rp._signals(s, rp.LOWER, r"pelvis"),
-                                                  "Pelvis acceleration", "acceleration")),
-                   "pelvis"),
-            _graph(panels(rp._knee_time_figure, columns=4), "knee"),
-        ]
-    if tab == "spine":
-        return [
-            _graph(panels(lambda s: rp._time_figure(rp._signals(s, rp.LOWER, r"_axial$"),
-                                                    "Thoracic spine disc forces", "force"),
-                          columns=4), "spine"),
-        ]
-    if tab == "airbag":
-        figures = [pair(lambda s, i=i: rp._airbag_figures(s)[i])
-                   for i in range(len(rp.AIRBAG_CHARTS))]
-        return [_graph(figure, f"airbag_{i}") for i, figure in enumerate(figures)]
-    if tab == "belt":
-        return [
-            _graph(pair(lambda s: rp._retractor_figure(s, {})), "retractor"),
-            _graph(panels(lambda s: rp._belt_force_figure(s, {})), "belt_force"),
-            _graph(unshifted(lambda s: rp._limiter_curve_figure(
-                s, rp._values(rp._load_status(s)))), "limiter_curve"),
-            _graph(panels(lambda s: rp._belt_section_figures(
-                s, rp._values(rp._load_status(s)))[0]), "section_length"),
-            _graph(panels(lambda s: rp._belt_section_figures(
-                s, rp._values(rp._load_status(s)))[1]), "section_energy"),
-        ]
-    if tab == "quality":
-        return [
-            _graph(panels(lambda s: rp._quality_figure(
-                s, ("total_energy", "kinetic_energy", "internal_energy"),
-                "Energy balance of the whole model", "energy [kJ]", scale=1e-3)), "energy"),
-            _graph(pair(lambda s: rp._quality_figure(s, ("energy_ratio",), "Energy ratio",
-                                                      "energy ratio [-]")), "ratio"),
-        ]
-    if tab == "motion":
-        return [dbc.Row([
-            dbc.Col([html.Div(f"A · {a['name']}", className="fw-bold",
-                              style={"color": A_COLOR}),
-                     _graph(rp._motion_figure(sa), "motion_a")], xs=12, lg=6),
-            dbc.Col([html.Div(f"B · {b['name']}", className="fw-bold",
-                              style={"color": B_COLOR}),
-                     _graph(rp._motion_figure(sb), "motion_b")], xs=12, lg=6),
-        ])]
-    return []
+def _buttons(region: str, choices: Sequence[Tuple[str, str]], chosen: str) -> html.Div:
+    return html.Div([
+        dbc.Button(label, id={"type": "compare-chart", "region": region, "chart": key},
+                   size="sm", color="primary", outline=key != chosen,
+                   className="rounded-pill py-0 px-3") for key, label in choices
+    ], className="d-flex flex-wrap gap-2 pt-2 pb-1")
 
 
-def _has_lines(figure) -> bool:
-    """A chart with at least one curve that has data (others are left out)."""
-    for trace in getattr(figure, "data", ()) or ():
-        if trace.x is not None and len(trace.x):
-            return True
-    return False
+def _play_together(shown: Sequence[dict], figures: Sequence[go.Figure]) -> Optional[html.Div]:
+    """Button and time slider for both views (``compare_highlight.js``): one clock in
+    ms, because the runs do not have the same frames. Both views get the same axes."""
+    if len(figures) < 2 or not all(figure.frames for figure in figures):
+        return None
+    for axis in ("xaxis", "yaxis"):
+        ranges = [figure.layout[axis].range for figure in figures]
+        for figure in figures:
+            figure.layout[axis].range = [min(r[0] for r in ranges), max(r[1] for r in ranges)]
+    times = [float(frame.name) + run["shift"] for run, figure in zip(shown, figures)
+             for frame in figure.frames]
+    moved = [f"{run['short']} moved by {run['shift']:+g} ms" for run in shown if run["shift"]]
+    return html.Div([
+        html.Button("▶ Play together", className="cmp-play btn btn-primary btn-sm"),
+        dcc.Input(type="range", min=min(times), max=max(times), step=1, value=min(times),
+                  className="cmp-clock"),
+        html.Span(f"{min(times):.0f} ms", className="cmp-time",
+                  style={"fontFamily": style.NUMERIC_FONT}),
+        html.Span(" · ".join(moved), className="small text-muted"),
+    ], className="d-flex flex-wrap align-items-center gap-3 pt-2")
 
 
-#: tab -> chart group of :func:`_tab_content`
-_CHART_KEYS = {cmp.HEAD: "head", cmp.NECK: "neck", cmp.THORAX: "chest", cmp.LOWER: "lower",
-               cmp.SPINE: "spine", cmp.BELT: "belt", cmp.AIRBAG: "airbag",
-               cmp.QUALITY: "quality", "motion": "motion"}
+def _motion(runs: Sequence[dict], chosen: Optional[str]) -> list:
+    """The reference next to one other run.
+
+    The ids are new every time, so the browser builds new charts: one that is reused
+    for another run loses its animation frames."""
+    fresh = time.time_ns()
+    reference = next(run for run in runs if run["reference"])
+    others = [run for run in runs if run is not reference]
+    other = next((run for run in others if run["id"] == chosen), others[0] if others else None)
+    shown = [run for run in (reference, other) if run is not None]
+    figures = [rp._motion_figure(run["store"]) for run in shown]
+    together = _play_together(shown, figures)
+    for figure in figures:      # half as wide as on the restraint page: keep the parts apart
+        figure.update_layout(title=None, margin_t=60)
+        figure.update_layout(sliders=[dict(x=0.32, len=0.68)] if figure.frames else [])
+    return [
+        _buttons(MOTION, [(r["id"], r["short"]) for r in others], other["id"])
+        if len(others) > 1 else None,
+        html.Div(together, id=f"compare-together-{fresh}"),
+        dbc.Row([dbc.Col([
+            html.Div([html.Span(className="cmp-swatch", style={"background": run["color"]}),
+                      run["short"], " (reference)" if run["reference"] and others else ""],
+                     className="fw-bold pt-2"),
+            html.Div(_graph(figure, f"motion_{run['id']}"), className="cmp-motion",
+                     **{"data-shift": run["shift"]}),
+        ], xs=12, lg=6) for run, figure in zip(shown, figures)], id=f"compare-motion-{fresh}"),
+    ]
 
 
-def _tab(tab: str, a: dict, b: dict, rows: Sequence[cmp.Row],
-         shift_a: float = 0.0, shift_b: float = 0.0) -> List:
-    if tab == OVERVIEW:
-        return [_table(rows, a["name"], b["name"], cmp.REGIONS)]
-    content = []
-    if tab in cmp.REGIONS and any(r.item.region == tab for r in rows):
-        content.append(_table(rows, a["name"], b["name"], (tab,)))
-    charts = [c for c in _tab_content(_CHART_KEYS.get(tab, ""), a, b, shift_a, shift_b)
-              if not isinstance(c, dcc.Graph) or _has_lines(c.figure)]
-    if not charts and tab != OVERVIEW and _CHART_KEYS.get(tab):
-        content.append(html.Div("Neither run has time histories for this part.",
-                                className="small text-muted"))
-    if charts:
-        moved = [f"{side} moved by {shift:+g} ms" for side, shift in
-                 (("A", shift_a), ("B", shift_b)) if shift and tab != "motion"]
-        content.append(html.Div([html.Span("●", style={"color": A_COLOR}), " A solid  ",
-                                 html.Span("●", style={"color": B_COLOR}), " B dashed",
-                                 ("  ·  " + ", ".join(moved)) if moved else ""],
-                                className="small text-muted mb-1"))
-    return content + charts
-
-
-def _rows(a: dict, b: dict) -> List[cmp.Row]:
-    return cmp.compare_values(a["values"], b["values"],
-                              invalid_a=a["invalid"], invalid_b=b["invalid"])
+def _region_charts(runs: Sequence[dict], region: str, chosen: Optional[str]) -> list:
+    """Buttons for the charts that have data, and the chosen one."""
+    if region == MOTION:
+        return _motion(runs, chosen)
+    hic = _hic_figure(runs) if region == cmp.HEAD else None
+    charts = [chart for chart in CHARTS.get(region, ())
+              if (hic is not None if chart.key == "hic_risk"
+                  else any(_lines(_figure_of(run, region, chart)) for run in runs))]
+    if not charts:
+        return [html.Div("No time histories for this part.", className="small text-muted py-2")]
+    chart = next((c for c in charts if c.key == chosen), charts[0])
+    notes = []
+    if chart.key == "hic_risk":
+        figure = hic
+    else:
+        figure = _chart_figure(runs, region, chart)
+        without = [run["short"] for run in runs if not _lines(_figure_of(run, region, chart))]
+        if without:
+            notes.append(f"No data in {', '.join(without)}")
+        notes += [f"{run['short']} moved by {run['shift']:+g} ms" for run in runs
+                  if run["shift"] and chart.shift]
+    return [_buttons(region, [(c.key, c.label) for c in charts], chart.key)
+            if len(charts) > 1 else None,
+            html.Div(" · ".join(notes), className="small text-muted") if notes else None,
+            _graph(figure, chart.key)]
 
 
 # --- analysis from the picker -----------------------------------------------------------
@@ -684,52 +928,6 @@ def _analyse_new():
 
 
 # --- callbacks ------------------------------------------------------------------------
-def _register_picker(app: Dash, prefix: str, project_store_id: str) -> None:
-    """Info line, 'Analyse now' and 'Analyse a new run…' of both pickers."""
-    for key, other in (("a", "b"), ("b", "a")):
-        @app.callback(
-            Output(f"{prefix}-{key}-info", "children"),
-            Output(f"{prefix}-analyse-{key}", "style"),
-            Input(f"{prefix}-{key}", "value"),
-        )
-        def show_info(folder, _key=key):
-            return _info_line(prefix, _key, folder)
-
-        @app.callback(
-            Output(f"{prefix}-a", "options", allow_duplicate=True),
-            Output(f"{prefix}-b", "options", allow_duplicate=True),
-            Output(f"{prefix}-{key}", "value", allow_duplicate=True),
-            Output(f"{prefix}-message", "children", allow_duplicate=True),
-            Input(f"{prefix}-analyse-{key}", "n_clicks"),
-            Input(f"{prefix}-new-{key}", "n_clicks"),
-            State(f"{prefix}-{key}", "value"), State(f"{prefix}-{other}", "value"),
-            State(project_store_id, "data"),
-            prevent_initial_call=True,
-        )
-        def analyse(_now, _new, folder, other_folder, project_store, _key=key):
-            trigger = ctx.triggered_id
-            if not ctx.triggered or not ctx.triggered[0]["value"]:
-                raise PreventUpdate
-            try:
-                if trigger == f"{prefix}-analyse-{_key}":
-                    if not folder:
-                        raise PreventUpdate
-                    results = _analyse_in_study(folder)
-                else:
-                    results = _analyse_new()
-            except PreventUpdate:
-                raise
-            except Exception as error:  # show any backend failure next to the pickers
-                return no_update, no_update, no_update, dbc.Alert(
-                    f"Analysis failed: {type(error).__name__}: {error}", color="danger",
-                    className="py-2 mb-0")
-            if results is None:
-                raise PreventUpdate
-            new = str(results.output_dir)
-            options = _options(project_store, [new, other_folder])
-            return options, options, new, None
-
-
 def _register_study_bar(app: Dash, prefix: str, store_id: str) -> None:
     """Choose the workspace, pick or create the study (shared with the workspace page)."""
     from core.project import workspace as hive_workspace
@@ -795,104 +993,168 @@ def _register_study_bar(app: Dash, prefix: str, store_id: str) -> None:
 
 
 def register_callbacks(app: Dash) -> None:
+    # highlight and hide simulations, and the styles of the table
+    script = Path(__file__).with_name("compare_highlight.js").read_text(encoding="utf-8")
+    app.index_string = app.index_string.replace(
+        "</head>", f"<script>{script}</script></head>")
+
+    from GUI.layout.pages.project_page import PROJECT_STORE_ID
+
+    _register_study_bar(app, PAGE, PROJECT_STORE_ID)
+
+    @app.callback(
+        Output(f"{PAGE}-sims", "options"), Output(f"{PAGE}-sims", "value"),
+        Output(f"{PAGE}-message", "children"),
+        Input("url", "pathname"), Input(PROJECT_STORE_ID, "data"),
+        State(COMPARE_STORE_ID, "data"),
+    )
+    def fill_picker(path, project_store, store):
+        """The simulations of the study; the chosen ones stay, also from another study."""
+        if path != COMPARE_PAGE_PATH:
+            raise PreventUpdate
+        sims = [f for f in _wanted(store) if Path(f).is_dir()]
+        options = _options(project_store, sims)
+        return options, sims, _empty_message(options)
+
+    @app.callback(
+        Output(COMPARE_STORE_ID, "data"),
+        Output(f"{PAGE}-sims", "value", allow_duplicate=True),
+        Output(f"{PAGE}-message", "children", allow_duplicate=True),
+        Input(f"{PAGE}-sims", "value"),
+        Input({"type": "compare-ref", "sim": ALL}, "n_clicks"),
+        Input({"type": "compare-shift", "sim": ALL}, "value"),
+        State({"type": "compare-shift", "sim": ALL}, "id"),
+        State(COMPARE_STORE_ID, "data"),
+        prevent_initial_call=True,
+    )
+    def choose(sims, _ref, shifts, shift_ids, store):
+        trigger = ctx.triggered_id
+        if sims is None:
+            raise PreventUpdate
+        if isinstance(trigger, dict) and trigger["type"] == "compare-ref":
+            if not ctx.triggered[0]["value"]:
+                raise PreventUpdate
+            return _updated_store(store, sims, trigger["sim"]), no_update, no_update
+        if isinstance(trigger, dict):
+            new = _updated_store(store, sims)
+            new["shifts"] = {i["sim"]: max(-SHIFT_RANGE_MS, min(SHIFT_RANGE_MS, value))
+                             for i, value in zip(shift_ids, shifts) if value}
+            if new["shifts"] == ((store or {}).get("shifts") or {}):
+                raise PreventUpdate
+            return new, no_update, no_update
+        if len(sims) > MAX_SIMS:
+            return (no_update, sims[:MAX_SIMS],
+                    html.Span(f"At most {MAX_SIMS} simulations can be compared. Remove one "
+                              "to add another.", style={"color": style.WARNING}))
+        new = _updated_store(store, sims)
+        if new == store:
+            raise PreventUpdate
+        return new, no_update, None if sims else no_update
+
+    @app.callback(
+        Output("compare-table", "children"), Output(f"{PAGE}-notes", "children"),
+        Output("compare-shifts", "children"), Output("compare-shift-box", "style"),
+        Output("compare-drawn", "data"),
+        Input(COMPARE_STORE_ID, "data"), Input("compare-analysed", "data"),
+    )
+    def show_table(store, _analysed):
+        runs = _runs(store)
+        ready = {run["folder"] for run in runs}
+        notes = _waiting_notes([f for f in _wanted(store) if f not in ready])
+        hidden = {"display": "none"}
+        if not runs:
+            return None, notes, None, hidden, time.time()
+        if len(runs) == 1:
+            notes.append(html.Div("Add another simulation to compare."))
+        shifts = [dbc.InputGroup([
+            dbc.InputGroupText([html.Span(className="cmp-swatch",
+                                          style={"background": run["color"]}), run["short"]]),
+            dbc.Input(id={"type": "compare-shift", "sim": run["folder"]}, type="number",
+                      value=run["shift"], step=1, min=-SHIFT_RANGE_MS, max=SHIFT_RANGE_MS,
+                      debounce=True, style={"width": "80px"}),
+            dbc.InputGroupText("ms"),
+        ], size="sm", style={"width": "auto"}) for run in runs]
+        return (_table(runs), notes + [_sampling_note(runs)], shifts,
+                {} if len(runs) > 1 else hidden, time.time())
+
     @app.callback(Output("compare-shift-collapse", "is_open"),
                   Input("compare-shift-toggle", "n_clicks"),
                   State("compare-shift-collapse", "is_open"), prevent_initial_call=True)
     def toggle_shift(_clicks, is_open):
         return not is_open
 
-    from GUI.layout.pages.project_page import PROJECT_STORE_ID
+    # Changing the page is done in the browser, so it is immediate; only the chart
+    # comes from the server.
+    app.clientside_callback(
+        """function (_regions, _charts, view) {
+            var t = window.dash_clientside.callback_context.triggered[0];
+            if (!t || !t.value) { return window.dash_clientside.no_update; }
+            var id = JSON.parse(t.prop_id.slice(0, t.prop_id.lastIndexOf(".")));
+            view = {region: (view || {}).region,
+                    charts: Object.assign({}, (view || {}).charts)};
+            if (id.type === "compare-chart") { view.charts[id.region] = id.chart; }
+            else { view.region = id.region; }
+            return view;
+        }""",
+        Output("compare-view", "data"),
+        Input({"type": "compare-region", "region": ALL, "from": ALL}, "n_clicks"),
+        Input({"type": "compare-chart", "region": ALL, "chart": ALL}, "n_clicks"),
+        State("compare-view", "data"), prevent_initial_call=True)
+    app.clientside_callback(
+        """function (view) {
+            return view && view.region ? "cmp-open-" + view.region.replace(/\\W+/g, "-") : "";
+        }""",
+        Output("compare-root", "className"), Input("compare-view", "data"))
 
-    _register_study_bar(app, PAGE, PROJECT_STORE_ID)
-    _register_picker(app, PAGE, PROJECT_STORE_ID)
-
-    # --- compare page ---
     @app.callback(
-        Output(f"{PAGE}-a", "options"), Output(f"{PAGE}-b", "options"),
-        Output(f"{PAGE}-a", "value"), Output(f"{PAGE}-b", "value"),
-        Output(f"{PAGE}-message", "children"),
-        Input("url", "pathname"), Input(f"{PAGE}-swap", "n_clicks"),
-        Input(PROJECT_STORE_ID, "data"), State(COMPARE_STORE_ID, "data"),
-        State(f"{PAGE}-a", "value"), State(f"{PAGE}-b", "value"),
+        Output({"type": "compare-charts", "region": ALL}, "children"),
+        Input("compare-view", "data"), Input("compare-drawn", "data"),
+        State({"type": "compare-charts", "region": ALL}, "id"),
+        State(COMPARE_STORE_ID, "data"),
     )
-    def fill_pickers(path, _swap, project_store, wanted, value_a, value_b):
-        if path != COMPARE_PAGE_PATH:
-            raise PreventUpdate
-        if ctx.triggered_id == f"{PAGE}-swap":
-            return no_update, no_update, value_b, value_a, no_update
-        wanted = {} if ctx.triggered_id == PROJECT_STORE_ID else (wanted or {})
-        options = _options(project_store, [wanted.get("a"), wanted.get("b")])
-        return (options, options) + _initial_pair(options, wanted) + (
-            _empty_message(options),)
+    def show_charts(view, _drawn, ids, store):
+        """Only the open page has charts."""
+        view = view or {}
+        region = view.get("region")
+        if region not in [i["region"] for i in ids]:
+            return [None] * len(ids)
+        content = _region_charts(_runs(store), region, (view.get("charts") or {}).get(region))
+        return [content if i["region"] == region else None for i in ids]
 
     @app.callback(
-        Output("compare-verdict", "children"),
-        Output(COMPARE_STORE_ID, "data"),
-        Output("compare-details", "style"),
-        Input(f"{PAGE}-a", "value"), Input(f"{PAGE}-b", "value"),
-        Input(f"{PAGE}-a-info", "children"), Input(f"{PAGE}-b-info", "children"),
+        Output({"type": "compare-mini", "region": MATCH}, "children"),
+        Input({"type": "compare-mini", "region": MATCH}, "id"),
+        Input("compare-drawn", "data"),
+        State(COMPARE_STORE_ID, "data"),
     )
-    def show_comparison(folder_a, folder_b, _info_a, _info_b):
-        hidden = {"display": "none"}
-        if not folder_a or not folder_b:
-            return None, no_update, hidden
-        a, b = _side(folder_a), _side(folder_b)
-        waiting = [side for side, data in (("A", a), ("B", b)) if data is None]
-        if waiting:
-            return (html.Div(f"Analyse {' and '.join(waiting)} first ('Analyse now' "
-                             "above) to see the comparison.",
-                             className="text-muted mt-2"),
-                    {"a": folder_a, "b": folder_b}, hidden)
-        same = (dbc.Alert("A and B are the same simulation.", color="info", className="py-2")
-                if folder_a == folder_b else None)
-        return [same, _verdict(_rows(a, b), a, b)], {"a": folder_a, "b": folder_b}, {}
+    def show_mini(own, _drawn, store):
+        """The small curves come after the rest of the overview."""
+        return _mini_curve(_runs(store), own["region"])
 
     @app.callback(
-        Output("compare-tab-content", "children"),
-        Input("compare-tab", "active_tab"), Input(f"{PAGE}-a", "value"),
-        Input(f"{PAGE}-b", "value"), Input("compare-verdict", "children"),
-        Input("compare-shift-a", "value"), Input("compare-shift-b", "value"),
-    )
-    def show_tab(tab, folder_a, folder_b, _verdict_children, shift_a, shift_b):
-        a, b = _side(folder_a), _side(folder_b)
-        if a is None or b is None:
-            return None
-        return _tab(tab or OVERVIEW, a, b, _rows(a, b), shift_a or 0, shift_b or 0)
-
-    for key in ("a", "b"):
-        @app.callback(
-            Output(f"compare-shift-{key}", "value", allow_duplicate=True),
-            Output(f"compare-shift-{key}-ms", "value", allow_duplicate=True),
-            Input(f"compare-shift-{key}", "value"),
-            Input(f"compare-shift-{key}-ms", "value"),
-            prevent_initial_call=True,
-        )
-        def sync_shift(slider, typed, _key=key):
-            """Slider and number box always show the same shift."""
-            value = typed if ctx.triggered_id == f"compare-shift-{_key}-ms" else slider
-            if value is None:
-                return no_update, no_update
-            value = max(-SHIFT_RANGE_MS, min(SHIFT_RANGE_MS, float(value)))
-            value = int(value) if value == int(value) else value
-            return value, value
-
-    @app.callback(
-        Output("compare-tab", "active_tab"),
-        Input({"type": "compare-tile", "region": ALL}, "n_clicks"),
+        Output(f"{PAGE}-sims", "options", allow_duplicate=True),
+        Output(f"{PAGE}-sims", "value", allow_duplicate=True),
+        Output(f"{PAGE}-message", "children", allow_duplicate=True),
+        Output("compare-analysed", "data"),
+        Input({"type": "compare-analyse", "sim": ALL}, "n_clicks"),
+        Input(f"{PAGE}-new", "n_clicks"),
+        State(f"{PAGE}-sims", "value"), State(PROJECT_STORE_ID, "data"),
         prevent_initial_call=True,
     )
-    def open_region(clicks):
-        if not ctx.triggered_id or not any(clicks or []):
+    def analyse(_now, _new, sims, project_store):
+        if not ctx.triggered or not ctx.triggered[0]["value"]:
             raise PreventUpdate
-        return ctx.triggered_id["region"]
-
-
-def _initial_pair(options: List[dict], wanted: dict) -> Tuple[Optional[str], Optional[str]]:
-    """A and B to show first: the requested pair, else two analysed simulations."""
-    analysed = [o["value"] for o in options if _has_results(Path(o["value"]))]
-    a = wanted.get("a") or (analysed[0] if analysed else None)
-    b = wanted.get("b") or next((v for v in analysed if v != a), None)
-    return a, b
+        try:
+            results = (_analyse_new() if ctx.triggered_id == f"{PAGE}-new"
+                       else _analyse_in_study(ctx.triggered_id["sim"]))
+        except Exception as error:  # show any backend failure next to the picker
+            return no_update, no_update, dbc.Alert(
+                f"Analysis failed: {type(error).__name__}: {error}", color="danger",
+                className="py-2 mb-0"), no_update
+        if results is None:
+            raise PreventUpdate
+        sims = list(dict.fromkeys((sims or []) + [str(results.output_dir)]))
+        return _options(project_store, sims), sims, None, time.time()
 
 
 def _empty_message(options: List[dict]):
