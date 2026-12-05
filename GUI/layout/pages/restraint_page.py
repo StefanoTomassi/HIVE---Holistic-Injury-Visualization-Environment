@@ -1185,6 +1185,8 @@ def _motion_figure(store: Optional[dict], frame: str = "vehicle") -> go.Figure:
 
     time = next(iter(signals.values()))[0]
     steps = list(range(0, len(time), max(1, len(time) // 60)))
+    if steps and steps[-1] != len(time) - 1:    # the last output step: the run's end time
+        steps.append(len(time) - 1)
     chain_tracks = {}
     for chain, nodes in chains.items():
         points = [(track(n, "x"), track(n, "z")) for n in nodes]
