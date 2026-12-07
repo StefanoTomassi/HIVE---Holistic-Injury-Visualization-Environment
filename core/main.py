@@ -1,5 +1,5 @@
 import dataclasses.simulation_dataclasses as DataClass
-import object_file_generation_draft as wf
+import misc.object_file_generation_draft as wf
 
 def main():
 
