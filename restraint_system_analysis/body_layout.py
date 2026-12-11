@@ -1,12 +1,15 @@
-"""Simplified bone outlines of the run's human body model, for the chart sketches.
+"""Simplified outlines of the run's human body model and airbags, for the chart sketches.
 
 The sketches explain where the plotted quantities are in the body. They are drawn
 from the model itself (``*ELEMENT_SHELL`` / ``*ELEMENT_SOLID`` / ``*ELEMENT_BEAM``
 and ``*NODE`` cards), so they show the occupant's posture at the start of the run
-and need no outside artwork. Coordinates are those of the keyword files: an
-``*INCLUDE_TRANSFORM`` that places the body in the car is not applied, the page
-only needs the shape. Which parts are drawn is set in the dictionary block
-``body_sketches`` (regular expressions on the part names).
+and need no outside artwork. Coordinates are where the model places the nodes at
+the start (``*INCLUDE_TRANSFORM`` and ``*NODE_TRANSFORM`` applied, see
+:mod:`~restraint_system_analysis.sketch_geometry`), so the occupant and the
+airbags of the cockpit are drawn in one frame. Which parts are drawn is set in the
+dictionary blocks ``body_sketches``, ``rib_groups`` and ``bone_strain_groups``;
+the landmark nodes are those of the block ``nodes``; the load cells are the
+cross sections that :mod:`~restraint_system_analysis.neck_loads` reads.
 """
 
 import re
@@ -24,6 +27,15 @@ BODY_LAYOUT_JSON = "restraint_body_layout.json"
 OUTLINE_EDGE_MM = 12.0
 #: The knee sketch shows the bones up to this distance from the knee [mm].
 KNEE_RADIUS_MM = 75.0
+#: Longest triangle side of an airbag outline [mm]: airbag fabric elements are
+#: larger than bone elements. Drawing choice only.
+AIRBAG_EDGE_MM = 40.0
+#: A part that reaches less than this past the body's midline [mm] is taken as
+#: modelled on one side only, and mirrored in the front view. Drawing choice only.
+MIDLINE_MM = 5.0
+#: Landmark nodes drawn in the sketches (roles of the dictionary block ``nodes``).
+POINT_ROLES = ("head_accel_global", "oc_left", "oc_right", "t1", "sternum_mid",
+               "chest_spine_reference", "pelvis")
 #: ``*ELEMENT_SHELL`` options that add a second card per element.
 _SECOND_CARD = ("THICKNESS", "BETA", "MCID", "OFFSET")
 
@@ -125,11 +137,15 @@ def _beam_centres(model: HbmModel, beams: Sequence[int]) -> Dict[int, Tuple[int,
 
 def build_body_layout(model: HbmModel, dictionary: Mapping[str, object],
                       knee_strands: Sequence = ()) -> dict:
-    """Spine (side view) and knee (side and front view) geometry; {} without parts.
+    """Geometry of the chart sketches; {} without parts.
 
-    ``forward`` is +1 / -1: the x direction the body faces in these coordinates
-    (the knees lie in front of the spine)."""
-    from restraint_system_analysis.seatbelt import read_node_coordinates
+    * ``spine`` (side view) and ``knee`` (side and front view);
+    * ``head``, ``sternum``, and ``ribs`` / ``bones`` / ``airbags`` by name: outlines
+      ``{"side": [[x, z], ...], "front": [[y, z], ...]}``;
+    * ``ligaments``: centre of each neck ligament part; ``points``: landmark nodes;
+    * ``load_cells``: centre and unit normal of each load cell plane;
+    * ``forward``: +1 / -1, the x direction the body faces."""
+    from restraint_system_analysis.sketch_geometry import read_global_coordinates
 
     spec = dict(dictionary.get("body_sketches", {}))
     levels: Dict[str, Set[int]] = {}                    # vertebra -> parts
@@ -149,12 +165,20 @@ def build_body_layout(model: HbmModel, dictionary: Mapping[str, object],
         discs += list(zip(labels, model.beam_sets.get(beam_set, [])))
     beam_nodes = _beam_centres(model, [beam for _label, beam in discs])
 
+    groups = sketch_parts(model, dictionary)
     wanted = set().union(*levels.values(), *bones.values()) if levels or bones else set()
+    wanted |= {p for parts in groups.values() for ps in parts.values() for p in ps}
     nodes = part_nodes(model, wanted)
     ids = set().union(*nodes.values()) if nodes else set()
     ids |= {n for pair in beam_nodes.values() for n in pair}
     ids |= {n for strand in knee_strands for n in strand.nodes}
-    coords = read_node_coordinates(model.files, sorted(ids))
+    landmarks = {role: model.nodes[name]
+                 for role, name in dict(dictionary.get("nodes", {})).items()
+                 if role in POINT_ROLES and name in model.nodes}
+    planes = _load_cell_planes(model)
+    ids |= set(landmarks.values())
+    ids |= {ref[1] for plane in planes.values() for ref in plane.values() if ref[0] == "node"}
+    coords = read_global_coordinates(model.files, sorted(ids))
 
     def cloud(parts: Set[int]) -> np.ndarray:
         found = [coords[n] for p in parts for n in nodes.get(p, ()) if n in coords]
@@ -198,11 +222,150 @@ def build_body_layout(model: HbmModel, dictionary: Mapping[str, object],
             for s in strands]}
     if knees:
         layout["knee"] = knees
-    if vertebrae and knees:
-        spine_x = np.mean([p[0] for v in vertebrae for p in v["outline"]])
-        knee_x = np.mean([k["centre"][0] for k in knees.values()])
-        layout["forward"] = 1 if knee_x > spine_x else -1
+
+    oc = [coords[landmarks[k]] for k in ("oc_left", "oc_right")
+          if k in landmarks and landmarks[k] in coords]
+    middle = float(np.mean([p[1] for p in oc])) if len(oc) == 2 else None
+
+    def views(parts: Sequence[int], edge: float = OUTLINE_EDGE_MM,
+              mirror: bool = False) -> Optional[dict]:
+        points = cloud(set(parts))
+        if not len(points):
+            return None
+        flat = points[:, [1, 2]]
+        if mirror and middle is not None and (
+                min(flat[:, 0]) > middle - MIDLINE_MM or max(flat[:, 0]) < middle + MIDLINE_MM):
+            # a part modelled on one side of the midline only (the VIVA+ head)
+            flat = np.vstack([flat, np.c_[2 * middle - flat[:, 0], flat[:, 1]]])
+        side, front = outline(points[:, [0, 2]], edge), outline(flat, edge)
+        if not side:
+            return None
+        return {"side": [rounded(p) for p in side], "front": [rounded(p) for p in front]}
+
+    for key in ("head", "sternum"):
+        drawn = views(groups[key][key], mirror=True) if groups[key].get(key) else None
+        if drawn:
+            layout[key] = drawn
+    for key, edge in (("ribs", OUTLINE_EDGE_MM), ("bones", OUTLINE_EDGE_MM),
+                      ("airbags", AIRBAG_EDGE_MM)):
+        drawn = {name: views(parts, edge) for name, parts in groups[key].items()}
+        drawn = {name: d for name, d in drawn.items() if d}
+        if drawn:
+            layout[key] = drawn
+    ligaments = {}
+    for name, parts in groups["ligaments"].items():
+        points = cloud(set(parts))
+        if len(points):
+            ligaments[name] = rounded(points.mean(axis=0))
+    if ligaments:
+        layout["ligaments"] = ligaments
+    found = {role: rounded(coords[n]) for role, n in landmarks.items() if n in coords}
+    if found:
+        layout["points"] = found
+    cells = {}
+    for key, plane in planes.items():
+        ends = [np.asarray(coords[ref[1]]) if ref[0] == "node" and ref[1] in coords
+                else (np.asarray(ref[1], dtype=float) if ref[0] == "xyz" else None)
+                for ref in (plane["centre"], plane["towards"])]
+        if ends[0] is not None and ends[1] is not None and np.linalg.norm(ends[1] - ends[0]):
+            normal = (ends[1] - ends[0]) / np.linalg.norm(ends[1] - ends[0])
+            cells[key] = {"centre": rounded(ends[0]),
+                          "normal": [round(float(v), 4) for v in normal]}
+    if cells:
+        layout["load_cells"] = cells
+    forward = _forward(layout)
+    if forward:
+        layout["forward"] = forward
     return layout
+
+
+def _forward(layout: dict) -> Optional[int]:
+    """+1 / -1: the x direction the body faces (the knees, else the sternum, lie in
+    front of the spine); None when neither can be told."""
+    spine = layout.get("spine", {}).get("vertebrae")
+    knees = layout.get("knee")
+    if spine and knees:
+        spine_x = np.mean([p[0] for v in spine for p in v["outline"]])
+        knee_x = np.mean([k["centre"][0] for k in knees.values()])
+        return 1 if knee_x > spine_x else -1
+    points = layout.get("points", {})
+    if "sternum_mid" in points and "chest_spine_reference" in points:
+        return 1 if points["sternum_mid"][0] > points["chest_spine_reference"][0] else -1
+    return None
+
+
+#: Load cells drawn in the sketches: ``{name: section ID}``, the sections of
+#: :mod:`~restraint_system_analysis.neck_loads` (the two upper-neck cuts share
+#: one plane, so one is enough).
+def _load_cell_ids() -> Dict[str, int]:
+    from restraint_system_analysis import neck_loads
+
+    out = {"upper_neck": neck_loads.NECK_SECTIONS[-1], "lumbar": neck_loads.LUMBAR_SECTION}
+    out.update(neck_loads.FEMUR_SECTIONS)
+    return out
+
+
+def _load_cell_planes(model: HbmModel) -> Dict[str, dict]:
+    from restraint_system_analysis.sketch_geometry import read_section_planes
+
+    ids = _load_cell_ids()
+    planes = read_section_planes(model.files, set(ids.values()))
+    return {name: planes[sid] for name, sid in ids.items() if sid in planes}
+
+
+def sketch_parts(model: HbmModel, dictionary: Mapping[str, object]
+                 ) -> Dict[str, Dict[str, List[int]]]:
+    """Parts of the extra sketches, by group: ``{group: {name: part IDs}}``.
+
+    * ``head`` / ``sternum``: one entry each, the parts matching the dictionary's
+      ``body_sketches`` patterns;
+    * ``ribs``: the parts of ``rib_groups``; ``bones``: those of ``bone_strain_groups``
+      (as the strain charts), each by its part name;
+    * ``ligaments``: the neck ligament parts (``body_sketches.neck_ligaments``);
+    * ``airbags``: the fabric parts of each airbag, by its short name."""
+    spec = dict(dictionary.get("body_sketches", {}))
+
+    def matching(key: str) -> List[int]:
+        return [part for name, part in model.parts.items()
+                if any(re.search(p, name) for p in spec.get(key, []))]
+
+    groups: Dict[str, Dict[str, List[int]]] = {
+        "head": {"head": matching("head_bones")},
+        "sternum": {"sternum": matching("sternum")},
+        "ligaments": {name: [part] for name, part in model.parts.items()
+                      if any(re.search(p, name) for p in spec.get("neck_ligaments", []))},
+    }
+    ribs = dict(dictionary.get("rib_groups", {}))
+    groups["ribs"] = {}
+    for rib in ribs.get("ribs", []):
+        for side in ribs.get("sides", []):
+            name = str(ribs.get("pattern", "")).format(rib=rib, side=side)
+            if name in model.parts:
+                groups["ribs"][name] = [model.parts[name]]
+    strain = dict(dictionary.get("bone_strain_groups", {}))
+    groups["bones"] = {}
+    for region in strain.values():
+        if not isinstance(region, dict):
+            continue
+        for names in region.values():
+            for pattern in names:
+                for side in (strain.get("sides", []) if "{side}" in pattern else [""]):
+                    name = pattern.format(side=side)
+                    # a group of the HBM ID file (as the strain criteria), else a part
+                    parts = model.part_groups.get(name) or (
+                        [model.parts[name]] if name in model.parts else [])
+                    if parts:
+                        groups["bones"][name] = list(parts)
+    groups["airbags"] = {}
+    try:
+        from restraint_system_analysis.airbag import short_name
+        from restraint_system_analysis.sketch_geometry import read_airbag_parts
+
+        for aid, (title, parts) in read_airbag_parts(model.files).items():
+            groups["airbags"][short_name(title, f"Airbag {aid}")] = parts
+    except OSError:
+        pass
+    return groups
 
 
 def write_body_layout(layout: dict, output_dir: Path) -> Optional[Path]:

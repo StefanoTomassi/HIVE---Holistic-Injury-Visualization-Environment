@@ -15,7 +15,7 @@ LS-DYNA and without the large binout files.
   (sbtout) and airbag (abstat) outputs are written every 0.1 ms.
   - The head, chest and pelvis accelerations therefore pass the SAE J211-1 sampling check.
   - Nij is measured from the neck load cell.
-- **Produced by:** the restraint analysis in HIVE ("restraint-7"), on 2026-12-02.
+- **Produced by:** the restraint analysis in HIVE ("restraint-8"), on 2026-12-11.
   Dynasaur reads all binout outputs. HIVE adds the d3plot (neck ligaments), the
   keywords, d3hsp and the buckle slip-ring forces.
 - **Contents:**
@@ -26,7 +26,15 @@ LS-DYNA and without the large binout files.
     - `quality` (energy channels);
     - `airbag` (abstat, rcforc);
     - `loads` (the load cells and head nodes for Nij and the femur and lumbar forces);
+  - `restraint_hbm_motion.csv`, the occupant and vehicle coordinates for the
+    occupant motion animation;
+  - the injury criteria computed by Dynasaur (`restraint_hbm_criteria.csv`);
   - the values HIVE derives in Python (`restraint_hbm_derived.csv`);
+  - `restraint_knee_ligaments.csv`, the knee ligament strains (deforc);
+  - `restraint_belt_sections.csv`, the length, energy and slip of each belt section;
+  - `restraint_belt_layout.json` and `restraint_body_layout.json`: the belt route, and
+    the outlines of the body, its measuring points, load cells and the airbags, for the
+    sketches in the chart tooltips;
   - `restraint_neck_ligaments.csv`, the neck ligament strains read from d3plot;
   - `restraint_neck_loads.csv`, the upper neck forces and moments for Nij;
   - `restraint_airbags.csv`, the airbag curves converted to kPa, L, J and kN;

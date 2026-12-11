@@ -41,7 +41,12 @@
     "vertebrae": ["^NE-Vertebra-(C\\d)-(?:Cortical|Trabecular)", "^TX-Spine-(T\\d+)-(?:Cortical|Trabecular)",
                   "^AB-(?:Spine-)?(L\\d)-?(?:Cortical|Trabecular)", "^PE-Pelvic-(Sacrum)-Cortical"],
     "knee_bones": ["^LX-Bone-(Femur)-(?:distal|shaft-distal).*-(L|R)$", "^LX-Bone-(Tibia)-(?:proximal|shaft).*-(L|R)$",
-                   "^LX-Bone-(Fibula)-(?:proximal|shaft).*-(L|R)$", "^LX-Bone-(Patella)-.*-(L|R)$"]
+                   "^LX-Bone-(Fibula)-(?:proximal|shaft).*-(L|R)$", "^LX-Bone-(Patella)-.*-(L|R)$"],
+    "head_bones_note": "Skull drawn in the head and neck sketches: the outer cortical bone of the VIVA+ head (10-Head), without the inner tables",
+    "head_bones": ["^HE-Bone-Cortical-(?!.*-Inner$)"],
+    "sternum": ["^TX-Ribcage-Sternum-Cortical"],
+    "neck_ligaments_note": "Neck ligament parts (membrane shells) placed in the ligament sketch; their names are those of the ligament strain table",
+    "neck_ligaments": ["^NE-ligaments?-"]
   },
   "knee_ligaments": {
     "note": "Knee ligament springs (one titled part per strand), as in the VIVA+ post-processing 70_Knee_Ligaments.def. The springs join: MCL tibia-femur (medial), LCL fibula-femur (lateral), ACL and PCL tibia-femur (intercondylar), PL tibia-patella",

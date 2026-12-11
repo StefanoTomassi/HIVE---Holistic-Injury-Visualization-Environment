@@ -47,6 +47,7 @@ from restraint_system_analysis.seatbelt import (
 from restraint_system_analysis.airbag import AIRBAG_CSV, read_series_csv
 from restraint_system_analysis.project_results import ANALYSIS_VERSION
 from GUI.layout.pages import restraint_style as style
+from GUI.layout.pages import body_sketches as sketches
 from GUI.layout.Plots.signal_plots import find_measurement_pairs, read_csv_data
 from GUI.layout.pages.whiplash_page import SECTION_BUTTON_STYLE, SECTION_DOT_STYLE
 from restraint_system_analysis.reference_values import (
@@ -193,7 +194,7 @@ GRAPH_IDS: List[str] = []
 
 
 #: Charts whose (i) tooltip also shows a sketch of where the plotted quantity is:
-#: ``{graph id: "belt" / "spine" / "knee"}``.
+#: ``{graph id: kind}``: "belt", "spine", "knee" or a kind of ``body_sketches.BUILDERS``.
 SKETCH_GRAPH_IDS: Dict[str, str] = {}
 
 
@@ -202,7 +203,8 @@ def _graph(graph_id: str, caption: str = "", height: Optional[str] = None,
     """A chart; its caption sits behind an (i) icon in the top-left corner.
     The chart is hidden while it has no data (see ``hide_empty_charts``).
     ``sketch``: the tooltip also shows where the chart's lines are: True in the belt
-    system (:func:`_belt_sketch`), "spine" / "knee" in the body.
+    system (:func:`_belt_sketch`), "spine" / "knee" or a kind of
+    ``body_sketches.BUILDERS`` in the body.
 
     ``height`` fixes the chart height (e.g. "450px"): a responsive chart in a
     container without a height can otherwise collapse and draw over the content
@@ -320,13 +322,13 @@ layout = html.Div([
                "the point where injury becomes certain: it is the value regulators "
                "accept as low enough risk (about 11 % chance of a serious head "
                "injury at HIC 700). The risk keeps rising above the limit and gets "
-               "close to, but never exactly, 100 %."),
+               "close to, but never exactly, 100 %.", sketch="head"),
         _graph("restraint-head-acceleration-graph",
                "How hard the head was accelerated over time, in g (1 g = gravity). "
-               "HIC is computed from this curve."),
+               "HIC is computed from this curve.", sketch="head"),
         _graph("restraint-head-omega-graph",
                "How fast the head rotated. Fast rotation strains the brain; BrIC "
-               "and the VIVA+ DAMAGE metric are computed from this."),
+               "and the VIVA+ DAMAGE metric are computed from this.", sketch="head"),
     ], id=SECTION_IDS[HEAD], style={"display": "none"}),
     html.Div([
         _heading("Neck", "", "neck", tip_id="restraint-neck-plain"),
@@ -339,21 +341,23 @@ layout = html.Div([
                "on chest), so it is indicative only and too high while the head hits "
                "something. Nij combines both against the FMVSS 208 intercepts "
                "(tension 6806 N, compression 6160 N, flexion 310 Nm, extension 135 Nm); "
-               "Nij above 1 fails FMVSS 208."),
+               "Nij above 1 fails FMVSS 208.", sketch="neck_loads"),
         _graph("restraint-neck-nic-graph",
                "NIC = 0.2 × relative acceleration + relative velocity² between the "
                "upper back (T1) and the head (Bostrom 1996). Dashed lines: Euro NCAP "
                "rear-impact limits (green: higher performance, orange: lower "
                "performance; Rear Impact Protocol v1.2, high severity pulse). NIC was "
-               "developed for rear impacts, so in a frontal crash it is indicative only."),
+               "developed for rear impacts, so in a frontal crash it is indicative only.",
+               sketch="neck_points"),
         _graph("restraint-neck-acceleration-graph",
-               "Fore-aft acceleration of the head and the upper back (T1 vertebra)."),
+               "Fore-aft acceleration of the head and the upper back (T1 vertebra).",
+               sketch="neck_points"),
         _graph("restraint-neck-vertebra-graph",
                "Stretch of the outer (cortical) bone of each neck vertebra, C1 at the top. "
                "Bars: 99th percentile of the element strains (robust), diamonds: the "
                "highest single element. As in the VIVA+ post-processing "
                "(21_neck_vertebrae_strains.def); there is no injury risk function for "
-               "them in the human body model."),
+               "them in the human body model.", sketch="neck_vertebrae"),
         _heading("Neck ligaments", "", "neck-ligament", tip_id="restraint-neck-ligament-plain", level=html.H4),
         _graph("restraint-neck-ligament-graph",
                "Bars: highest stretch of each ligament during the crash (median over the "
@@ -361,7 +365,7 @@ layout = html.Div([
                "stretch at which such ligaments tore in laboratory tests (Yoganandan 2000 "
                "for C2-T1, Mattucci for the upper neck). Diamond: the most stretched single "
                "element (diamonds far to the right are cut off; see the table). Green: "
-               "below the band, orange: inside it, red: above it."),
+               "below the band, orange: inside it, red: above it.", sketch="neck_ligaments"),
         html.Div(id="restraint-neck-ligament-table"),
     ], id=SECTION_IDS[NECK], style={"display": "none"}),
     html.Div([
@@ -369,23 +373,23 @@ layout = html.Div([
         html.Div(id="restraint-thorax-metrics"),
         _graph("restraint-thorax-nfr-graph",
                "Chance of the number of broken ribs. 1 broken rib is AIS 1, 2 ribs "
-               "AIS 2, 3 or more ribs AIS 3 (serious)."),
+               "AIS 2, 3 or more ribs AIS 3 (serious).", sketch="ribs"),
         _graph("restraint-thorax-deflection-graph",
                "How much the chest was compressed (breastbone towards the spine) "
-               "over time, with crash-test dummy limits."),
+               "over time, with crash-test dummy limits.", sketch="chest_deflection"),
         _graph("restraint-thorax-rib-strain-graph",
                "Highest stretch of the bone in each rib. Higher strain means a "
-               "higher chance that the rib breaks."),
+               "higher chance that the rib breaks.", sketch="ribs"),
         _graph("restraint-thorax-rib-risk-graph",
                "Chance that each rib breaks (Larsson 2021) at the occupant age set in "
-               "the model (*PARAMETER AGE)."),
+               "the model (*PARAMETER AGE).", sketch="ribs"),
     ], id=SECTION_IDS[THORAX], style={"display": "none"}),
     html.Div([
         _heading("Lower body", "", "lower", tip_id="restraint-lower-plain"),
         html.Div(id="restraint-lower-metrics"),
         _graph("restraint-lower-pelvis-graph",
                "How hard the pelvis was accelerated, in g (pelvis history node, "
-               "CFC 1000). The peak is in the Lower body summary card."),
+               "CFC 1000). The peak is in the Lower body summary card.", sketch="pelvis"),
         _graph("restraint-lower-knee-graph",
                "Highest stretch of each knee ligament since the start of the run, left and "
                "right. Bars: mean of the ligament's springs; diamonds: its most stretched "
@@ -402,7 +406,7 @@ layout = html.Div([
                "diamonds: the highest single element (one element, often at a contact; "
                "diamonds far above the bars are cut off, hover shows the value); as in "
                "the VIVA+ post-processing (92_Strain_Cortical_Bones.def). The femur "
-               "fracture risk uses the bar value (Schubert 2021)."),
+               "fracture risk uses the bar value (Schubert 2021).", sketch="bones"),
     ], id=SECTION_IDS[LOWER], style={"display": "none"}),
     html.Div([
         _heading("Spine", "", "spine", tip_id="restraint-spine-plain"),
@@ -482,15 +486,18 @@ layout = html.Div([
                "Gas pressure inside each airbag (abstat), one line per airbag. When the gas "
                "starts to flow before a bag opens, it is squeezed into the tiny volume of the "
                "folded bag and the pressure can spike. Zoom in to see the inflated bag.",
-               height="450px"),
+               height="450px", sketch="airbag"),
         _graph("restraint-airbag-volume-graph",
-               "Volume of each airbag (abstat): how far it has inflated.", height="450px"),
+               "Volume of each airbag (abstat): how far it has inflated.", height="450px",
+               sketch="airbag"),
         _graph("restraint-airbag-energy-graph",
-               "Internal energy of the gas in each airbag (abstat).", height="450px"),
+               "Internal energy of the gas in each airbag (abstat).", height="450px",
+               sketch="airbag"),
         _graph("restraint-airbag-contact-graph",
                "Contact force between each airbag and the whole occupant (rcforc of the "
                "'Occupant to …' contacts). rcforc is often saved less often than "
-               "abstat (e.g. every 1 ms), so short peaks may be missed.", height="450px"),
+               "abstat (e.g. every 1 ms), so short peaks may be missed.", height="450px",
+               sketch="airbag"),
     ], id=SECTION_IDS[AIRBAG], style={"display": "none"}),
     html.Div([
         _heading("Simulation quality", "Before trusting the injury numbers, check that the simulation itself is "
@@ -1533,42 +1540,12 @@ def _belt_sketch(store: Optional[dict], figure: Optional[dict]) -> Optional[html
 
 
 # --- Body sketches in the chart tooltips ----------------------------------------------
-BONE_FILL, BONE_LINE = "#efe6d0", "#a89a78"
 #: Colour of each knee ligament in the knee sketch (colour-blind-safe, Wong 2011).
 KNEE_COLORS = ("#0072b2", "#d55e00", "#009e73", "#cc79a7", "#e69f00")
-
-
-def _body_layout(store: Optional[dict]) -> dict:
-    path = Path((store or {}).get("output_dir") or ".") / BODY_LAYOUT_JSON
-    if not store or not path.is_file():
-        return {}
-    return json.loads(path.read_text(encoding="utf-8"))
-
-
-def _svg_image(parts: Sequence[str], width: int, height: int) -> html.Img:
-    import base64
-
-    svg = (f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {width} {height}" '
-           f'width="{width}" height="{height}" font-family="Arial, sans-serif">'
-           + "".join(parts) + "</svg>")
-    return html.Img(src="data:image/svg+xml;base64,"
-                        + base64.b64encode(svg.encode("utf-8")).decode(),
-                    style={"width": "100%", "maxWidth": f"{width}px", "background": "white",
-                           "borderRadius": "4px"})
-
-
-def _polygon(points: Sequence[str], fill: str = BONE_FILL) -> str:
-    return (f'<polygon points="{" ".join(points)}" fill="{fill}" stroke="{BONE_LINE}" '
-            'stroke-width="0.8" stroke-linejoin="round"/>')
-
-
-def _text(x: float, y: float, text: str, size: int = 10, anchor: str = "start",
-          color: str = "#444444") -> str:
-    from html import escape
-
-    return (f'<text x="{x:.1f}" y="{y:.1f}" font-size="{size}" text-anchor="{anchor}" '
-            f'fill="{color}" stroke="white" stroke-width="2.5" paint-order="stroke">'
-            f'{escape(text)}</text>')
+# the drawing helpers are shared with the other sketches (body_sketches.py)
+_body_layout, _svg_image, _polygon, _text = (sketches.body_layout, sketches.svg_image,
+                                             sketches.polygon, sketches.text)
+BONE_FILL, BONE_LINE = sketches.BONE_FILL, sketches.BONE_LINE
 
 
 def _spine_sketch(store: Optional[dict], figure: Optional[dict]) -> Optional[html.Div]:
@@ -2981,7 +2958,8 @@ def register_callbacks(app: Dash) -> None:
         return listing, _all_values_table(store)
 
     def register_sketch(graph_id: str, kind: str) -> None:
-        build = {"belt": _belt_sketch, "spine": _spine_sketch, "knee": _knee_sketch}[kind]
+        build = dict(sketches.BUILDERS, belt=_belt_sketch, spine=_spine_sketch,
+                     knee=_knee_sketch)[kind]
 
         @app.callback(Output(f"{graph_id}-sketch", "children"),
                       Input(graph_id, "figure"),

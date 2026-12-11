@@ -15,6 +15,7 @@ folder ("Analyse a new run…", the same input window as on the main page).
 """
 
 import hashlib
+import json
 import re
 import time
 from dataclasses import dataclass, replace
@@ -31,6 +32,7 @@ from plotly.subplots import make_subplots
 
 from GUI.layout.pages import restraint_page as rp
 from GUI.layout.pages import restraint_style as style
+from GUI.layout.pages import body_sketches as sketches
 from restraint_system_analysis import compare as cmp
 from restraint_system_analysis import reference_values as ref
 from restraint_system_analysis import sampling
@@ -904,10 +906,56 @@ def _region_charts(runs: Sequence[dict], region: str, chosen: Optional[str]) -> 
             notes.append(f"No data in {', '.join(without)}")
         notes += [f"{run['short']} moved by {run['shift']:+g} ms" for run in runs
                   if run["shift"] and chart.shift]
+    sketch = _sketch(runs, region, chart)
     return [_buttons(region, [(c.key, c.label) for c in charts], chart.key)
             if len(charts) > 1 else None,
             html.Div(" · ".join(notes), className="small text-muted") if notes else None,
-            _graph(figure, chart.key)]
+            html.Div([sketch, _graph(figure, chart.key)], style={"position": "relative"})
+            if sketch else _graph(figure, chart.key)]
+
+
+#: Sketch of each chart (``restraint_page`` sketch kinds), as on the restraint page.
+SKETCHES = {"head_acc": "head", "head_omega": "head", "hic_risk": "head",
+            "neck_force": "neck_loads", "neck_moment": "neck_loads", "nic": "neck_points",
+            "deflection": "chest_deflection", "pelvis": "pelvis", "knee": "knee",
+            "spine": "spine", "belt_force": "belt", "retractor": "belt",
+            "section_length": "belt", "section_energy": "belt",
+            **{f"airbag_{i}": "airbag" for i in range(4)}}
+
+
+def _sketch(runs: Sequence[dict], region: str, chart: Chart) -> Optional[html.Div]:
+    """An (i) with the chart's sketch, drawn from the reference run's model (or the
+    first run with this chart). The marks get one colour, as the chart's colours are
+    runs here; the airbags keep theirs, and are named in the drawing."""
+    kind = SKETCHES.get(chart.key)
+    if not kind:
+        return None
+    build = dict(sketches.BUILDERS, belt=rp._belt_sketch, spine=rp._spine_sketch,
+                 knee=rp._knee_sketch)[kind]
+    ordered = sorted(runs, key=lambda run: not run["reference"])
+    for run in ordered:
+        figure = (go.Figure() if chart.key == "hic_risk"
+                  else _figure_of(run, region, chart))
+        if chart.key != "hic_risk" and not _lines(figure):
+            continue
+        try:
+            figure = json.loads(figure.to_json())
+            # the airbags keep their own colours: each has its own panel here
+            drawn = build(run["store"], figure if kind == "airbag"
+                          else sketches.neutral_figure(figure))
+        except (OSError, ValueError, KeyError, TypeError):
+            drawn = None
+        if drawn is None:
+            continue
+        whose = "the reference" if run["reference"] else run["short"]
+        tip = html.Div([drawn, html.Div(f"Drawn from the model of {whose}. In the chart "
+                                        "the colours mark the runs.",
+                                        className="small text-muted mt-1")])
+        key = re.sub(r"[^A-Za-z0-9_]+", "-", f"{region}-{chart.key}")
+        return html.Div(rp._info(tip, f"compare-sketch-{key}", wide=True),
+                        style={"position": "absolute", "top": "10px", "left": "-6px",
+                               "zIndex": 5})
+    return None
 
 
 # --- analysis from the picker -----------------------------------------------------------
