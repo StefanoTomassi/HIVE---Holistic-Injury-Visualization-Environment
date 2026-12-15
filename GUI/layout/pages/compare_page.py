@@ -18,6 +18,7 @@ import hashlib
 import json
 import re
 import time
+from collections import Counter
 from dataclasses import dataclass, replace
 from functools import lru_cache
 from pathlib import Path
@@ -34,6 +35,7 @@ from GUI.layout.pages import restraint_page as rp
 from GUI.layout.pages import restraint_style as style
 from GUI.layout.pages import body_sketches as sketches
 from GUI.layout.pages import run_settings_view as settings_view
+from GUI.layout.pages.project_table import display_name
 from restraint_system_analysis import compare as cmp
 from restraint_system_analysis import reference_values as ref
 from restraint_system_analysis import sampling
@@ -159,16 +161,20 @@ def _options(project_store: Optional[dict], extra: Sequence[Optional[str]] = ()
              ) -> List[dict]:
     """Every simulation of the open study; those without results say so."""
     _study, sims = _study_sims(project_store)
-    options = []
-    for sim in sims:
-        done = _has_results(sim.processed)
-        options.append({"label": sim.name if done else f"{sim.name}  (not analysed yet)",
-                        "value": str(sim.processed)})
-    known = {o["value"] for o in options}
+    folders = [(sim.name, str(sim.processed), _has_results(sim.processed)) for sim in sims]
+    known = {value for _name_, value, _done in folders}
     for folder in extra:  # e.g. a run analysed into another study
         if folder and folder not in known:
-            options.append({"label": _name(folder), "value": folder})
+            folders.append((_name(folder), folder, True))
             known.add(folder)
+    # names without the date the folders start with; the date only where two names meet
+    split = [display_name(name) for name, _value, _done in folders]
+    count = Counter(shown for shown, _date in split)
+    options = []
+    for (shown, date), (_name_, value, done) in zip(split, folders):
+        label = f"{shown}  ({date})" if count[shown] > 1 and date else shown
+        options.append({"label": label if done else f"{label}  (not analysed yet)",
+                        "value": value})
     return options
 
 
@@ -258,7 +264,7 @@ def _analysed_on(run: dict) -> str:
 def _waiting_notes(folders: Sequence[str]) -> List[html.Div]:
     """One line with 'Analyse now' per chosen simulation that cannot be compared yet."""
     return [html.Div([
-        html.B(_name(folder)),
+        html.B(display_name(_name(folder))[0], title=_name(folder)),
         " has no results that can be read. " if _has_results(Path(folder))
         else " is not analysed yet. ",
         dbc.Button("Analyse now", id={"type": "compare-analyse", "sim": folder},
@@ -1177,6 +1183,8 @@ def register_callbacks(app: Dash) -> None:
     )
     def show_charts(view, _drawn, ids, store):
         """Only the open page has charts."""
+        if not store or not ids or None in ids:   # the table was just cleared
+            raise PreventUpdate
         view = view or {}
         region = view.get("region")
         if region not in [i["region"] for i in ids]:
@@ -1192,6 +1200,8 @@ def register_callbacks(app: Dash) -> None:
     )
     def show_mini(own, _drawn, store):
         """The small curves come after the rest of the overview."""
+        if not own or not store:   # the table was just cleared
+            raise PreventUpdate
         return _mini_curve(_runs(store), own["region"])
 
     @app.callback(

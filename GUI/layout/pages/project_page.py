@@ -11,6 +11,7 @@ only links here (:func:`home_card`). All work is done in Python; the page only
 shows it.
 """
 
+import json
 import os
 import re
 import time
@@ -20,6 +21,8 @@ from typing import List, Optional, Sequence
 import dash_bootstrap_components as dbc
 from dash import ALL, Dash, Input, Output, State, ctx, dcc, html, no_update, register_page
 from dash.exceptions import PreventUpdate
+
+from GUI.layout.pages import project_table as table
 
 PROJECT_PAGE_PATH = "/project"
 PROJECT_STORE_ID = "project-store"
@@ -34,6 +37,8 @@ FOLDER_HELP = [
     ("data/simulation_outputs/", "binout files, d3hsp and neck ligament strain, when "
                                  "they are kept"),
     ("simulation.json", "where the simulation and the model folders are"),
+    ("run_summary.json", "the short summary shown when you click the simulation, read "
+                         "from the copied keys (runs analysed before HIVE stored it)"),
 ]
 
 
@@ -94,6 +99,16 @@ layout = html.Div([
             dbc.Button("Delete", id="project-delete-confirm", color="danger"),
         ]),
     ], id="project-delete-dialog", is_open=False),
+    dcc.Store(id="project-remove-name", data=None),
+    dbc.Modal([
+        dbc.ModalHeader(dbc.ModalTitle("Delete this simulation from the workspace?")),
+        dbc.ModalBody(id="project-remove-text"),
+        dbc.ModalFooter([
+            dbc.Button("Cancel", id="project-remove-cancel", color="secondary", outline=True),
+            dbc.Button("Delete from the workspace", id="project-remove-confirm",
+                       color="danger"),
+        ]),
+    ], id="project-remove-dialog", is_open=False),
     dcc.Store(id="project-keep-name", data=None),
     dcc.Store(id="project-run", data=None),     # {"study", "sim", "keep"}: starts an analysis
     dbc.Modal([
@@ -128,7 +143,22 @@ layout = html.Div([
                                outline=True, size="sm"), width="auto"),
         ], className="g-2 align-items-center"),
         html.Div(id="project-message", className="mt-2"),
-        html.Div(id="project-study-view", className="mt-3"),
+        html.Div(id="project-study-title", className="mt-3"),
+        table.toolbar(),
+        html.Div(id="project-study-view", className="mt-2"),
+        table.pager(),
+        html.Div([
+            dbc.Button("Compare selected", id="project-compare", color="primary",
+                       size="sm", disabled=True),
+            html.Span("Tick 2 to 6 simulations to put them side by side.",
+                      className="small text-muted ms-2"),
+        ], className="d-flex align-items-center mt-2 mb-2"),
+        dbc.Accordion([dbc.AccordionItem(
+            dbc.Table(html.Tbody([html.Tr([html.Td(html.Code(name)), html.Td(text)])
+                                  for name, text in FOLDER_HELP]),
+                      size="sm", bordered=True, className="mb-0"),
+            title="What is in a simulation folder")], start_collapsed=True,
+            className="mt-2"),
         html.Div(id="project-analyse-message", className="mt-2"),
         html.P("HIVE keeps a copy of the input keys that describe each simulation, the "
                "files Dynasaur needs, and all results. Your simulation files are never "
@@ -263,6 +293,55 @@ def _delete_text(sim) -> List:
     return text
 
 
+def _folder_bytes(folder: Path) -> int:
+    return sum(p.stat().st_size for p in folder.rglob("*") if p.is_file())
+
+
+def _remove_text(sim) -> List:
+    """What deleting the workspace folder of ``sim`` means."""
+    from restraint_system_analysis import kept_outputs
+
+    source = sim.source_dir
+    in_run = source is not None and source.is_dir() and any(source.glob("binout*"))
+    kept = kept_outputs.kept_folder(sim)
+    earlier = len([p for p in sim.previous.iterdir() if p.is_dir()]) \
+        if sim.previous.is_dir() else 0
+    goes = [html.Li("the copied input keys and the Dynasaur definition files"),
+            html.Li("the results of the latest analysis" +
+                    (f" and of {earlier} earlier one{'s' if earlier > 1 else ''}"
+                     if earlier else ""))]
+    if kept.is_dir():
+        goes.append(html.Li(f"the kept simulation outputs ({_kept_bytes(sim) / 1e9:.1f} GB)"))
+    text = [
+        html.P([html.B(sim.name), f": {_folder_bytes(sim.root) / 1e9:.2f} GB in ",
+                html.Code(str(sim.root), style={"wordBreak": "break-all"})]),
+        html.Div("Deleted:", className="fw-bold"),
+        html.Ul(goes, className="mb-2"),
+        html.Div("Not touched:", className="fw-bold"),
+        html.Ul([html.Li(["the simulation folder ",
+                          html.Code(str(source) if source else "?",
+                                    style={"wordBreak": "break-all"}),
+                          " with its LS-DYNA files"]),
+                 html.Li("the other simulations of the study and its analysis history")],
+                className="mb-2"),
+        html.P("This cannot be undone.", className="mb-2"),
+    ]
+    if in_run:
+        text.append(html.P(["To bring it back, analyse the simulation again with ",
+                            html.I("Run restraint system analysis"), " on the main page."],
+                           className="text-muted mb-0"))
+    elif kept.is_dir():
+        text.append(dbc.Alert("The simulation folder has no binout files any more. The kept "
+                              "outputs are the last ones HIVE knows of: after this, the "
+                              "simulation cannot be analysed again.", color="danger",
+                              className="mb-0"))
+    else:
+        text.append(dbc.Alert("The simulation folder has no binout files any more: after "
+                              "this, the simulation cannot be analysed again.",
+                              color="warning", className="mb-0"))
+    return text
+
+
 def _not_kept(sim) -> List[str]:
     """What could not be kept of a run, apart from the d3plot files (never kept)."""
     from restraint_system_analysis import kept_outputs
@@ -281,31 +360,29 @@ def _not_kept(sim) -> List[str]:
     return missing
 
 
-def _kept_cell(sim) -> html.Td:
+def _kept_cell(sim) -> html.Div:
     """What the workspace keeps of the simulation outputs; an (i) says what is missing."""
     from GUI.layout.pages.restraint_page import _info
     from restraint_system_analysis import kept_outputs
 
-    delete = dbc.Button("Delete…", id={"type": "project-delete", "sim": sim.name}, size="sm",
-                        color="link", className="p-0 text-danger",
-                        title="Delete the outputs kept in the workspace") \
-        if kept_outputs.kept_folder(sim).is_dir() else None
     if kept_outputs.is_complete(sim):
-        text, missing = f"kept, {kept_outputs.kept_size(sim) / 1e9:.1f} GB", _not_kept(sim)
+        text, kind = f"Kept, {kept_outputs.kept_size(sim) / 1e9:.1f} GB", "info"
+        missing = _not_kept(sim)
     else:
-        text = "incomplete" if kept_outputs.read_manifest(sim) else "not kept"
-        missing = ["Another analysis needs the files in the simulation folder."]
+        text = "Incomplete" if kept_outputs.read_manifest(sim) else "Not kept"
+        kind, missing = ("warn" if text == "Incomplete" else "off",
+                         ["Another analysis needs the files in the simulation folder."])
     info = _info([html.Div(line) for line in missing],
                  {"type": "project-kept-info", "sim": sim.name}) if missing else None
-    return html.Td([html.Div([text, info]), delete], className="small")
+    return html.Div([table.pill(text, kind), info],
+                    className="d-flex align-items-center gap-1")
 
 
 #: Columns that can be sorted: (key, header, value to sort by).
 SORT_COLUMNS = (
     ("name", "Simulation", lambda sim: re.sub(r"^\d{4}-\d\d-\d\d_", "", sim.name).lower()),
-    ("keys", "Keys", lambda sim: Path(sim.read_info().get("main_keyword", "")).name.lower()),
-    ("analysed", "Last analysis", lambda sim: _analysis_time(sim)),
-    ("outputs", "Simulation outputs", lambda sim: _kept_bytes(sim)),
+    ("analysed", "Analysis", lambda sim: _analysis_time(sim)),
+    ("outputs", "Outputs", lambda sim: _kept_bytes(sim)),
 )
 
 
@@ -326,96 +403,56 @@ def _header_row(sort: Optional[dict]) -> html.Tr:
         cells.append(html.Th(dbc.Button(
             [header, html.Span(arrow, className="" if active else "text-muted")],
             id={"type": "project-sort-by", "key": key}, color="link", title="Sort by this column",
-            className="p-0 fw-bold text-reset text-decoration-none")))
-    return html.Tr(cells + [html.Th("")])
+            className="p-0 text-reset text-decoration-none hive-sort")))
+    return html.Tr(cells + [html.Th("Actions", className="text-end")])
 
 
 def _simulation_rows(study, sort: Optional[dict] = None, picked: Sequence[str] = ()) -> List:
-    from restraint_system_analysis.kept_outputs import can_analyse
-    from restraint_system_analysis.project_results import why_analyse
+    from restraint_system_analysis.hbm_model import load_hbm_dictionary
+    from restraint_system_analysis.seatbelt import load_belt_dictionary
 
+    cockpit, hbm = load_belt_dictionary(), load_hbm_dictionary()
     rows = []
     for sim in _sorted_simulations(study, sort):
-        info = sim.read_info()
-        envs = info.get("environment_keys", {})
-        has_results = (sim.processed / "restraint_hbm_status.json").is_file()
-        source_ok = can_analyse(sim)
-        reason = why_analyse(sim)
-        rows.append(html.Tr([
-            html.Td(dbc.Checkbox(id={"type": "project-pick", "sim": sim.name},
-                                 value=has_results and sim.name in picked,
-                                 disabled=not has_results),
-                    title="Tick the analysed simulations to compare",
-                    style={"width": "2em"}),
-            html.Td(html.B(sim.name)),
-            html.Td([html.Div(html.Code(Path(info.get("main_keyword", "?")).name)),
-                     html.Div(f"{len(envs)} environment keys", className="small text-muted")]),
-            html.Td([html.Div(_last_analysis(sim)),
-                     html.Div(reason, className="text-warning")
-                     if reason and has_results else None], className="small"),
-            _kept_cell(sim),
-            html.Td(dbc.ButtonGroup([
-                dbc.Button("Show results", id={"type": "project-show", "sim": sim.name},
-                           size="sm", color="primary", disabled=not has_results),
-                # only when the stored results are outdated or not valid for the run
-                dbc.Button("Analyse again" if has_results else "Analyse",
-                           id={"type": "project-rerun", "sim": sim.name},
-                           size="sm", color="secondary", outline=True,
-                           disabled=not source_ok,
-                           style=None if reason else {"display": "none"},
-                           title=reason if source_ok else "The binout files are neither in "
-                                                        "the simulation folder nor kept in "
-                                                        "the workspace"),
-                dbc.Button("Open folder", id={"type": "project-open", "sim": sim.name},
-                           size="sm", color="secondary", outline=True),
-            ], size="sm"), className="text-end"),
-        ]))
+        status_file = sim.processed / "restraint_hbm_status.json"
+        try:
+            status = json.loads(status_file.read_text(encoding="utf-8")) \
+                if status_file.is_file() else {}
+        except (OSError, ValueError):
+            status = {}
+        has_results = status_file.is_file()
+        tiles = table.summary_tiles(sim, status, cockpit, hbm)
+        rows += table.run_rows(sim, picked, status if has_results else {}, _kept_cell(sim),
+                               tiles)
     return rows
 
 
-def _study_view(study, sort: Optional[dict] = None, picked: Sequence[str] = ()) -> html.Div:
-    rows = _simulation_rows(study, sort, picked)
-    if rows:
-        table = html.Div([
-            html.P([html.B("Show results"), " opens a simulation's stored results at once, "
-                    "without running Dynasaur again. ", html.B("Analyse again"),
-                    " appears when the results come from an older HIVE or do not belong to "
-                    "the simulation files any more."], className="small mb-2"),
-            dbc.Table([html.Thead(_header_row(sort)),
-                       html.Tbody(rows)], size="sm", bordered=True),
-        ])
-    else:
-        table = dbc.Alert([
-            html.Div("No simulations here yet.", className="fw-bold mb-1"),
-            html.Div(["To add one, press ", html.I("Run restraint system analysis"),
-                      " on the main page and choose this workspace and the study '",
-                      study.name, "' in step 4. It appears here when the analysis is done."]),
-        ], color="light", className="small border mb-2")
-    # Comparing needs two analysed simulations: the controls stay hidden until then.
-    compare_style = {"display": "flex" if len(rows) >= 2 else "none", "alignItems": "center"}
+def _study_title(study) -> html.Div:
     return html.Div([
         html.H5(f"Simulations in '{study.name}'", className="mb-0"),
-        html.Div(html.Code(str(study.root)), className="small text-muted mb-2"),
-        html.Div([
-            table,
-            html.Div([
-                dbc.Button("Compare selected", id="project-compare", color="primary",
-                           size="sm", disabled=True),
-                html.Span("Tick 2 to 6 simulations to put them side by side.",
-                          className="small text-muted ms-2"),
-            ], className="mb-2", style=compare_style),
-            dbc.Accordion([dbc.AccordionItem(
-                dbc.Table(html.Tbody([html.Tr([html.Td(html.Code(name)), html.Td(text)])
-                                      for name, text in FOLDER_HELP]),
-                          size="sm", bordered=True, className="mb-0"),
-                title="What is in a simulation folder")], start_collapsed=True,
-                className="mt-2"),
-        ]),
+        html.Div(html.Code(str(study.root)), className="small text-muted"),
+        html.Div("Click a simulation to see what it is: crash, belt, airbags, occupant. "
+                 "Point at an icon to see what it does.", className="small mt-1"),
     ])
+
+
+def _study_view(study, sort: Optional[dict] = None, picked: Sequence[str] = ()):
+    rows = _simulation_rows(study, sort, picked)
+    if rows:
+        return html.Table([html.Thead(_header_row(sort)), html.Tbody(rows)],
+                          className="hive-runs")
+    return dbc.Alert([
+        html.Div("No simulations here yet.", className="fw-bold mb-1"),
+        html.Div(["To add one, press ", html.I("Run restraint system analysis"),
+                  " on the main page and choose this workspace and the study '",
+                  study.name, "' in step 4. It appears here when the analysis is done."]),
+    ], color="light", className="small border mb-2")
 
 
 # --- callbacks -----------------------------------------------------------------------
 def register_callbacks(app: Dash) -> None:
+    css = Path(table.__file__).with_name("project_table.css").read_text(encoding="utf-8")
+    app.index_string = app.index_string.replace("</head>", f"<style>{css}</style></head>")
     """Connect the workspace page."""
 
     @app.callback(
@@ -503,6 +540,7 @@ def register_callbacks(app: Dash) -> None:
 
     @app.callback(
         Output("project-study-view", "children"),
+        Output("project-study-title", "children"),
         Input(PROJECT_STORE_ID, "data"),
         Input("project-study", "value"),
         Input("project-sort", "data"),
@@ -512,8 +550,9 @@ def register_callbacks(app: Dash) -> None:
     def show_study(store, value, sort, picked, ids):
         study = _study(dict(store or {}, study=value or (store or {}).get("study")))
         if study is None:
-            return None
-        return _study_view(study, sort, [i["sim"] for i, v in zip(ids, picked) if v])
+            return None, None
+        return (_study_view(study, sort, [i["sim"] for i, v in zip(ids, picked) if v]),
+                _study_title(study))
 
     @app.callback(
         Output("project-sort", "data"),
@@ -575,6 +614,94 @@ def register_callbacks(app: Dash) -> None:
                                 f"completely: {error}", color="danger")
         return False, None, None, message, dict(store or {}, rev=time.time())
 
+    # Search, pages and opened rows: in the browser (project_table.js), so typing and
+    # browsing never wait for the server.
+    app.clientside_callback(
+        Path(table.__file__).with_name("project_table.js").read_text(encoding="utf-8"),
+        Output({"type": "project-row", "sim": ALL}, "style"),
+        Output({"type": "project-row", "sim": ALL}, "className"),
+        Output({"type": "project-detail", "sim": ALL}, "style"),
+        Output({"type": "project-chevron", "sim": ALL}, "className"),
+        Output("project-showing", "children"),
+        Output("project-pager", "max_value"),
+        Output("project-pager", "active_page"),
+        Output("project-pager", "style"),
+        Output("project-open-rows", "data"),
+        Input("project-search", "value"),
+        Input("project-page-size", "value"),
+        Input("project-pager", "active_page"),
+        Input({"type": "project-expand", "sim": ALL, "cell": ALL}, "n_clicks"),
+        Input("project-study-view", "children"),
+        State("project-open-rows", "data"),
+        State({"type": "project-row", "sim": ALL}, "id"),
+    )
+
+    @app.callback(
+        Output("project-remove-dialog", "is_open"),
+        Output("project-remove-text", "children"),
+        Output("project-remove-name", "data"),
+        Output("project-message", "children", allow_duplicate=True),
+        Output(PROJECT_STORE_ID, "data", allow_duplicate=True),
+        Output("restraint-hbm-results", "data", allow_duplicate=True),
+        Output("compare-store", "data", allow_duplicate=True),
+        Input({"type": "project-remove", "sim": ALL}, "n_clicks"),
+        Input("project-remove-cancel", "n_clicks"),
+        Input("project-remove-confirm", "n_clicks"),
+        State("project-remove-name", "data"),
+        State(PROJECT_STORE_ID, "data"),
+        State("project-study", "value"),
+        State("restraint-hbm-results", "data"),
+        State("compare-store", "data"),
+        prevent_initial_call=True,
+    )
+    def delete_simulation(_delete, _cancel, _confirm, asked, store, value, shown, compared):
+        from restraint_system_analysis import progress
+
+        if not ctx.triggered or not ctx.triggered[0].get("value"):
+            raise PreventUpdate
+        keep = (no_update, no_update)
+        study = _study(dict(store or {}, study=value or (store or {}).get("study")))
+        if ctx.triggered_id == "project-remove-cancel" or study is None:
+            return (False, None, None, no_update, no_update) + keep
+        sims = {sim.name: sim for sim in study.simulations()}
+        if ctx.triggered_id != "project-remove-confirm":
+            sim = sims.get(ctx.triggered_id["sim"])
+            if sim is None:
+                raise PreventUpdate
+            return (True, _remove_text(sim), {"study": str(study.root), "sim": sim.name},
+                    None, no_update) + keep
+        if not asked or asked["study"] != str(study.root) or asked["sim"] not in sims:
+            return (False, None, None, no_update, no_update) + keep
+        if progress.snapshot()["active"]:
+            return (False, None, None, dbc.Alert(
+                "An analysis is running. Delete the simulation when it is done.",
+                color="warning"), no_update) + keep
+        sim = sims[asked["sim"]]
+        root = str(sim.root.resolve()).lower()
+
+        def inside(path) -> bool:
+            return bool(path) and str(Path(path).resolve()).lower().startswith(root + os.sep)
+
+        try:
+            study.delete_simulation(sim)
+            message = dbc.Alert(f"{asked['sim']} was deleted from the workspace.",
+                                color="success", dismissable=True)
+        except (OSError, ValueError) as error:
+            message = dbc.Alert(f"{asked['sim']} could not be deleted completely: {error}",
+                                color="danger")
+        # pages showing the deleted results forget them
+        shown = None if inside((shown or {}).get("output_dir")) else no_update
+        from GUI.layout.pages.compare_page import _updated_store, _wanted
+
+        sims_compared = _wanted(compared)
+        left = [f for f in sims_compared if not inside(f)]
+        if len(left) == len(sims_compared):
+            compared = no_update
+        else:
+            compared = _updated_store(compared, left) if len(left) >= 2 else None
+        return (False, None, None, message, dict(store or {}, rev=time.time()),
+                shown, compared)
+
     @app.callback(
         Output("restraint-hbm-results", "data", allow_duplicate=True),
         Output("url", "pathname", allow_duplicate=True),
@@ -601,7 +728,8 @@ def register_callbacks(app: Dash) -> None:
         from restraint_system_analysis.project_results import load_results
 
         results = load_results(sim.processed)
-        results.note = f"Stored results of '{name}' in study '{study.name}'."
+        results.note = (f"Stored results of '{table.display_name(name)[0]}' in study "
+                        f"'{study.name}' (folder {name}).")
         return results.to_store(), "/restraint", None
 
     @app.callback(

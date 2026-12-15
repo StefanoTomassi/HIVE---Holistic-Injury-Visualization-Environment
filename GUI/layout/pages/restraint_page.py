@@ -2069,6 +2069,17 @@ def _mark_limiter(figure: go.Figure, values: Dict[str, float]) -> None:
                          annotation_position="bottom right")
 
 
+def run_name(output_dir: Optional[str]) -> str:
+    """Name of a workspace simulation (``<date>_<name>/data/processed``) without the
+    date its folder starts with; empty for results outside a workspace."""
+    from GUI.layout.pages.project_table import display_name
+
+    path = Path(output_dir or "")
+    if path.name != "processed" or path.parent.name != "data":
+        return ""
+    return display_name(path.parent.parent.name)[0]
+
+
 def _outdated_version(status: Optional[dict]) -> Optional[str]:
     """The HIVE analysis version of stored results older than this HIVE, else None."""
     if not status or status.get("example"):
@@ -2698,6 +2709,10 @@ def register_callbacks(app: Dash) -> None:
                     note + [f"Results folder: {store.get('output_dir')}"],
                     "restraint-info-results", placement="bottom")],
                 className="text-info" if reused else None)
+            name = run_name(store.get("output_dir"))
+            if name:
+                message = html.Span([html.B(name, className="fs-5 text-body"), html.Br(),
+                                     message])
         version = _outdated_version(status)
         if version:
             message = html.Span([message, html.Br(), html.Span(

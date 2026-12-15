@@ -69,6 +69,14 @@ def _write_json(path: Path, data: Dict[str, Any]) -> None:
     path.write_text(json.dumps(data, indent=2), encoding="utf-8")
 
 
+def _clear_read_only(function, path, _info) -> None:
+    """``shutil.rmtree`` helper: Windows refuses to delete read-only files."""
+    import os
+    import stat
+    os.chmod(path, stat.S_IWRITE)
+    function(path)
+
+
 @dataclass(frozen=True)
 class SimulationFolder:
     """HIVE's folder for one simulation inside a study."""
@@ -218,6 +226,22 @@ class StudyLayout:
         found = [SimulationFolder(p) for p in self.root.iterdir()
                  if (p / SIMULATION_FILE).is_file()]
         return sorted(found, key=lambda s: s.name, reverse=True)
+
+    def delete_simulation(self, sim: SimulationFolder) -> None:
+        """Delete HIVE's folder of ``sim``: copied keys, .def files, results, kept outputs.
+
+        The simulation folder (binout, d3plot) and the study's
+        ``validation_history.csv`` are not touched. ``simulation.json`` goes
+        first, so a half deleted folder no longer counts as a simulation.
+        """
+        root = sim.root.resolve()
+        if root.parent != self.root.resolve() or not sim.info_file.is_file():
+            raise ValueError(f"{sim.root} is not a simulation folder of {self.root}")
+        source = sim.source_dir
+        if source is not None and (source.resolve() == root or root in source.resolve().parents):
+            raise ValueError(f"The simulation results themselves are in {sim.root}")
+        sim.info_file.unlink()
+        shutil.rmtree(str(root), onerror=_clear_read_only)
 
     def find_simulation(self, simulation_dir: PathLike) -> Optional[SimulationFolder]:
         """The folder already made for ``simulation_dir`` (same source path)."""

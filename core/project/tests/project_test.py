@@ -227,3 +227,34 @@ def test_own_name_and_rename(study_files: Path, tmp_path: Path):
     # no name: the current name stays
     again = prepare_simulation(study, case / "run_1", case / "ref_main.key").simulation
     assert again.root == renamed.root and len(study.simulations()) == 1
+
+
+def test_delete_simulation_keeps_run_folder(study_files: Path, tmp_path: Path):
+    case = study_files / "runs" / "02_reference"
+    study = create_study(tmp_path / "ws", "S")
+    first = prepare_simulation(study, case / "run_1", case / "ref_main.key").simulation
+    _write(first.processed / "restraint_hbm_status.json", "{}")
+    kept = _write(first.root / "data" / "kept" / "binout0000", "b")
+    kept.chmod(0o444)  # read-only files go, too
+    before = _snapshot(study_files)
+    study.delete_simulation(first)
+    assert not first.root.exists()
+    assert study.simulations() == []
+    assert study.project_file.is_file()
+    assert _snapshot(study_files) == before
+
+
+def test_delete_simulation_refuses_other_folders(study_files: Path, tmp_path: Path):
+    case = study_files / "runs" / "02_reference"
+    study = create_study(tmp_path / "ws", "S")
+    other = create_study(tmp_path / "ws", "T")
+    sim = prepare_simulation(other, case / "run_1", case / "ref_main.key").simulation
+    with pytest.raises(ValueError):
+        study.delete_simulation(sim)  # not in this study
+    with pytest.raises(ValueError):
+        study.delete_simulation(SimulationFolder(study.root / "no_simulation"))
+    inside = SimulationFolder(study.root / "2026-12-11_run")
+    inside.write_info({"simulation_dir": str(inside.root / "dyna")})
+    with pytest.raises(ValueError):
+        study.delete_simulation(inside)  # the LS-DYNA results would go with it
+    assert sim.root.is_dir() and inside.root.is_dir()

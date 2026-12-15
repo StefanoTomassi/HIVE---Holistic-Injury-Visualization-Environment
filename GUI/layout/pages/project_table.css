@@ -1,0 +1,105 @@
+/* Workspace page (/project): table of simulations, see GUI/layout/pages/project_table.py */
+
+.hive-runs {
+  border-collapse: separate;
+  border-spacing: 0 6px;
+  width: 100%;
+}
+.hive-runs thead th {
+  font-size: 0.75rem;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: #6b7785;
+  font-weight: 600;
+  border: none;
+  padding: 0.4rem 0.75rem;
+  background: #f3f5f8;
+}
+.hive-runs thead th:first-child { border-radius: 6px 0 0 6px; }
+.hive-runs thead th:last-child { border-radius: 0 6px 6px 0; }
+
+.hive-run > td {
+  background: #ffffff;
+  border-top: 1px solid #e6e9ee;
+  border-bottom: 1px solid #e6e9ee;
+  padding: 0.6rem 0.75rem;
+  vertical-align: middle;
+}
+.hive-run > td:first-child { border-left: 1px solid #e6e9ee; border-radius: 8px 0 0 8px; }
+.hive-run > td:last-child { border-right: 1px solid #e6e9ee; border-radius: 0 8px 8px 0; }
+.hive-run:hover > td { background: #f7f9fc; }
+.hive-run.hive-open > td { background: #f2f6fb; border-bottom-color: transparent; }
+.hive-run.hive-open > td:first-child { border-radius: 8px 0 0 0; }
+.hive-run.hive-open > td:last-child { border-radius: 0 8px 0 0; }
+.hive-expand { cursor: pointer; }
+
+.hive-detail-cell {
+  background: #f2f6fb;
+  border: 1px solid #e6e9ee;
+  border-top: none;
+  border-radius: 0 0 8px 8px;
+  padding: 0.25rem 1rem 0.75rem 3rem;
+}
+.hive-run.hive-open + .hive-detail { position: relative; top: -6px; }
+
+.hive-chevron { display: inline-flex; color: #6b7785; transition: transform 0.15s; }
+.hive-chevron.hive-open { transform: rotate(90deg); }
+
+.hive-icon {
+  display: inline-block;
+  vertical-align: middle;
+  background-color: currentColor;
+  -webkit-mask-repeat: no-repeat;
+  mask-repeat: no-repeat;
+  -webkit-mask-position: center;
+  mask-position: center;
+  -webkit-mask-size: contain;
+  mask-size: contain;
+}
+.hive-actions { display: inline-flex; gap: 0.3rem; }
+.hive-icon-button {
+  width: 2rem;
+  height: 2rem;
+  padding: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 6px;
+}
+
+.hive-pill {
+  display: inline-block;
+  font-size: 0.75rem;
+  font-weight: 600;
+  padding: 0.15rem 0.55rem;
+  border-radius: 999px;
+}
+.hive-pill-ok { color: #1f7a45; background: #dcf5e6; }
+.hive-pill-warn { color: #9a5a05; background: #fdf0d5; }
+.hive-pill-off { color: #5f6b76; background: #eceff3; }
+.hive-pill-info { color: #1d5fa8; background: #e1edfa; }
+
+.hive-tile-group {
+  font-size: 0.7rem;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: #6b7785;
+  margin: 0.5rem 0 0.25rem;
+}
+.hive-groups { display: flex; flex-wrap: wrap; gap: 0.25rem 1.75rem; }
+.hive-tiles { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+.hive-tile {
+  background: #ffffff;
+  border: 1px solid #e1e6ed;
+  border-radius: 8px;
+  padding: 0.35rem 0.7rem;
+  min-width: 7.5rem;
+  max-width: 22rem;
+}
+.hive-tile-label { font-size: 0.72rem; color: #6b7785; }
+.hive-tile-value {
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
