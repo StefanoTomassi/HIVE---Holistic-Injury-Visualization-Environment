@@ -35,7 +35,7 @@ import math
 import re
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Dict, List, Mapping, Optional, Sequence, Tuple
+from typing import Dict, List, Mapping, Optional, Sequence, Set, Tuple
 
 import numpy as np
 
@@ -46,10 +46,15 @@ LOWER = "LOWER"
 NECK_LOADS_CSV = "restraint_neck_loads.csv"
 G_MM_MS2 = 9.80665e-3  # standard gravity in mm/ms^2
 MEASURED, CALCULATED = "measured", "calculated"
-#: Section IDs of hbm_sections.k (already carry the VIVA+ offset).
+#: Load-cell section IDs as written in the keyword file that defines them
+#: (hbm_sections.k of the TestModel runs). Results are keyed by these IDs.
+#: Inside an *INCLUDE_TRANSFORM file LS-DYNA adds the include's ID offset to
+#: such IDs too (the VIVA+ contact written as 300000 is 10300000 in d3hsp), so
+#: the ID LS-DYNA used is looked up in d3hsp / secforc (:func:`section_ids`).
 NECK_SECTIONS = (9200105, 9200106)
 LUMBAR_SECTION = 9200102
 FEMUR_SECTIONS = {"femur_left": 9200103, "femur_right": 9200104}
+ALL_SECTIONS = tuple(NECK_SECTIONS) + (LUMBAR_SECTION,) + tuple(FEMUR_SECTIONS.values())
 #: Global -> anatomical axes at t = 0 (rows: forward, left, up).
 ANATOMICAL_AT_START = np.array([[-1.0, 0.0, 0.0], [0.0, -1.0, 0.0], [0.0, 0.0, 1.0]])
 
@@ -328,10 +333,83 @@ def _section_name(section_id: int) -> str:
     return f"s{int(section_id)}"
 
 
-def build_load_requests(nodes: Mapping[str, int]):
+_D3HSP_SECTION = re.compile(rb"cross section ID[^=\n]*=\s*(\d+)")
+
+
+def run_section_ids(run_dir) -> Optional[Set[int]]:
+    """Cross-section IDs the run used: from d3hsp, else from secforc in binout;
+    None when neither can be read."""
+    run_dir = Path(run_dir)
+    d3hsp = run_dir / "d3hsp"
+    if d3hsp.is_file():
+        found = {int(m) for m in _D3HSP_SECTION.findall(d3hsp.read_bytes())}
+        if found:
+            return found
+    try:
+        from lasso.dyna import Binout
+    except ImportError:
+        return None
+    for path in sorted(run_dir.glob("binout*")):
+        if "%" in path.name:   # continuation files are read with their main file
+            continue
+        try:
+            binout = Binout(str(path))
+            if "secforc" in binout.read():
+                return {int(i) for i in np.atleast_1d(binout.read("secforc", "ids"))}
+        except Exception:  # not a binout / unreadable: try the next file
+            continue
+    return None
+
+
+def _defining_offsets(model_files: Sequence[object]) -> Dict[int, List[int]]:
+    """``{written section ID: distinct non-zero ID offsets of its include}``
+    for the titled cross sections (``*DATABASE_CROSS_SECTION_..._ID``)."""
+    from restraint_system_analysis.include_resolver import iter_keyword_blocks
+
+    out: Dict[int, List[int]] = {}
+    for item in model_files:
+        path = Path(getattr(item, "path", item))
+        offsets = getattr(item, "offsets", None)
+        shifts = sorted({int(v) for v in (vars(offsets).values() if offsets else ())} - {0})
+        try:
+            for keyword, lines in iter_keyword_blocks(
+                    path, lambda k: k.startswith("*DATABASE_CROSS_SECTION") and k.endswith("_ID")):
+                data = [line for line in lines if line.strip()]
+                try:
+                    out.setdefault(int(float(data[0][:10])), shifts)
+                except (IndexError, ValueError):
+                    continue
+        except OSError:
+            continue
+    return out
+
+
+def section_ids(model_files: Sequence[object], used: Optional[Set[int]]) -> Dict[int, int]:
+    """``{written ID: ID in the run's output}`` of the load-cell sections.
+
+    Candidates are the written ID and the written ID plus each ID offset of the
+    include file that defines it; the one the run used (``used``, from
+    :func:`run_section_ids`) wins. Without ``used`` the offset one is taken,
+    as LS-DYNA applies the include offsets."""
+    defined = _defining_offsets(model_files)
+    out: Dict[int, int] = {}
+    for sid in ALL_SECTIONS:
+        candidates = [sid + shift for shift in defined.get(sid, [])] + [sid]
+        hits = [c for c in candidates if used is not None and c in used]
+        out[sid] = hits[0] if hits else candidates[0]
+    return out
+
+
+def build_load_requests(nodes: Mapping[str, int],
+                        sections: Optional[Mapping[int, int]] = None):
     """Dynasaur objects and raw time histories (region ``LOADS``) of the head
-    nodes (nodout) and the load cells (secforc) the neck loads are built from."""
+    nodes (nodout) and the load cells (secforc) the neck loads are built from.
+
+    ``sections`` maps each written section ID to the ID in the run's output
+    (:func:`section_ids`); channels keep the written ID in their name."""
     from restraint_system_analysis.hbm_criteria import CriteriaBundle, visualization
+
+    sections = dict(sections or {})
 
     def channel(kind: str, name: str, key: str) -> dict:
         return {"type": kind, "ID": name, "array": [f"(0, {key})"]}
@@ -348,6 +426,8 @@ def build_load_requests(nodes: Mapping[str, int]):
     entities += [("CROSS_SECTION", _section_name(s), s, SECTION_KINDS["force"])
                  for s in [LUMBAR_SECTION] + list(FEMUR_SECTIONS.values())]
     for kind, name, entity_id, channels in entities:
+        if kind == "CROSS_SECTION":
+            entity_id = sections.get(entity_id, entity_id)
         bundle.objects.append({"type": kind, "name": name, "id": [entity_id]})
         for key in channels:
             bundle.visualizations.append(visualization(

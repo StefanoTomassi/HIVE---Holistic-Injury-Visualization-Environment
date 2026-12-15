@@ -143,7 +143,10 @@ def run_restraint_analysis(files: SimulationFiles,
         bundle.extend(build_all(model, dictionary, regions,
                                 elout_part_ids(files.simulation_dir)))
         # nodout/secforc channels of the neck loads and load cells, read by Dynasaur
-        bundle.extend(neck_loads.build_load_requests(_neck_nodes(model, dictionary)))
+        # load-cell section IDs as the run used them (with the include offset or not)
+        sections = neck_loads.section_ids(
+            model.files, neck_loads.run_section_ids(files.simulation_dir))
+        bundle.extend(neck_loads.build_load_requests(_neck_nodes(model, dictionary), sections))
         knee_strands = knee_ligaments.find_strands(model, dictionary)
         bundle.extend(knee_ligaments.build_knee_ligaments(knee_strands))
 

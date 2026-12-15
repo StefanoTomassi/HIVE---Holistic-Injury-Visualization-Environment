@@ -79,3 +79,47 @@ def test_cfc_keeps_constant_and_smooths_noise():
     np.testing.assert_allclose(nl.cfc_filter(flat, 0.1), 2.0, rtol=1e-6)
     noisy = np.sin(np.linspace(0, 6, 500)) + 0.2 * np.random.default_rng(0).normal(size=500)
     assert np.std(np.diff(nl.cfc_filter(noisy, 0.1))) < np.std(np.diff(noisy))
+
+
+SECTION_KEY = ("*KEYWORD\n*DATABASE_CROSS_SECTION_PLANE_ID\n"
+               "   9200102Lumbar load cell\n"
+               "   9200102  15091024        0.        0.  15091023        0.        0.    -100.0\n"
+               "*END\n")
+
+
+def _include(path, shift):
+    from restraint_system_analysis.context import IdOffsets
+    from restraint_system_analysis.include_resolver import ResolvedInclude
+
+    return ResolvedInclude(path, IdOffsets(*([shift] * 7)), 0)
+
+
+def test_section_ids_follow_the_run(tmp_path):
+    key = tmp_path / "sections.k"
+    key.write_text(SECTION_KEY)
+    # top level (TestModel): the written ID
+    plain = nl.section_ids([_include(key, 0)], {9200102})
+    assert plain[nl.LUMBAR_SECTION] == 9200102
+    # inside the VIVA+ include: LS-DYNA adds the offset
+    shifted = nl.section_ids([_include(key, 10000000)], {19200102})
+    assert shifted[nl.LUMBAR_SECTION] == 19200102
+    # inside the include, but the run kept the written ID
+    assert nl.section_ids([_include(key, 10000000)], {9200102})[nl.LUMBAR_SECTION] == 9200102
+    # nothing read from the run: the offset ID, as LS-DYNA applies it
+    assert nl.section_ids([_include(key, 10000000)], None)[nl.LUMBAR_SECTION] == 19200102
+    # a section that is not in the model keeps its written ID
+    assert shifted[nl.NECK_SECTIONS[0]] == nl.NECK_SECTIONS[0]
+
+
+def test_requests_use_the_run_ids_but_keep_the_names():
+    bundle = nl.build_load_requests({}, {nl.LUMBAR_SECTION: 19200102})
+    lumbar = [o for o in bundle.objects if o["name"] == f"s{nl.LUMBAR_SECTION}"]
+    assert lumbar == [{"type": "CROSS_SECTION", "name": "s9200102", "id": [19200102]}]
+
+
+def test_run_section_ids_from_d3hsp(tmp_path):
+    (tmp_path / "d3hsp").write_text(
+        " cross section ID (automatic input)=             19200102\n"
+        " cross section ID (automatic input)=             19200105\n")
+    assert nl.run_section_ids(tmp_path) == {19200102, 19200105}
+    assert nl.run_section_ids(tmp_path / "missing") is None
