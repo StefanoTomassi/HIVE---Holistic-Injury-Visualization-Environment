@@ -2607,8 +2607,12 @@ def register_callbacks(app: Dash) -> None:
             return _OVERLAY_HIDDEN, 0, "", "", ""
         percent = round(100 * float(state["fraction"]))
         minutes, seconds = divmod(int(state["elapsed"]), 60)
-        return (_OVERLAY_SHOWN, percent, f"{percent} %", state["message"],
-                f"Elapsed {minutes:d}:{seconds:02d}")
+        elapsed = f"Elapsed {minutes:d}:{seconds:02d}"
+        step = int(state.get("step_elapsed") or 0)
+        if step >= 10:  # a long step: show that it is still working
+            step_minutes, step_seconds = divmod(step, 60)
+            elapsed += f" (this step {step_minutes:d}:{step_seconds:02d})"
+        return (_OVERLAY_SHOWN, percent, f"{percent} %", state["message"], elapsed)
 
     @app.callback(
         [Output(section_id, "style") for section_id in SECTION_IDS.values()],

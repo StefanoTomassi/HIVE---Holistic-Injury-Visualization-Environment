@@ -12,21 +12,33 @@ from typing import Dict, Optional
 _LOCK = threading.Lock()
 _STATE: Dict[str, object] = {
     "active": False, "fraction": 0.0, "message": "", "started": None, "error": None,
+    "step_started": None,
 }
 
 
 def start(message: str = "Starting restraint analysis") -> None:
     with _LOCK:
+        now = time.time()
         _STATE.update(active=True, fraction=0.0, message=message,
-                      started=time.time(), error=None)
+                      started=now, step_started=now, error=None)
     print(f"[restraint] {message}", flush=True)
 
 
 def update(fraction: float, message: str) -> None:
     """Set overall progress (0..1) and the current step description."""
     with _LOCK:
-        _STATE.update(fraction=max(0.0, min(1.0, fraction)), message=message)
+        _STATE.update(fraction=max(0.0, min(1.0, fraction)), message=message,
+                      step_started=time.time())
     print(f"[restraint] {fraction * 100:5.1f} %  {message}", flush=True)
+
+
+def note(message: str) -> None:
+    """Describe what a long step is doing now, without moving the bar."""
+    with _LOCK:
+        if not _STATE["active"]:
+            return
+        _STATE.update(message=message, step_started=time.time())
+    print(f"[restraint]          {message}", flush=True)
 
 
 def finish(error: Optional[str] = None) -> None:
@@ -41,5 +53,8 @@ def snapshot() -> Dict[str, object]:
     with _LOCK:
         state = dict(_STATE)
     started = state.pop("started")
-    state["elapsed"] = time.time() - started if started else 0.0
+    step_started = state.pop("step_started")
+    now = time.time()
+    state["elapsed"] = now - started if started else 0.0
+    state["step_elapsed"] = now - step_started if step_started else 0.0
     return state

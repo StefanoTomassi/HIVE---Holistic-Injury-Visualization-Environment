@@ -70,6 +70,13 @@ def _holds_needed_parts(reader: Any, element_type: str) -> bool:
     return bool(present & parts)
 
 
+def _note(message: str) -> None:
+    """Show which elout decoding Dynasaur is in (the slow part of loading)."""
+    from restraint_system_analysis import progress
+
+    progress.note(message)
+
+
 def _install() -> None:
     from dynasaur.data.ls_dyna import EloutObject
 
@@ -81,11 +88,14 @@ def _install() -> None:
     @wraps(assign_stresses)
     def limited_stresses(self: Any, elout_elem: str) -> None:
         if _LIMIT["stress"] and _holds_needed_parts(self, elout_elem):
+            _note(f"Dynasaur: principal stresses of the {elout_elem} elements (elout)")
             assign_stresses(self, elout_elem)
 
     @wraps(assign_strains)
     def limited_strains(self: Any, elout_elem: str) -> None:
         if _holds_needed_parts(self, elout_elem):
+            _note(f"Dynasaur: strains of the {elout_elem} elements (elout), "
+                  "for every output step. Dynasaur shows no progress inside this.")
             assign_strains(self, elout_elem)
 
     EloutObject._assign_stresses = limited_stresses

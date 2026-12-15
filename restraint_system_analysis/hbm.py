@@ -125,13 +125,23 @@ def damage_risk(damage: float, level: str) -> float:
 
 
 # --- Dynasaur execution ------------------------------------------------------
+def _binout_size(data_source: str) -> str:
+    """Total size of the binout files of a ``<run>/binout*`` pattern, e.g. "1.5 GB"."""
+    path = Path(data_source)
+    size = sum(f.stat().st_size for f in path.parent.glob(path.name) if f.is_file())
+    if size >= 1e9:
+        return f"{size / 1e9:.1f} GB"
+    return f"{size / 1e6:.0f} MB"
+
+
 def run_criteria(bundle: CriteriaBundle, object_def: Path, criteria_def: Path,
                  data_source: str, output_dir: Path) -> Tuple[Path, List[str]]:
     """Evaluate every criterion; failures are collected, not raised."""
     from dynasaur.plugins.criteria_controller import CriteriaController
 
-    progress.update(0.18, "Loading binout* files into Dynasaur "
-                          "(large runs can take a minute or two)")
+    progress.update(0.18, f"Dynasaur is reading {_binout_size(data_source)} of binout "
+                          "output. It reports no progress inside this step, which "
+                          "takes minutes on large runs and longer while the PC is busy.")
     controller = CriteriaController(
         calculation_procedure_def_file=str(criteria_def),
         object_def_file=str(object_def),
@@ -141,7 +151,7 @@ def run_criteria(bundle: CriteriaBundle, object_def: Path, criteria_def: Path,
     total = max(len(bundle.criteria), 1)
     for index, item in enumerate(bundle.criteria):
         name = f"{item['part_of']}_{item['name']}"
-        progress.update(0.20 + 0.40 * index / total,
+        progress.update(0.35 + 0.25 * index / total,
                         f"Criterion {index + 1}/{total}: {name}")
         try:
             controller.calculate({"criteria": name})
@@ -170,7 +180,7 @@ def run_visualizations(bundle: CriteriaBundle, object_def: Path, data_source: st
     total = len(items)
     # One controller for every region: each controller re-opens all binout
     # files (and Dynasaur waits 1 s per controller), so one per region was slow.
-    progress.update(0.60, "Time histories (loading binout)")
+    progress.update(0.60, "Time histories: Dynasaur is reading the binout files again")
     definition = _histories_definition(definition_dir or output_dir, items)
     controller = DataVisualizationController(
         calculation_procedure_def_file=str(definition),
