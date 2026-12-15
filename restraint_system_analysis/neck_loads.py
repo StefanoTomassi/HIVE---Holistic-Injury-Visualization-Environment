@@ -416,12 +416,13 @@ def read_secforc(loads_csv: Optional[str]
 
 def has_body_load(files: Sequence[object]) -> bool:
     """True when a keyword file of the run defines gravity (*LOAD_BODY_...)."""
+    from restraint_system_analysis.keyword_index import keywords
+
     for item in files:
         path = Path(getattr(item, "path", item))
         try:
-            with path.open(encoding="latin-1", errors="replace") as handle:
-                if any(line.upper().startswith("*LOAD_BODY_") for line in handle):
-                    return True
+            if any(k.startswith("*LOAD_BODY_") for k in keywords(path)):
+                return True
         except OSError:
             continue
     return False

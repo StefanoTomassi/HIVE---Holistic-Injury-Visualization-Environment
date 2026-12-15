@@ -435,20 +435,14 @@ def read_node_coordinates(files: Sequence[ResolvedInclude],
     """Coordinates of ``node_ids`` (offset IDs) from the ``*NODE`` cards."""
     wanted = set(node_ids)
     found: Dict[int, np.ndarray] = {}
+    from restraint_system_analysis.keyword_index import node_coordinates
+
     for include in files:
         off = include.offsets.node
         try:
-            blocks = iter_keyword_blocks(include.path, lambda k: k == "*NODE")
-            for _keyword, lines in blocks:
-                for line in lines:
-                    nid = _int(line[:8])
-                    if nid is None or nid + off not in wanted:
-                        continue
-                    try:
-                        found[nid + off] = np.array(
-                            [float(line[8:24]), float(line[24:40]), float(line[40:56])])
-                    except ValueError:
-                        continue
+            # each file's *NODE cards are parsed once and kept (keyword_index)
+            for nid, xyz in node_coordinates(include.path, [w - off for w in wanted]).items():
+                found[nid + off] = xyz
         except OSError:
             continue
         if len(found) == len(wanted):

@@ -239,20 +239,14 @@ def read_global_coordinates(files: Sequence[ResolvedInclude], node_ids: Sequence
     wanted = set(node_ids)
     raw: Dict[int, np.ndarray] = {}
     home: Dict[int, str] = {}
+    from restraint_system_analysis.keyword_index import node_coordinates
+
     for include in files:
         off = include.offsets.node
         try:
-            for _keyword, lines in iter_keyword_blocks(include.path, lambda k: k == "*NODE"):
-                for line in lines:
-                    nid = _int(line[:8])
-                    if nid is None or nid + off not in wanted:
-                        continue
-                    try:
-                        raw[nid + off] = np.array(
-                            [float(line[8:24]), float(line[24:40]), float(line[40:56])])
-                    except ValueError:
-                        continue
-                    home[nid + off] = str(include.path)
+            for nid, xyz in node_coordinates(include.path, [w - off for w in wanted]).items():
+                raw[nid + off] = xyz
+                home[nid + off] = str(include.path)
         except OSError:
             continue
     definitions = _transformations(files)

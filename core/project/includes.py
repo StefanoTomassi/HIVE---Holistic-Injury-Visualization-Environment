@@ -11,13 +11,28 @@ an include is searched next to the including file first, then in every
 ``*INCLUDE_PATH`` folder (relative to the main keyword folder).
 """
 
+import mmap
 import os
+import re
+import shutil
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Callable, Dict, List, Optional, Sequence, Tuple, Union
 
 PathLike = Union[str, Path]
 ENCODING = "latin-1"
+_INCLUDE = re.compile(rb"\*[Ii][Nn][Cc][Ll][Uu][Dd][Ee]")
+
+
+def might_include(path: PathLike) -> bool:
+    """False when ``path`` certainly has no ``*INCLUDE`` keyword (any case): a
+    byte search, so large mesh or state files need not be read line by line."""
+    path = Path(path)
+    if path.stat().st_size == 0:
+        return False
+    with path.open("rb") as handle, mmap.mmap(handle.fileno(), 0,
+                                              access=mmap.ACCESS_READ) as data:
+        return _INCLUDE.search(data) is not None
 #: LS-DYNA reads 80 columns of a file name card.
 MAX_CARD_WIDTH = 80
 COMMENT_PREFIX = "$ HIVE copy, was: "
@@ -44,6 +59,8 @@ def scan_includes(path: PathLike) -> Tuple[List[str], List[str]]:
     """Return ``(include file entries, include path entries)`` of one file."""
     files: List[str] = []
     folders: List[str] = []
+    if not might_include(path):
+        return files, folders
     keyword = ""
     first_card = False
     with Path(path).open("r", encoding=ENCODING, errors="replace") as handle:
@@ -143,6 +160,11 @@ def rewrite_includes(source: PathLike, target: PathLike,
     # Copies that may not exist yet (they are written after this key).
     planned = {str(Path(v).resolve()).lower(): Path(v).resolve() for v in copied.values()}
     known = {k.lower(): Path(v) for k, v in (known or {}).items()}
+
+    if not might_include(source):   # nothing to re-point: a plain copy is much faster
+        target.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(str(source), str(target))
+        return RewriteReport()
 
     lines = source.read_text(encoding=ENCODING, errors="replace").splitlines()
     report = RewriteReport()

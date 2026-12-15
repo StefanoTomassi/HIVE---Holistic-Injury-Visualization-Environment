@@ -56,6 +56,12 @@ def iter_keyword_blocks(
             not wanted are streamed past without being stored, which keeps
             memory low for large mesh files.
     """
+    if wanted is not None:
+        # only the wanted blocks are read (keyword_index scans each file once)
+        from restraint_system_analysis import keyword_index
+
+        yield from keyword_index.read_blocks(path, wanted)
+        return
     keyword: Optional[str] = None
     keep = False
     lines: List[str] = []
@@ -104,6 +110,10 @@ def _scan_includes(
             if cards:
                 includes.append((cards[0].strip(), IdOffsets()))
 
+    from core.project.includes import might_include
+
+    if not might_include(path):   # e.g. a 400 MB settled-state file
+        return includes, include_paths
     with path.open("r", encoding=_ENCODING) as handle:
         for raw_line in handle:
             line = raw_line.rstrip("\r\n")
