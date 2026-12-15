@@ -15,7 +15,7 @@ LS-DYNA and without the large binout files.
   (sbtout) and airbag (abstat) outputs are written every 0.1 ms.
   - The head, chest and pelvis accelerations therefore pass the SAE J211-1 sampling check.
   - Nij is measured from the neck load cell.
-- **Produced by:** the restraint analysis in HIVE ("restraint-8"), on 2026-12-11.
+- **Produced by:** the restraint analysis in HIVE ("restraint-9"), on 2026-12-11.
   Dynasaur reads all binout outputs. HIVE adds the d3plot (neck ligaments), the
   keywords, d3hsp and the buckle slip-ring forces.
 - **Contents:**
@@ -43,6 +43,9 @@ LS-DYNA and without the large binout files.
     - the webbing internal energy;
     - the force and pay-out of the two load-limiter springs (deforc), with
       their force/pay-out curves from the model;
+  - `restraint_run_settings.json`, the simulation settings read from the keywords
+    (crash, belt, airbags, timing, outputs, every `*PARAMETER` with its comment)
+    for the Simulation tab;
   - `simulation_meta.json`, the LS-DYNA version and run time from d3hsp;
   - `restraint_hbm_status.json`, with local paths removed.
 

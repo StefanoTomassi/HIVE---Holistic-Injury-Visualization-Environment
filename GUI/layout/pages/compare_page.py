@@ -33,6 +33,7 @@ from plotly.subplots import make_subplots
 from GUI.layout.pages import restraint_page as rp
 from GUI.layout.pages import restraint_style as style
 from GUI.layout.pages import body_sketches as sketches
+from GUI.layout.pages import run_settings_view as settings_view
 from restraint_system_analysis import compare as cmp
 from restraint_system_analysis import reference_values as ref
 from restraint_system_analysis import sampling
@@ -51,6 +52,7 @@ VERDICT_LOOK = {  # text, colour, symbol, cell background
     cmp.SIMILAR: ("similar", style.NEUTRAL, "=", None),
 }
 MOTION = "Occupant motion"
+SIMULATION = "Simulation"
 OVERVIEW = "Overview"
 SIMILAR_HELP = (
     f"Changes smaller than {100 * cmp.SIMILAR_RELATIVE:.0f} % (or, for risks, smaller "
@@ -360,6 +362,10 @@ def _table(runs: Sequence[dict]) -> html.Div:
             html.Div(id={"type": "compare-charts", "region": region},
                      className="cmp-charts"),
             colSpan=len(runs) + 1), className=f"cmp-of-{slug}"))
+    pages.append(SIMULATION)
+    body += settings_view.compare_rows(
+        [run["store"] for run in runs], f"cmp-of-{_slug(SIMULATION)}",
+        lambda text, differs, i: _setting_cell(text, differs, runs[i]))
     buttons = [html.Button(page, id={"type": "compare-region", "region": page, "from": "tab"},
                            className="cmp-tab", **{"data-page": _slug(page)}) for page in pages]
     return html.Div([
@@ -368,6 +374,15 @@ def _table(runs: Sequence[dict]) -> html.Div:
                             style={"minWidth": f"{260 + 110 * len(runs)}px"}),
                  className="cmp-wrap"),
     ])
+
+
+def _setting_cell(text: str, differs: bool, run: dict) -> html.Td:
+    """A run's value of a simulation setting; tinted when the runs differ."""
+    css = {"fontFamily": style.NUMERIC_FONT}
+    if differs:
+        css["backgroundColor"] = "#fff3cd"
+    return html.Td(text, title=run["name"], style=css,
+                   **{"data-sim": run["id"]})
 
 
 # --- charts -----------------------------------------------------------------------

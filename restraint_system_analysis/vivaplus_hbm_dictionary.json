@@ -1,6 +1,11 @@
 {
   "model": "VIVA+ 2.0.1 seated occupant",
   "hbm_main_file_glob": "vivaplus-*.key",
+  "occupant_variants_note": "Occupant of the HBM main file name: VIVA+ is released as 50F (female, 50th percentile) and 50M (male, 50th percentile), openvt.eu/vivaplus.",
+  "occupant_variants": [
+    {"match": "50F", "label": "female, 50th percentile"},
+    {"match": "50M", "label": "male, 50th percentile"}
+  ],
   "hbm_library_markers": ["vivaplus"],
   "dynasaur_ids_def": "00_vivaplus_IDs.def",
   "nodes": {

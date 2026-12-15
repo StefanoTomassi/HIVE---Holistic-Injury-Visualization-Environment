@@ -48,6 +48,7 @@ from restraint_system_analysis.airbag import AIRBAG_CSV, read_series_csv
 from restraint_system_analysis.project_results import ANALYSIS_VERSION
 from GUI.layout.pages import restraint_style as style
 from GUI.layout.pages import body_sketches as sketches
+from GUI.layout.pages import run_settings_view as settings_view
 from GUI.layout.Plots.signal_plots import find_measurement_pairs, read_csv_data
 from GUI.layout.pages.whiplash_page import SECTION_BUTTON_STYLE, SECTION_DOT_STYLE
 from restraint_system_analysis.reference_values import (
@@ -77,6 +78,7 @@ RESTRAINT_STATUS_ID = "restraint-analysis-status"
 SPINE, AIRBAG = "SPINE", "AIRBAG"
 SECTION_IDS = {
     "overview": "restraint-overview-section",
+    "simulation": "restraint-simulation-section",
     MOTION: "restraint-motion-section",
     HEAD: "restraint-head-section",
     NECK: "restraint-neck-section",
@@ -90,6 +92,7 @@ SECTION_IDS = {
 }
 SECTION_LABELS = {
     "overview": "Summary",
+    "simulation": "Simulation",
     MOTION: "Occupant motion",
     HEAD: "Head",
     NECK: "Neck",
@@ -294,6 +297,12 @@ layout = html.Div([
         html.H4("What could not be assessed"),
         html.Div(id="restraint-unavailable"),
     ], id=SECTION_IDS["overview"]),
+    html.Div([
+        _heading("Simulation", "What was simulated: the crash, the belt, the airbags and "
+                 "the run itself, read from this run's keyword files and d3hsp. Each row "
+                 "says which keyword its value comes from.", "simulation"),
+        html.Div(id="restraint-simulation-settings"),
+    ], id=SECTION_IDS["simulation"], style={"display": "none"}),
     html.Div([
         _heading("Occupant motion", "A side view of the occupant's skeleton during the crash, drawn from "
                "the simulation. Press play or drag the slider to see how the head, "
@@ -2960,6 +2969,13 @@ def register_callbacks(app: Dash) -> None:
             html.Ul([html.Li(html.Code(f), className="small") for f in files if f]),
         ])
         return listing, _all_values_table(store)
+
+    @app.callback(Output("restraint-simulation-settings", "children"),
+                  Input(RESTRAINT_RESULTS_STORE_ID, "data"))
+    def update_simulation(store: Optional[dict]):
+        if not store or store.get("error"):
+            return None
+        return settings_view.view(store)
 
     def register_sketch(graph_id: str, kind: str) -> None:
         build = dict(sketches.BUILDERS, belt=_belt_sketch, spine=_spine_sketch,

@@ -138,7 +138,7 @@ def _evaluate(expression: str, params: Mapping[str, float]) -> Optional[float]:
     names.update({n: getattr(math, n) for n in ("sin", "cos", "tan", "sqrt", "exp",
                                                 "log", "pi", "atan", "asin", "acos")})
     expression = expression.replace("&", "").strip()
-    tokens = re.findall(r"[A-Za-z_][A-Za-z0-9_]*", expression)
+    tokens = re.findall(r"(?<![\d.])[A-Za-z_][A-Za-z0-9_]*", expression)  # not the e of 1e-6
     scope = {}
     for token in tokens:
         key = token.upper() if token.upper() in params else token.lower()

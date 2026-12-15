@@ -24,5 +24,222 @@
     "occupant": {"title": "Seatbelt to Occupant", "label": "Belt → occupant (whole body)", "webbing_parts": [1011000, 1011010, 1011020]},
     "clavicle": {"title": "Seatbelt to Clavicula", "label": "Belt → clavicle", "webbing_parts": [1011000]},
     "sternum": {"title": "Seatbelt to sternum", "label": "Belt → sternum", "webbing_parts": [1011000]}
+  },
+  "run_settings": {
+    "summary_note": "'summary' is the short label of a setting in the workspace page's drop-down; 'values' names coded values (LAT_IMP selects the frontal or the lateral pulse curve).",
+    "note": "Meanings of the Generic cockpit's *PARAMETER names, found where each name is used (&NAME) in Generic_cockpit_R12_50M.key, Generic_cockpit_belt_system_50M.key and Example_contacts.key. Units follow the cockpit's mm-ms-kg-kN system.",
+    "crash_start": {
+      "selector": "LAT_IMP",
+      "only_if_nonzero": "DV",
+      "curves": {
+        "0": "Frontal Avergage pulse shape",
+        "1": "Lateral Average pulse shape"
+      },
+      "meaning": "First time the pulse-shape curve leaves zero: the car body starts to decelerate (SFA·(value+OFFA), so a shifted copy shows its shift)."
+    },
+    "items": [
+      {
+        "group": "Crash and timing",
+        "parameter": "DV",
+        "label": "Speed change of the crash (delta-v)",
+        "summary": "Delta-v",
+        "unit": "km/h",
+        "meaning": "Car body velocity change: DVX = -(DV/3.6)·cos(PDOF_H) m/s drives *BOUNDARY_PRESCRIBED_MOTION_RIGID_LOCAL_ID 'BIW x-transl' with the pulse curve."
+      },
+      {
+        "group": "Crash and timing",
+        "parameter": "DUR",
+        "label": "Pulse duration",
+        "unit": "ms",
+        "meaning": "Time scale (SFA) of the pulse-shape curves 'Frontal/Lateral Average pulse shape' and their eigenvectors."
+      },
+      {
+        "group": "Crash and timing",
+        "parameters": [
+          "PDOF_H",
+          "PDOF_V"
+        ],
+        "label": "Impact direction: horizontal / vertical angle",
+        "unit": "deg",
+        "meaning": "Principal direction of force; splits DV into DVX, DVY and DVZ."
+      },
+      {
+        "group": "Crash and timing",
+        "parameter": "LAT_IMP",
+        "label": "Side impact pulse (0 = frontal, 1 = lateral)",
+        "summary": "Crash",
+        "values": {"0": "Frontal", "1": "Side"},
+        "unit": "",
+        "meaning": "Selects the pulse curve: PULSE = 9990001 + 100·LAT_IMP."
+      },
+      {
+        "group": "Crash and timing",
+        "parameters": [
+          "EV1",
+          "EV2",
+          "EV3",
+          "EV4",
+          "EV6"
+        ],
+        "label": "Pulse shape weights (eigenvectors 1-4, 6)",
+        "unit": "",
+        "meaning": "Ordinate scales of the 'Frontal Eigenvector' curves added to the average pulse shape."
+      },
+      {
+        "group": "Crash and timing",
+        "parameters": [
+          "YAWSF",
+          "PITCHSF",
+          "ROLLSF"
+        ],
+        "label": "Car body rotation (yaw / pitch / roll scale)",
+        "unit": "",
+        "meaning": "Scale the body's rotational velocities DVYAW, DVPITCH, DVROLL; about 0 = no rotation."
+      },
+      {
+        "group": "Crash and timing",
+        "parameters": [
+          "INTRIPL",
+          "INTRFL"
+        ],
+        "label": "Intrusion scale: instrument panel / floor",
+        "unit": "",
+        "meaning": "Scale (SF) of the prescribed intrusion motion of the IP (part 1000921) and floor (part 1000400)."
+      },
+      {
+        "group": "Crash and timing",
+        "parameter": "S_dyn_sf",
+        "label": "Side intrusion scale",
+        "unit": "",
+        "meaning": "Sint_mag = S_dyn_sf·S_st_int scales the side intrusion curves (lateral load case)."
+      },
+      {
+        "group": "Seatbelt",
+        "parameters": [
+          "BELTLL1",
+          "BELTLL2"
+        ],
+        "label": "Shoulder load limiter setting: first / second level",
+        "summary": "Load limiter",
+        "unit": "kN",
+        "meaning": "BELTLL1 = ordinate scale of curve 'Shoulder force limiter loading'; BELTLSC = BELTLL2/BELTLL1 is its last point at 500 mm pay-out."
+      },
+      {
+        "group": "Seatbelt",
+        "parameter": "PTFORCE",
+        "label": "Pretensioner force (peak)",
+        "summary": "Pretensioner",
+        "unit": "kN",
+        "meaning": "Peak of curve 'Pretensioner force vs time' (curve points: 0 at 0, PTFORCE at 5.6, 0 at 11.2 ms)."
+      },
+      {
+        "group": "Seatbelt",
+        "parameter": "FTRIGG",
+        "label": "Frontal restraint trigger time",
+        "unit": "ms",
+        "meaning": "Time of the belt sensor (*ELEMENT_SEATBELT_SENSOR) and *SENSOR_SWITCH 1000005; TRIGGp = FTRIGG + 3 ms switches sensor 1000004."
+      },
+      {
+        "group": "Seatbelt",
+        "parameter": "S_TRIGG",
+        "label": "Side restraint trigger time",
+        "unit": "ms",
+        "meaning": "Time of the side belt sensor and *SENSOR_SWITCH 1000103 (side airbag); later than the end time = not fired."
+      },
+      {
+        "group": "Seatbelt",
+        "parameter": "B2OFRC",
+        "label": "Friction belt to occupant",
+        "unit": "",
+        "meaning": "Static and dynamic friction (FS, FD) of the seatbelt-to-occupant contacts."
+      },
+      {
+        "group": "Airbags and interior",
+        "parameters": [
+          "DABPRES",
+          "DABRAD"
+        ],
+        "label": "Driver airbag: pressure setting / radius",
+        "summary": "Driver airbag",
+        "unit": "- / mm",
+        "meaning": "Inputs of AIRSCAL, the scale of curve 'DAB massflow'; DABRAD/350 also scales the bag (DAB_SC)."
+      },
+      {
+        "group": "Airbags and interior",
+        "parameters": [
+          "SAB_PRES",
+          "SAB_dH",
+          "SAB_dW"
+        ],
+        "label": "Side airbag: pressure / height / width setting",
+        "unit": "",
+        "meaning": "Inputs of SAIRSCAL, the scale of curve 'SAB mass flow'."
+      },
+      {
+        "group": "Airbags and interior",
+        "parameter": "A2OFRC",
+        "label": "Friction airbag to occupant",
+        "unit": "",
+        "meaning": "FS, FD of the occupant-to-airbag contacts."
+      },
+      {
+        "group": "Airbags and interior",
+        "parameter": "KNEEFRC",
+        "label": "Knee bolster force",
+        "unit": "kN",
+        "meaning": "Force at 100 mm of curve 'IP knee area'."
+      },
+      {
+        "group": "Airbags and interior",
+        "parameter": "IP2OFRC",
+        "label": "Friction knee to instrument panel",
+        "unit": "",
+        "meaning": "FS, FD of the knee-to-IP contacts."
+      },
+      {
+        "group": "Airbags and interior",
+        "parameters": [
+          "STWCOMP",
+          "STWSTRK"
+        ],
+        "label": "Steering column: collapse force / stroke",
+        "unit": "kN / mm",
+        "meaning": "Ordinate and abscissa scale of curve 'Steering curve collapse'."
+      },
+      {
+        "group": "Airbags and interior",
+        "parameter": "RIMFRC",
+        "label": "Steering wheel rim force",
+        "unit": "kN",
+        "meaning": "RIMSCAL = (RIMFRC/3)·78.1 scales curve 'Steering wheel deformation'."
+      },
+      {
+        "group": "Airbags and interior",
+        "parameters": [
+          "STWANGLE",
+          "STWTRANS"
+        ],
+        "label": "Steering wheel angle / shift",
+        "unit": "deg / mm",
+        "meaning": "ROTATE and TRANSL of the steering wheel transformation."
+      },
+      {
+        "group": "Airbags and interior",
+        "parameter": "DOORFRC",
+        "label": "Door trim force",
+        "unit": "kN",
+        "meaning": "Force at 100 mm of curve 'Door trim Stiffness (unknown)'."
+      },
+      {
+        "group": "Airbags and interior",
+        "parameters": [
+          "S2OFRC",
+          "D2OFRC"
+        ],
+        "label": "Friction seat / door trim to occupant",
+        "unit": "",
+        "meaning": "FS, FD of the seat and door-trim contacts."
+      }
+    ]
   }
 }

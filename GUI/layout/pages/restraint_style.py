@@ -52,6 +52,7 @@ AIS_COLORS = {
 # --- Categorical colours (same Okabe-Ito based set as the whiplash page) -----
 SECTION_COLORS = {
     "overview": "#0173b2",
+    "simulation": "#882255",
     "motion": "#56b4e9",
     "head": "#d55e00",
     "neck": "#029e73",

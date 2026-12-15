@@ -277,6 +277,14 @@ def run_restraint_analysis(files: SimulationFiles,
         statuses.extend(_neck_and_load_cells(files, model, dictionary, output_dir, derived,
                                              results, statuses))
 
+    try:
+        from restraint_system_analysis import airbag, run_settings, seatbelt
+
+        run_settings.write_run_settings(run_settings.read_run_settings(
+            model.files, belt_dictionary or seatbelt.load_belt_dictionary(), belt_hardware,
+            airbag.read_airbags(model.files)), output_dir)
+    except Exception as error:  # only the Simulation tab needs it
+        print(f"Warning: no simulation settings: {type(error).__name__}: {error}")
     results.derived = {name: value for name, (_r, _u, value) in derived.items()}
     results.derived_csv = output_dir / DERIVED_CSV
     write_derived_csv(derived, results.derived_csv)

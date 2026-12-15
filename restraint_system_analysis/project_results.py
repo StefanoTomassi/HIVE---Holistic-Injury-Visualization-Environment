@@ -29,12 +29,13 @@ from restraint_system_analysis.sampling import ensure_checked
 
 #: Bump when criteria, channels or derived values change, so that results
 #: computed by an older HIVE are not reused.
-ANALYSIS_VERSION = "restraint-8"  # 2: Nij, femur and lumbar loads; 3: airbags,
+ANALYSIS_VERSION = "restraint-9"  # 2: Nij, femur and lumbar loads; 3: airbags,
 # belt anchors and fabric energy, occupant age from the model; 4: limiters,
 # belt layout; 5: one time-history CSV pass, ligament strain from elout; 6: bone
 # strain, femur risk, quality checks without ~0 reference energy; 7: knee ligaments,
 # body sketches
 # 8: sketch geometry of head, neck, chest, pelvis, bones, airbags, load cells
+# 9: simulation settings (crash, belt, airbags, timing, outputs, parameters)
 
 MATCH = "match"
 UNKNOWN = "unknown"  # stored before fingerprints existed
