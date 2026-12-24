@@ -104,6 +104,11 @@ def catalogue(age: int = DEFAULT_AGE, airbags: Sequence[str] = ()) -> List[Item]
              "kN", DESCRIPTIVE),
         Item(BELT, "Belt fabric internal energy", "belt_fabric_energy_max", "J",
              DESCRIPTIVE),
+        # the contact groups of the belt dictionary are named like these regions
+        Item(BELT, "Share of the occupant's energy taken by the belt",
+             f"occupant_energy_share[{BELT}]", "%", DESCRIPTIVE),
+        Item(AIRBAG, "Share of the occupant's energy taken by the airbags",
+             f"occupant_energy_share[{AIRBAG}]", "%", DESCRIPTIVE),
     ] + [
         item for name in airbags for item in (
             Item(AIRBAG, f"{name} peak pressure", f"airbag_{name}_peak_pressure", "kPa",

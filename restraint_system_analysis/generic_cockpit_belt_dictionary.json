@@ -25,6 +25,19 @@
     "clavicle": {"title": "Seatbelt to Clavicula", "label": "Belt → clavicle", "webbing_parts": [1011000]},
     "sternum": {"title": "Seatbelt to sternum", "label": "Belt → sternum", "webbing_parts": [1011000]}
   },
+  "occupant_energy": {
+    "note": "Groups of the occupant's contacts in 'How the occupant was stopped'. 'match' is a pattern in the contact title; the first match wins, so the order matters. A contact that matches none keeps its own title.",
+    "groups": [
+      {"label": "Seatbelt", "match": "belt"},
+      {"label": "Airbags", "match": "\\b(DAB|SAB|IC)\\b|airbag"},
+      {"label": "Steering wheel", "match": "wheel"},
+      {"label": "Floor and pedals", "match": "floor|pedal"},
+      {"label": "Knees on the panel", "match": "knee"},
+      {"label": "Body and head on the panel", "match": "\\bIP\\b|panel"},
+      {"label": "Seat", "match": "\\bseat\\b"},
+      {"label": "Door, pillars and roof", "match": "door|pillar|liner|windscreen"}
+    ]
+  },
   "run_settings": {
     "summary_note": "'summary' is the short label of a setting in the workspace page's drop-down; 'values' names coded values (LAT_IMP selects the frontal or the lateral pulse curve).",
     "note": "Meanings of the Generic cockpit's *PARAMETER names, found where each name is used (&NAME) in Generic_cockpit_R12_50M.key, Generic_cockpit_belt_system_50M.key and Example_contacts.key. Units follow the cockpit's mm-ms-kg-kN system.",

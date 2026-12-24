@@ -55,7 +55,8 @@ _MAX_NOTES = 200
 QUICK_MAX_BYTES = 20_000_000
 #: Short labels of the facts HIVE builds itself, for the workspace drop-down. The
 #: cockpit's own settings get theirs from its dictionary ("summary").
-CODE_SUMMARY = {"Crash pulse starts at": "Crash at", "Airbags in the model": "Airbags",
+CRASH_START = "Crash pulse starts at"
+CODE_SUMMARY = {CRASH_START: "Crash at", "Airbags in the model": "Airbags",
                 "Simulated time": "End time"}
 
 
@@ -335,7 +336,7 @@ def cockpit_facts(settings: Optional[Mapping[str, object]], params: Mapping[str,
         curve = curves.get(str(title).lower()) if title else None
         begin = _curve_start(curve) if curve else None
         if begin is not None:
-            facts.append(fact(CRASH, "Crash pulse starts at", f"{_num(begin)} ms",
+            facts.append(fact(CRASH, CRASH_START, f"{_num(begin)} ms",
                               str(start.get("meaning", "")), f"curve '{title}'", begin))
     for item in settings.get("items", []):
         names = item.get("parameters") or [item.get("parameter")]
@@ -352,6 +353,12 @@ def cockpit_facts(settings: Optional[Mapping[str, object]], params: Mapping[str,
                           "*PARAMETER " + ", ".join(names),
                           values[0] if len(values) == 1 else None))
     return facts
+
+
+def crash_start(settings: Mapping[str, object]) -> Optional[float]:
+    """Output time (ms) at which the crash pulse starts; None when not known."""
+    return next((f.get("number") for f in settings.get("facts", [])
+                 if f.get("label") == CRASH_START), None)
 
 
 def _mark_after_end(facts: List[dict]) -> None:

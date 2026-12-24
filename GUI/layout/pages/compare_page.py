@@ -34,6 +34,7 @@ from plotly.subplots import make_subplots
 from GUI.layout.pages import restraint_page as rp
 from GUI.layout.pages import restraint_style as style
 from GUI.layout.pages import body_sketches as sketches
+from GUI.layout.pages import energy_view
 from GUI.layout.pages import run_settings_view as settings_view
 from GUI.layout.pages.project_table import display_name
 from restraint_system_analysis import compare as cmp
@@ -350,7 +351,9 @@ def _table(runs: Sequence[dict]) -> html.Div:
     reference = next(i for i, run in enumerate(runs) if run["reference"])
     rows = cmp.compare_many([cmp.Run(r["short"], r["values"], r["invalid"]) for r in runs],
                             reference)
-    body = ([_occupants(rows, runs)] if len(runs) > 1 else []) + [_cards(rows, runs)]
+    energy = energy_view.compare_row(runs, f"cmp-of-{OVERVIEW}")
+    body = (([_occupants(rows, runs)] if len(runs) > 1 else [])
+            + ([energy] if energy is not None else []) + [_cards(rows, runs)])
     pages = [OVERVIEW]
     for region in cmp.REGIONS + (MOTION,):
         region_rows = [r for r in rows if r.item.region == region]

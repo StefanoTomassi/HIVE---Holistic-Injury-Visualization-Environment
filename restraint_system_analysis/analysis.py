@@ -182,6 +182,13 @@ def run_restraint_analysis(files: SimulationFiles,
 
         bundle.extend(quality.build_quality(model, dictionary))
 
+    energy_contacts = []
+    if plan.hbm:
+        from restraint_system_analysis import occupant_energy
+
+        energy_bundle, energy_contacts = occupant_energy.build_occupant_energy(model, dictionary)
+        bundle.extend(energy_bundle)
+
     progress.update(0.15, "Writing Dynasaur object and criteria definitions")
     output_dir = files.resolved_output_dir
     output_dir.mkdir(parents=True, exist_ok=True)
@@ -277,14 +284,31 @@ def run_restraint_analysis(files: SimulationFiles,
         statuses.extend(_neck_and_load_cells(files, model, dictionary, output_dir, derived,
                                              results, statuses))
 
+    crash_start = None
     try:
         from restraint_system_analysis import airbag, run_settings, seatbelt
 
-        run_settings.write_run_settings(run_settings.read_run_settings(
+        settings = run_settings.read_run_settings(
             model.files, belt_dictionary or seatbelt.load_belt_dictionary(), belt_hardware,
-            airbag.read_airbags(model.files)), output_dir)
+            airbag.read_airbags(model.files))
+        crash_start = run_settings.crash_start(settings)
+        run_settings.write_run_settings(settings, output_dir)
     except Exception as error:  # only the Simulation tab needs it
         print(f"Warning: no simulation settings: {type(error).__name__}: {error}")
+    if plan.hbm:
+        from restraint_system_analysis import occupant_energy
+
+        progress.update(0.98, "Splitting the occupant's energy between belt, airbag, seat, ...")
+        try:
+            energy, energy_status = occupant_energy.assess_occupant_energy(
+                results.region_csvs, files.simulation_dir, model, dictionary,
+                belt_dictionary, energy_contacts, output_dir, crash_start)
+            derived.update(energy)
+        except Exception as error:  # optional: report it, keep the other results
+            energy_status = CriterionStatus(
+                occupant_energy.STATUS_NAME, LOADS, False,
+                f"could not compute: {type(error).__name__}: {error}")
+        statuses.append(energy_status)
     results.derived = {name: value for name, (_r, _u, value) in derived.items()}
     results.derived_csv = output_dir / DERIVED_CSV
     write_derived_csv(derived, results.derived_csv)

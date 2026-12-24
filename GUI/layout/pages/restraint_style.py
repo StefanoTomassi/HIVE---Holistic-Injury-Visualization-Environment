@@ -96,6 +96,14 @@ BELT_COLORS = {
     "plateau": "rgba(217, 119, 6, 0.10)",
     "pretension": "rgba(0, 87, 184, 0.08)",
 }
+#: How the occupant was stopped: one colour per contact group, in the order of
+#: ``occupant_energy.groups`` in the belt dictionary (belt, airbags, wheel, floor,
+#: knees, panel, seat, door); the last two are for contacts with their own title.
+OCCUPANT_ENERGY_COLORS = ("#f2a600", "#257de0", "#8a5a2b", "#6a4ce2", "#ee7fac",
+                          "#ec4647", "#00b894", "#7f8c4d", "#17a2b8", "#9c6ade")
+OCCUPANT_ENERGY_LEFT = "#b4b2a9"
+OCCUPANT_ENERGY_OTHER = "#6f6d66"
+OCCUPANT_ENERGY_NOT_ASSIGNED = "#e6e4dd"
 BODY_COLORS = {
     "Spine": "#0173b2",
     "Chest": "#cc78bc",

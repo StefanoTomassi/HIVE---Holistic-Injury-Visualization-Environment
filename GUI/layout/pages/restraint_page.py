@@ -48,6 +48,7 @@ from restraint_system_analysis.airbag import AIRBAG_CSV, read_series_csv
 from restraint_system_analysis.project_results import ANALYSIS_VERSION
 from GUI.layout.pages import restraint_style as style
 from GUI.layout.pages import body_sketches as sketches
+from GUI.layout.pages import energy_view
 from GUI.layout.pages import run_settings_view as settings_view
 from GUI.layout.Plots.signal_plots import find_measurement_pairs, read_csv_data
 from GUI.layout.pages.whiplash_page import SECTION_BUTTON_STYLE, SECTION_DOT_STYLE
@@ -291,6 +292,20 @@ layout = html.Div([
                "is its own group, e.g. 'Head (HIC)' next to 'Brain (DAMAGE)'; a "
                "group is missing when its value could not be assessed. Drag to pan, "
                "scroll on the axis or use the toolbar to zoom."),
+        _heading("How the occupant was stopped", energy_view.HELP, "energy", level=html.H4),
+        html.Div(id="restraint-energy-text"),
+        html.Div([
+            dcc.RadioItems(
+                id="restraint-energy-unit", value=energy_view.KJ, inline=True,
+                inputStyle={"marginRight": "6px", "marginLeft": "12px"},
+                options=[energy_view.KJ, energy_view.PERCENT]),
+            _graph("restraint-energy-graph", height="460px"),
+            html.Details([
+                html.Summary("Show details"),
+                _graph("restraint-energy-window-graph", energy_view.WORK_HELP),
+                html.Div(id="restraint-energy-table"),
+            ], className="mb-3"),
+        ], id="restraint-energy-charts"),
         _heading("Compared with crash-test dummy limits", INDICATIVE_NOTE, "dummy",
                  level=html.H4),
         html.Div(id="restraint-overview-table"),
@@ -2723,6 +2738,30 @@ def register_callbacks(app: Dash) -> None:
         return (message, [_sampling_alert(status),
                           _summary_cards(values, age, invalid, _belt_labels(store))],
                 _ais_figure(values, age), table, _unavailable(status))
+
+    @app.callback(
+        Output("restraint-energy-text", "children"),
+        Output("restraint-energy-window-graph", "figure"),
+        Output("restraint-energy-table", "children"),
+        Output("restraint-energy-charts", "style"),
+        Input(RESTRAINT_RESULTS_STORE_ID, "data"),
+    )
+    def update_energy(store: Optional[dict]):
+        status = _load_status(store)
+        if not status:
+            return None, go.Figure(), None, {"display": "none"}
+        values = _values(status)
+        return (energy_view.sentence(values, status), energy_view.window_figure(values),
+                energy_view.table(values),
+                {} if energy_view.shares(values) else {"display": "none"})
+
+    @app.callback(
+        Output("restraint-energy-graph", "figure"),
+        Input(RESTRAINT_RESULTS_STORE_ID, "data"),
+        Input("restraint-energy-unit", "value"),
+    )
+    def update_energy_stack(store: Optional[dict], unit: str):
+        return energy_view.stack_figure((store or {}).get("output_dir"), unit)
 
     @app.callback(
         Output("restraint-motion-graph", "figure"),

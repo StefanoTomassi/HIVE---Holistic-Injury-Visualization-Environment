@@ -82,7 +82,7 @@
         if (!isTimeChart(gd)) { return []; }
         return gd._fullData.filter(function (t) {
             if (!/^scatter(gl)?$/.test(t.type) || !/lines/.test(t.mode || "") ||
-                    !t.x || !t.y || t.y.length < 10) { return false; }
+                    t.stackgroup || !t.x || !t.y || t.y.length < 10) { return false; }
             var dt = step(t.x);
             return dt > 0 && dt <= MAX_STEP_MS;
         }).map(function (t) { return t.index; });
