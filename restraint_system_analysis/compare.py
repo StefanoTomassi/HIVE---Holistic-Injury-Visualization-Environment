@@ -26,10 +26,10 @@ MIXED = "mixed"          # a body region with better and worse values
 #: kinds of value
 RISK, LOWER_IS_BETTER, PASS_FAIL, DESCRIPTIVE = "risk", "lower", "pass", "info"
 
-HEAD, NECK, THORAX, LOWER, SPINE, BELT, AIRBAG, QUALITY = (
-    "Head", "Neck", "Chest", "Lower body", "Spine", "Seatbelt", "Airbags",
+HEAD, NECK, THORAX, SPINE, LOWER, BELT, AIRBAG, QUALITY = (
+    "Head", "Neck", "Chest", "Spine", "Lower body", "Seatbelt", "Airbags",
     "Simulation quality")
-REGIONS = (HEAD, NECK, THORAX, LOWER, SPINE, BELT, AIRBAG, QUALITY)
+REGIONS = (HEAD, NECK, THORAX, SPINE, LOWER, BELT, AIRBAG, QUALITY)
 #: The values shown first on the compare page, the others open with their region.
 MAIN_VALUES = re.compile(
     r"HIC15|BrIC|Nij|NIC_max|thorax_risk_AIS3\+_\d+YO|chest_deflection_max|"

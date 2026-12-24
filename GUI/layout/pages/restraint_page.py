@@ -83,8 +83,8 @@ SECTION_IDS = {
     HEAD: "restraint-head-section",
     NECK: "restraint-neck-section",
     THORAX: "restraint-thorax-section",
-    LOWER: "restraint-lower-section",
     SPINE: "restraint-spine-section",
+    LOWER: "restraint-lower-section",
     BELT: "restraint-belt-section",
     AIRBAG: "restraint-airbag-section",
     QUALITY: "restraint-quality-section",
@@ -97,8 +97,8 @@ SECTION_LABELS = {
     HEAD: "Head",
     NECK: "Neck",
     THORAX: "Chest",
-    LOWER: "Lower body",
     SPINE: "Spine",
+    LOWER: "Lower body",
     BELT: "Seatbelt",
     AIRBAG: "Airbags",
     QUALITY: "Simulation quality",
@@ -394,6 +394,14 @@ layout = html.Div([
                "the model (*PARAMETER AGE).", sketch="ribs"),
     ], id=SECTION_IDS[THORAX], style={"display": "none"}),
     html.Div([
+        _heading("Spine", "", "spine", tip_id="restraint-spine-plain"),
+        html.Div(id="restraint-spine-metrics"),
+        _graph("restraint-spine-graph",
+               "Force through each disc of the upper/middle back (thoracic spine). "
+               "Positive: the spine is pulled apart, negative: it is compressed. There "
+               "is no injury limit for these forces in the human body model.", sketch="spine"),
+    ], id=SECTION_IDS[SPINE], style={"display": "none"}),
+    html.Div([
         _heading("Lower body", "", "lower", tip_id="restraint-lower-plain"),
         html.Div(id="restraint-lower-metrics"),
         _graph("restraint-lower-pelvis-graph",
@@ -417,14 +425,6 @@ layout = html.Div([
                "the VIVA+ post-processing (92_Strain_Cortical_Bones.def). The femur "
                "fracture risk uses the bar value (Schubert 2021).", sketch="bones"),
     ], id=SECTION_IDS[LOWER], style={"display": "none"}),
-    html.Div([
-        _heading("Spine", "", "spine", tip_id="restraint-spine-plain"),
-        html.Div(id="restraint-spine-metrics"),
-        _graph("restraint-spine-graph",
-               "Force through each disc of the upper/middle back (thoracic spine). "
-               "Positive: the spine is pulled apart, negative: it is compressed. There "
-               "is no injury limit for these forces in the human body model.", sketch="spine"),
-    ], id=SECTION_IDS[SPINE], style={"display": "none"}),
     html.Div([
         _heading("Seatbelt", "", "belt", tip_id="restraint-belt-plain"),
         html.Div(id="restraint-belt-metrics"),
