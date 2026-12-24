@@ -1,71 +1,26 @@
 {
- "title": "STEP 2 - REFERENCE: settle 0-150, rest 150-200, crash 200-500 ms in ONE run",
- "main_file": "ref_main.key",
+ "title": "Example run: VIVA+ 50M in the generic cockpit, frontal crash at 65 km/h",
+ "main_file": "main.key",
  "notes": [
-  ">>> 29 Nov 2026: COMBINED run of the supervisor's suggestions",
-  "(previous 450 ms reference = run_2129777/, older = run_2104316/):",
-  "- DV 40 km/h and shoulder load limiter 6/9 kN (cockpit_ref.key)",
-  "- crash start 150 -> 200 ms: 50 ms rest after the settle, same timeline",
-  "as 00_settle (150) + 01_crash (50 rest + 300 crash) = 500 ms",
-  "- global damping 0.19942 from 0 to 200 ms, off at crash start",
-  "WHAT THIS RUN DOES",
-  "The same settling and the same crash as steps 0 and 1, but in one single",
-  "run without any dynain hand-over: gravity settles the occupant during the",
-  "first 150 ms, then the crash starts at t = 150 ms.",
-  "Purpose: compare with 01_crash (its time + 150 ms). If both agree, the",
-  "dynain hand-over is good and can be used for the 200+ DOE runs.",
-  "This run is done once only; it is not part of the DOE.",
-  "Same model as Examples/Example_front_M50/Example_main_front.key.",
-  "Differences are marked with  $ >>>  below.",
-  "Run from inside this folder (all paths are relative to it).",
-  "--- occupant: VIVA+ 50M (unchanged from the example, same transformation)",
-  ">>> vivaplus-50M_out.key (in runs/common) = original wrapper, only change:",
-  "node histories every 0.1 ms instead of 1 ms (valid injury filtering)",
-  ">>> cockpit parameters with FTRIGG = 210 (= 200 + 10). This file includes",
-  "Generic_cockpit_R12_50M_ref.key = cockpit with pulse and intrusion",
-  "curves shifted by 200 ms (made by tools/make_reference.py, TOFF = 200).",
-  "--- contacts occupant <-> interior (original file, unchanged)",
-  "--- VIVA+ recommended control cards (original file, unchanged)",
-  ">>> gravity, ramped 0 -> 0.00981 mm/ms^2 in 10 ms (supervisor's keywords)",
-  ">>> 17 Nov: hold hands (carpal bones, 6 DOF) and head (no rotation) during",
-  "settling; released at 150 ms (DEATH in the file) = end of the settle,",
-  "start of the 50 ms rest (29 Nov; was crash start), as in 01_crash.",
-  ">>> 17 Nov: hands + forearms to steering wheel contact (the example has none)",
-  ">>> load cells: upper neck, lumbar (L2), femur left/right -> secforc",
-  "--- 4 helper nodes of the example (\"moving coordinate system\").",
-  ">>> their *INITIAL_VELOCITY_NODE is removed (it cannot start at 150 ms).",
-  ">>> 29 Nov 2026: global mass damping (supervisor's value 0.19942) during the",
-  "settle AND the rest (0-200 ms), as in 00_settle + the 01_crash rest phase.",
-  "Switched OFF at crash start: *DAMPING_GLOBAL damps ABSOLUTE velocity, and",
-  "in the crash the whole car moves, so damping then would brake the",
-  "occupant against the ground.",
-  "Curve 9300050: damping = SFO * value -> 0.19942 up to 200 ms, 0 from",
-  "200.1 ms on (the pulse starts at 200 ms).",
-  ">>> end time: 150 ms settle + 50 ms rest + 300 ms crash = 500 ms",
-  "(29 Nov; was 150 + 300 = 450)",
-  ">>> restart files: one d3dump every 100 000 cycles (about every 30 ms).",
-  "Needed only if the job hits the time limit -> then use restart_ref.sh",
-  ">>> seatbelt forces to binout (for HIVE)",
-  ">>> airbag volume, pressure and gas inflow to binout. Used to check that the",
-  "driver airbag really inflates after its trigger (now 210 ms; the manual does",
-  "not say whether its gas-flow curve is shifted to the trigger time)."
+  "0 - 50 ms: rest, no crash pulse.",
+  "50 - 230 ms: frontal crash. Crash time = output time - 50 ms."
  ],
  "facts": [
   {
    "group": "Crash and timing",
    "label": "Crash pulse starts at",
-   "value": "200 ms",
-   "meaning": "First time the pulse-shape curve leaves zero: the car body starts to decelerate (SFA\u00b7(value+OFFA), so a shifted copy shows its shift).",
+   "value": "50 ms",
+   "meaning": "First time the pulse-shape curve leaves zero: the car body starts to decelerate (SFA·(value+OFFA), so a shifted copy shows its shift).",
    "source": "curve 'Frontal Avergage pulse shape'",
-   "number": 200.0
+   "number": 50.0
   },
   {
    "group": "Crash and timing",
    "label": "Speed change of the crash (delta-v)",
-   "value": "40 km/h",
-   "meaning": "Car body velocity change: DVX = -(DV/3.6)\u00b7cos(PDOF_H) m/s drives *BOUNDARY_PRESCRIBED_MOTION_RIGID_LOCAL_ID 'BIW x-transl' with the pulse curve.",
+   "value": "65 km/h",
+   "meaning": "Car body velocity change: DVX = -(DV/3.6)·cos(PDOF_H) m/s drives *BOUNDARY_PRESCRIBED_MOTION_RIGID_LOCAL_ID 'BIW x-transl' with the pulse curve.",
    "source": "*PARAMETER DV",
-   "number": 40.0
+   "number": 65.0
   },
   {
    "group": "Crash and timing",
@@ -87,7 +42,7 @@
    "group": "Crash and timing",
    "label": "Side impact pulse (0 = frontal, 1 = lateral)",
    "value": "0",
-   "meaning": "Selects the pulse curve: PULSE = 9990001 + 100\u00b7LAT_IMP.",
+   "meaning": "Selects the pulse curve: PULSE = 9990001 + 100·LAT_IMP.",
    "source": "*PARAMETER LAT_IMP",
    "number": 0.0
   },
@@ -110,7 +65,7 @@
   {
    "group": "Crash and timing",
    "label": "Intrusion scale: instrument panel / floor",
-   "value": "100 / 200",
+   "value": "43.14 / 63.04",
    "meaning": "Scale (SF) of the prescribed intrusion motion of the IP (part 1000921) and floor (part 1000400).",
    "source": "*PARAMETER INTRIPL, INTRFL",
    "number": null
@@ -119,38 +74,30 @@
    "group": "Crash and timing",
    "label": "Side intrusion scale",
    "value": "1.2",
-   "meaning": "Sint_mag = S_dyn_sf\u00b7S_st_int scales the side intrusion curves (lateral load case).",
+   "meaning": "Sint_mag = S_dyn_sf·S_st_int scales the side intrusion curves (lateral load case).",
    "source": "*PARAMETER S_dyn_sf",
    "number": 1.2
   },
   {
    "group": "Crash and timing",
    "label": "Simulated time",
-   "value": "500 ms",
+   "value": "230 ms",
    "meaning": "How long the simulation runs.",
    "source": "*CONTROL_TERMINATION ENDTIM",
-   "number": 500.0
+   "number": 230.0
   },
   {
    "group": "Crash and timing",
    "label": "Gravity",
-   "value": "1.00 g along z, full after 10 ms",
-   "meaning": "Body load on the whole model (mm/ms\u00b2 taken as model units).",
+   "value": "1.00 g along z",
+   "meaning": "Body load on the whole model (mm/ms² taken as model units).",
    "source": "*LOAD_BODY_Z curve 10000",
    "number": 1.0003416049313476
   },
   {
-   "group": "Crash and timing",
-   "label": "Global mass damping",
-   "value": "Settle + rest global damping, off at crash start: max 0.1994, zero from 200.1 ms",
-   "meaning": "Damping of the absolute velocity of every node; usually only while the occupant settles.",
-   "source": "*DAMPING_GLOBAL",
-   "number": 0.19942
-  },
-  {
    "group": "Seatbelt",
    "label": "Shoulder load limiter setting: first / second level",
-   "value": "6 / 9 kN",
+   "value": "2 / 3 kN",
    "meaning": "BELTLL1 = ordinate scale of curve 'Shoulder force limiter loading'; BELTLSC = BELTLL2/BELTLL1 is its last point at 500 mm pay-out.",
    "source": "*PARAMETER BELTLL1, BELTLL2",
    "number": null
@@ -166,18 +113,18 @@
   {
    "group": "Seatbelt",
    "label": "Frontal restraint trigger time",
-   "value": "210 ms",
+   "value": "60 ms",
    "meaning": "Time of the belt sensor (*ELEMENT_SEATBELT_SENSOR) and *SENSOR_SWITCH 1000005; TRIGGp = FTRIGG + 3 ms switches sensor 1000004.",
    "source": "*PARAMETER FTRIGG",
-   "number": 210.0
+   "number": 60.0
   },
   {
    "group": "Seatbelt",
    "label": "Side restraint trigger time",
-   "value": "1000 ms (after the end: not reached)",
+   "value": "1050 ms (after the end: not reached)",
    "meaning": "Time of the side belt sensor and *SENSOR_SWITCH 1000103 (side airbag); later than the end time = not fired.",
    "source": "*PARAMETER S_TRIGG",
-   "number": 1000.0
+   "number": 1050.0
   },
   {
    "group": "Seatbelt",
@@ -190,7 +137,7 @@
   {
    "group": "Seatbelt",
    "label": "Load limiter level: Belt - Lap force limiter",
-   "value": "3.60 kN \u2192 8.00 kN",
+   "value": "3.60 kN → 8.00 kN",
    "meaning": "Force at which the belt starts paying out (first knee of the loading curve), then its highest level.",
    "source": "discrete 1039401 loading curve",
    "number": 3.6
@@ -198,18 +145,18 @@
   {
    "group": "Seatbelt",
    "label": "Load limiter level: Belt - Shoulder Force limiter",
-   "value": "6.00 kN \u2192 9.00 kN",
+   "value": "2.00 kN → 3.00 kN",
    "meaning": "Force at which the belt starts paying out (first knee of the loading curve), then its highest level.",
    "source": "discrete 1039404 loading curve",
-   "number": 6.0
+   "number": 2.0
   },
   {
    "group": "Seatbelt",
    "label": "Pretensioner fires at",
-   "value": "210 ms",
+   "value": "60 ms",
    "meaning": "Earliest time sensor of a pretensioner plus its delay.",
    "source": "*ELEMENT_SEATBELT_PRETENSIONER / _SENSOR",
-   "number": 210.0
+   "number": 60.0
   },
   {
    "group": "Airbags and interior",
@@ -263,14 +210,14 @@
    "group": "Airbags and interior",
    "label": "Steering wheel rim force",
    "value": "4 kN",
-   "meaning": "RIMSCAL = (RIMFRC/3)\u00b778.1 scales curve 'Steering wheel deformation'.",
+   "meaning": "RIMSCAL = (RIMFRC/3)·78.1 scales curve 'Steering wheel deformation'.",
    "source": "*PARAMETER RIMFRC",
    "number": 4.0
   },
   {
    "group": "Airbags and interior",
    "label": "Steering wheel angle / shift",
-   "value": "19 deg / -40 mm",
+   "value": "25 deg / -40 mm",
    "meaning": "ROTATE and TRANSL of the steering wheel transformation.",
    "source": "*PARAMETER STWANGLE, STWTRANS",
    "number": null
@@ -302,15 +249,15 @@
   {
    "group": "Run and outputs",
    "label": "Mass scaling",
-   "value": "on: time step \u2265 0.0002997 ms",
-   "meaning": "Mass added to small elements so the time step stays at TSSFAC \u00d7 |DT2MS| (LS-DYNA manual, *CONTROL_TIMESTEP).",
+   "value": "on: time step ≥ 0.0002997 ms",
+   "meaning": "Mass added to small elements so the time step stays at TSSFAC × |DT2MS| (LS-DYNA manual, *CONTROL_TIMESTEP).",
    "source": "*CONTROL_TIMESTEP TSSFAC 0.9, DT2MS -0.000333",
    "number": 0.0002997
   },
   {
    "group": "Run and outputs",
    "label": "Output intervals (ms)",
-   "value": "nodout 0.1, secforc 0.1, abstat 0.1, sbtout 0.1, rcforc 1, deforc 1, jntforc 1, rbdout 2, d3plot 2",
+   "value": "nodout 0.1, secforc 0.1, abstat 0.1, sbtout 0.1, rcforc 0.1, deforc 0.1, jntforc 0.1, rbdout 2, d3plot 2",
    "meaning": "Time between two saved values in each output file; injury filters need 0.1 ms (SAE J211) for nodout.",
    "source": "*DATABASE_<file> DT",
    "number": null
@@ -322,21 +269,21 @@
    "value": 1.0,
    "expression": "",
    "comment": "",
-   "file": "vivaplus-50M_out.key"
+   "file": "vivaplus-50M-settled.key"
   },
   {
    "name": "AGE",
    "value": 50.0,
    "expression": "",
    "comment": "",
-   "file": "vivaplus-50M_out.key"
+   "file": "vivaplus-50M-settled.key"
   },
   {
    "name": "STANDING",
    "value": 0.0,
    "expression": "",
    "comment": "",
-   "file": "vivaplus-50M_out.key"
+   "file": "vivaplus-50M-settled.key"
   },
   {
    "name": "HE_DENS",
@@ -753,1067 +700,1158 @@
   },
   {
    "name": "MSSCL",
-   "value": 0.0,
+   "value": 2.0,
    "expression": "",
    "comment": "",
-   "file": "vivaplus-91-output-settings_hbm.k"
+   "file": "vivaplus-91-output-settings.k"
   },
   {
    "name": "DT_FORCE",
-   "value": 1.0,
+   "value": 0.1,
    "expression": "",
    "comment": "Set Output Frequencies",
-   "file": "vivaplus-91-output-settings_hbm.k"
+   "file": "vivaplus-91-output-settings.k"
   },
   {
    "name": "DT_NODEH",
    "value": 0.1,
    "expression": "",
-   "comment": ">>> was 1.0",
-   "file": "vivaplus-91-output-settings_hbm.k"
+   "comment": "",
+   "file": "vivaplus-91-output-settings.k"
   },
   {
    "name": "DT_ELEM",
    "value": 2.0,
    "expression": "",
    "comment": "",
-   "file": "vivaplus-91-output-settings_hbm.k"
+   "file": "vivaplus-91-output-settings.k"
   },
   {
    "name": "DT_ANIM",
    "value": 2.0,
    "expression": "",
    "comment": "",
-   "file": "vivaplus-91-output-settings_hbm.k"
+   "file": "vivaplus-91-output-settings.k"
   },
   {
    "name": "HE_ELOUT",
    "value": 1.0,
    "expression": "",
    "comment": "Set to 1 if element output should be provided for the respective body region",
-   "file": "vivaplus-91-output-settings_hbm.k"
+   "file": "vivaplus-91-output-settings.k"
   },
   {
    "name": "NE_ELOUT",
    "value": 1.0,
    "expression": "",
-   "comment": ">>> was 0: neck vertebra cortical shells (set 20000) for HIVE neck bone strain",
-   "file": "vivaplus-91-output-settings_hbm.k"
+   "comment": "",
+   "file": "vivaplus-91-output-settings.k"
   },
   {
    "name": "UX_ELOUT",
-   "value": 0.0,
+   "value": 1.0,
    "expression": "",
    "comment": "",
-   "file": "vivaplus-91-output-settings_hbm.k"
+   "file": "vivaplus-91-output-settings.k"
   },
   {
    "name": "TX_ELOUT",
    "value": 1.0,
    "expression": "",
    "comment": "",
-   "file": "vivaplus-91-output-settings_hbm.k"
+   "file": "vivaplus-91-output-settings.k"
   },
   {
    "name": "PE_ELOUT",
    "value": 1.0,
    "expression": "",
-   "comment": ">>> was 0: pelvis cortical shells (set 60000) for HIVE pelvis bone strain.\n>>> With HE, NE, TX, PE = 1 the shell set is 9246100 (defined in\n>>> vivaplus-92-outputs-elements.k: sets 20000+40000+60000+10000).",
-   "file": "vivaplus-91-output-settings_hbm.k"
+   "comment": "",
+   "file": "vivaplus-91-output-settings.k"
   },
   {
    "name": "LX_ELOUT",
    "value": 1.0,
    "expression": "",
    "comment": "",
-   "file": "vivaplus-91-output-settings_hbm.k"
+   "file": "vivaplus-91-output-settings.k"
+  },
+  {
+   "name": "DT_RSTR",
+   "value": 0.1,
+   "expression": "",
+   "comment": "Set Output Frequencies",
+   "file": "vivaplus-94-custom-outputs-settings.k"
+  },
+  {
+   "name": "DT_SECT",
+   "value": 0.1,
+   "expression": "",
+   "comment": "",
+   "file": "vivaplus-94-custom-outputs-settings.k"
+  },
+  {
+   "name": "DV",
+   "value": 65.0,
+   "expression": "",
+   "comment": "delta-V (km/h)",
+   "file": "inputs.k"
+  },
+  {
+   "name": "DUR",
+   "value": 100.0,
+   "expression": "",
+   "comment": "pulse duration (ms)",
+   "file": "inputs.k"
+  },
+  {
+   "name": "BELTLL1",
+   "value": 2.0,
+   "expression": "",
+   "comment": "shoulder load limiter, first level (kN)",
+   "file": "inputs.k"
+  },
+  {
+   "name": "PTFORCE",
+   "value": 1.0,
+   "expression": "",
+   "comment": "pretensioner force scale (-)",
+   "file": "inputs.k"
+  },
+  {
+   "name": "PTTRIG0",
+   "value": 10.0,
+   "expression": "",
+   "comment": "pretensioner / retractor lock trigger, ms after pulse start",
+   "file": "inputs.k"
+  },
+  {
+   "name": "SLIPFRC",
+   "value": 0.02,
+   "expression": "",
+   "comment": "D-ring slip ring friction (-)",
+   "file": "inputs.k"
+  },
+  {
+   "name": "B2OFRC",
+   "value": 0.2,
+   "expression": "",
+   "comment": "belt to occupant friction (-)",
+   "file": "inputs.k"
+  },
+  {
+   "name": "FTRIG0",
+   "value": 10.0,
+   "expression": "",
+   "comment": "trigger, ms after pulse start",
+   "file": "inputs.k"
+  },
+  {
+   "name": "DABRAD",
+   "value": 350.0,
+   "expression": "",
+   "comment": "radius (mm)",
+   "file": "inputs.k"
+  },
+  {
+   "name": "DABPRES",
+   "value": 1.4,
+   "expression": "",
+   "comment": "pressure (bar)",
+   "file": "inputs.k"
+  },
+  {
+   "name": "DABVENT",
+   "value": 0.65,
+   "expression": "",
+   "comment": "vent hole area scale (-)",
+   "file": "inputs.k"
+  },
+  {
+   "name": "A2OFRC",
+   "value": 0.2,
+   "expression": "",
+   "comment": "airbag (DAB, IC, SAB) to occupant friction (-)",
+   "file": "inputs.k"
+  },
+  {
+   "name": "S2OFRC",
+   "value": 0.2,
+   "expression": "",
+   "comment": "seat to occupant friction (-)",
+   "file": "inputs.k"
+  },
+  {
+   "name": "KNEEFRC",
+   "value": 5.0,
+   "expression": "",
+   "comment": "knee to IP force at 100 mm (kN)",
+   "file": "inputs.k"
+  },
+  {
+   "name": "IP2OFRC",
+   "value": 0.2,
+   "expression": "",
+   "comment": "knee to IP friction (-)",
+   "file": "inputs.k"
+  },
+  {
+   "name": "STWCOMP",
+   "value": 6.5,
+   "expression": "",
+   "comment": "column collapse force (kN)",
+   "file": "inputs.k"
+  },
+  {
+   "name": "RIMFRC",
+   "value": 4.0,
+   "expression": "",
+   "comment": "lower rim deformation force (kN)",
+   "file": "inputs.k"
+  },
+  {
+   "name": "STWANGLE",
+   "value": 25.0,
+   "expression": "",
+   "comment": "wheel angle (deg)",
+   "file": "inputs.k"
+  },
+  {
+   "name": "STWTRANS",
+   "value": -40.0,
+   "expression": "",
+   "comment": "wheel longitudinal position (mm)",
+   "file": "inputs.k"
   },
   {
    "name": "LAT_IMP",
    "value": 0.0,
    "expression": "",
    "comment": "",
-   "file": "cockpit_ref.key"
-  },
-  {
-   "name": "DV",
-   "value": 40.0,
-   "expression": "",
-   "comment": ">>> 29 Nov: DV 70 -> 40 km/h",
-   "file": "cockpit_ref.key"
-  },
-  {
-   "name": "DUR",
-   "value": 100.0,
-   "expression": "",
-   "comment": "",
-   "file": "cockpit_ref.key"
+   "file": "Generic_cockpit_front_50M_crash.key"
   },
   {
    "name": "PDOF_H",
    "value": 1.0,
    "expression": "",
    "comment": "",
-   "file": "cockpit_ref.key"
+   "file": "Generic_cockpit_front_50M_crash.key"
   },
   {
    "name": "PDOF_V",
    "value": 0.1,
    "expression": "",
    "comment": "",
-   "file": "cockpit_ref.key"
+   "file": "Generic_cockpit_front_50M_crash.key"
   },
   {
    "name": "EV1",
    "value": 3.01,
    "expression": "",
    "comment": "",
-   "file": "cockpit_ref.key"
+   "file": "Generic_cockpit_front_50M_crash.key"
   },
   {
    "name": "EV2",
    "value": 0.01,
    "expression": "",
    "comment": "",
-   "file": "cockpit_ref.key"
+   "file": "Generic_cockpit_front_50M_crash.key"
   },
   {
    "name": "EV3",
    "value": 0.01,
    "expression": "",
    "comment": "",
-   "file": "cockpit_ref.key"
+   "file": "Generic_cockpit_front_50M_crash.key"
   },
   {
    "name": "EV4",
    "value": 0.01,
    "expression": "",
    "comment": "",
-   "file": "cockpit_ref.key"
+   "file": "Generic_cockpit_front_50M_crash.key"
   },
   {
    "name": "EV6",
    "value": 0.01,
    "expression": "",
    "comment": "",
-   "file": "cockpit_ref.key"
-  },
-  {
-   "name": "BELTLL1",
-   "value": 6.0,
-   "expression": "",
-   "comment": ">>> 29 Nov: shoulder load limiter x1.5 (4/6 -> 6/9 kN), same curve shape",
-   "file": "cockpit_ref.key"
-  },
-  {
-   "name": "BELTLL2",
-   "value": 9.0,
-   "expression": "",
-   "comment": "",
-   "file": "cockpit_ref.key"
-  },
-  {
-   "name": "PTFORCE",
-   "value": 1.0,
-   "expression": "",
-   "comment": "",
-   "file": "cockpit_ref.key"
+   "file": "Generic_cockpit_front_50M_crash.key"
   },
   {
    "name": "YAWSF",
    "value": 1e-10,
    "expression": "",
    "comment": "",
-   "file": "cockpit_ref.key"
+   "file": "Generic_cockpit_front_50M_crash.key"
   },
   {
    "name": "PITCHSF",
    "value": 1e-10,
    "expression": "",
    "comment": "",
-   "file": "cockpit_ref.key"
+   "file": "Generic_cockpit_front_50M_crash.key"
   },
   {
    "name": "ROLLSF",
    "value": 1e-11,
    "expression": "",
    "comment": "",
-   "file": "cockpit_ref.key"
-  },
-  {
-   "name": "FTRIGG",
-   "value": 210.0,
-   "expression": "",
-   "comment": ">>> 29 Nov: 160 -> 210 (crash start 200 ms)",
-   "file": "cockpit_ref.key"
-  },
-  {
-   "name": "INTRIPL",
-   "value": 100.0,
-   "expression": "",
-   "comment": "",
-   "file": "cockpit_ref.key"
-  },
-  {
-   "name": "INTRFL",
-   "value": 200.0,
-   "expression": "",
-   "comment": "",
-   "file": "cockpit_ref.key"
-  },
-  {
-   "name": "KNEEFRC",
-   "value": 5.0,
-   "expression": "",
-   "comment": "",
-   "file": "cockpit_ref.key"
-  },
-  {
-   "name": "B2OFRC",
-   "value": 0.2,
-   "expression": "",
-   "comment": "",
-   "file": "cockpit_ref.key"
-  },
-  {
-   "name": "S2OFRC",
-   "value": 0.2,
-   "expression": "",
-   "comment": "",
-   "file": "cockpit_ref.key"
-  },
-  {
-   "name": "IP2OFRC",
-   "value": 0.2,
-   "expression": "",
-   "comment": "",
-   "file": "cockpit_ref.key"
-  },
-  {
-   "name": "A2OFRC",
-   "value": 0.2,
-   "expression": "",
-   "comment": "",
-   "file": "cockpit_ref.key"
+   "file": "Generic_cockpit_front_50M_crash.key"
   },
   {
    "name": "D2OFRC",
    "value": 0.2,
    "expression": "",
    "comment": "",
-   "file": "cockpit_ref.key"
+   "file": "Generic_cockpit_front_50M_crash.key"
   },
   {
    "name": "SINTR_V1",
    "value": 0.0,
    "expression": "",
    "comment": "",
-   "file": "cockpit_ref.key"
+   "file": "Generic_cockpit_front_50M_crash.key"
   },
   {
    "name": "SINTR_V2",
    "value": 0.43,
    "expression": "",
    "comment": "",
-   "file": "cockpit_ref.key"
+   "file": "Generic_cockpit_front_50M_crash.key"
   },
   {
    "name": "SINTR_V3",
    "value": 0.86,
    "expression": "",
    "comment": "",
-   "file": "cockpit_ref.key"
+   "file": "Generic_cockpit_front_50M_crash.key"
   },
   {
    "name": "SINTR_V4",
    "value": 0.96,
    "expression": "",
    "comment": "",
-   "file": "cockpit_ref.key"
+   "file": "Generic_cockpit_front_50M_crash.key"
   },
   {
    "name": "SINTR_V5",
    "value": 0.88,
    "expression": "",
    "comment": "",
-   "file": "cockpit_ref.key"
+   "file": "Generic_cockpit_front_50M_crash.key"
   },
   {
    "name": "SINTR_V6",
    "value": 0.68,
    "expression": "",
    "comment": "",
-   "file": "cockpit_ref.key"
+   "file": "Generic_cockpit_front_50M_crash.key"
   },
   {
    "name": "SINTR_V7",
    "value": 0.57,
    "expression": "",
    "comment": "",
-   "file": "cockpit_ref.key"
+   "file": "Generic_cockpit_front_50M_crash.key"
   },
   {
    "name": "SINTR_V8",
    "value": 0.47,
    "expression": "",
    "comment": "",
-   "file": "cockpit_ref.key"
+   "file": "Generic_cockpit_front_50M_crash.key"
   },
   {
    "name": "SINTR_V9",
    "value": 0.32,
    "expression": "",
    "comment": "",
-   "file": "cockpit_ref.key"
+   "file": "Generic_cockpit_front_50M_crash.key"
   },
   {
    "name": "SINTR_H1",
    "value": 1.0,
    "expression": "",
    "comment": "",
-   "file": "cockpit_ref.key"
+   "file": "Generic_cockpit_front_50M_crash.key"
   },
   {
    "name": "SINTR_H2",
    "value": 0.9,
    "expression": "",
    "comment": "",
-   "file": "cockpit_ref.key"
+   "file": "Generic_cockpit_front_50M_crash.key"
   },
   {
    "name": "SINTR_H3",
    "value": 0.7,
    "expression": "",
    "comment": "",
-   "file": "cockpit_ref.key"
+   "file": "Generic_cockpit_front_50M_crash.key"
   },
   {
    "name": "SINTR_H4",
    "value": 0.5,
    "expression": "",
    "comment": "",
-   "file": "cockpit_ref.key"
+   "file": "Generic_cockpit_front_50M_crash.key"
   },
   {
    "name": "SINTR_H5",
    "value": 0.3,
    "expression": "",
    "comment": "",
-   "file": "cockpit_ref.key"
+   "file": "Generic_cockpit_front_50M_crash.key"
   },
   {
    "name": "SINTR_H6",
    "value": 0.2,
    "expression": "",
    "comment": "",
-   "file": "cockpit_ref.key"
+   "file": "Generic_cockpit_front_50M_crash.key"
   },
   {
    "name": "SINTR_H7",
    "value": 0.1,
    "expression": "",
    "comment": "",
-   "file": "cockpit_ref.key"
+   "file": "Generic_cockpit_front_50M_crash.key"
   },
   {
-   "name": "S_TRIGG",
+   "name": "S_TRIG0",
    "value": 1000.0,
    "expression": "",
-   "comment": "",
-   "file": "cockpit_ref.key"
+   "comment": "side airbag / curtain trigger, ms after pulse start",
+   "file": "Generic_cockpit_front_50M_crash.key"
+  },
+  {
+   "name": "TREST",
+   "value": 50.0,
+   "expression": "",
+   "comment": "rest phase before the pulse (ms)",
+   "file": "Generic_cockpit_front_50M_crash.key"
+  },
+  {
+   "name": "IPTHK",
+   "value": 3.0,
+   "expression": "",
+   "comment": "thickness of the upper instrument panel (mm)",
+   "file": "Generic_cockpit_front_50M_crash.key"
   },
   {
    "name": "S_DYN_SF",
    "value": 1.2,
    "expression": "",
    "comment": "",
-   "file": "cockpit_ref.key"
+   "file": "Generic_cockpit_front_50M_crash.key"
   },
   {
    "name": "S_ST_INT",
    "value": 1.0,
    "expression": "",
    "comment": "",
-   "file": "cockpit_ref.key"
+   "file": "Generic_cockpit_front_50M_crash.key"
   },
   {
    "name": "SAB_PRES",
    "value": 1.5,
    "expression": "",
    "comment": "",
-   "file": "cockpit_ref.key"
+   "file": "Generic_cockpit_front_50M_crash.key"
   },
   {
    "name": "SAB_DH",
    "value": 0.1,
    "expression": "",
    "comment": "",
-   "file": "cockpit_ref.key"
+   "file": "Generic_cockpit_front_50M_crash.key"
   },
   {
    "name": "SAB_DW",
    "value": 0.1,
    "expression": "",
    "comment": "",
-   "file": "cockpit_ref.key"
+   "file": "Generic_cockpit_front_50M_crash.key"
   },
   {
    "name": "DOORFRC",
    "value": 14.5,
    "expression": "",
    "comment": "",
-   "file": "cockpit_ref.key"
-  },
-  {
-   "name": "STWCOMP",
-   "value": 6.5,
-   "expression": "",
-   "comment": "",
-   "file": "cockpit_ref.key"
+   "file": "Generic_cockpit_front_50M_crash.key"
   },
   {
    "name": "STWSTRK",
    "value": 70.0,
    "expression": "",
    "comment": "",
-   "file": "cockpit_ref.key"
+   "file": "Generic_cockpit_front_50M_crash.key"
   },
   {
-   "name": "STWANGLE",
-   "value": 19.0,
-   "expression": "",
-   "comment": "",
-   "file": "cockpit_ref.key"
+   "name": "FTRIGG",
+   "value": 60.0,
+   "expression": "FTRIG0+TREST",
+   "comment": "trigger times and curve shift for the rest phase",
+   "file": "Generic_cockpit_front_50M_crash.key"
   },
   {
-   "name": "STWTRANS",
-   "value": -40.0,
-   "expression": "",
+   "name": "PTTRIGG",
+   "value": 60.0,
+   "expression": "PTTRIG0+TREST",
    "comment": "",
-   "file": "cockpit_ref.key"
+   "file": "Generic_cockpit_front_50M_crash.key"
   },
   {
-   "name": "RIMFRC",
-   "value": 4.0,
-   "expression": "",
+   "name": "S_TRIGG",
+   "value": 1050.0,
+   "expression": "S_TRIG0+TREST",
    "comment": "",
-   "file": "cockpit_ref.key"
+   "file": "Generic_cockpit_front_50M_crash.key"
   },
   {
-   "name": "DABRAD",
-   "value": 350.0,
-   "expression": "",
+   "name": "TSHD",
+   "value": 0.5,
+   "expression": "TREST/DUR",
    "comment": "",
-   "file": "cockpit_ref.key"
+   "file": "Generic_cockpit_front_50M_crash.key"
   },
   {
-   "name": "DABPRES",
-   "value": 1.4,
-   "expression": "",
-   "comment": "",
-   "file": "cockpit_ref.key"
+   "name": "BELTLL2",
+   "value": 3.0,
+   "expression": "1.5*BELTLL1",
+   "comment": "belt load limiter second level tied to the first",
+   "file": "Generic_cockpit_front_50M_crash.key"
   },
   {
-   "name": "SLIPFRC",
-   "value": 0.2,
-   "expression": "",
+   "name": "INTRIPL",
+   "value": 43.1376348220546,
+   "expression": "126.6/(1.0+EXP(5.47-0.074*DV))",
+   "comment": "intrusions from DV",
+   "file": "Generic_cockpit_front_50M_crash.key"
+  },
+  {
+   "name": "INTRFL",
+   "value": 63.03504633193498,
+   "expression": "140.8/(1.0+EXP(5.15-0.076*DV))",
    "comment": "",
-   "file": "cockpit_ref.key"
+   "file": "Generic_cockpit_front_50M_crash.key"
   },
   {
    "name": "DVX",
-   "value": -11.109418735021016,
+   "value": -18.05280550690915,
    "expression": "-(DV/3.6)*COS(3.1415927*PDOF_H/180.0)+1E-7",
    "comment": "",
-   "file": "cockpit_ref.key"
+   "file": "Generic_cockpit_front_50M_crash.key"
   },
   {
    "name": "DVY",
-   "value": 0.1939157299453192,
+   "value": 0.3151129986611437,
    "expression": "(DV/3.6)*SIN(3.1415927*PDOF_H/180.0)+1E-7",
    "comment": "",
-   "file": "cockpit_ref.key"
+   "file": "Generic_cockpit_front_50M_crash.key"
   },
   {
    "name": "DVZ",
-   "value": -0.01939243768535242,
+   "value": -0.03151277373869767,
    "expression": "-(DV/3.6)*SIN(3.1415927*PDOF_V/180.0)+1E-7",
    "comment": "",
-   "file": "cockpit_ref.key"
+   "file": "Generic_cockpit_front_50M_crash.key"
+  },
+  {
+   "name": "VREFX",
+   "value": 18.05280550690915,
+   "expression": "-DVX",
+   "comment": "",
+   "file": "Generic_cockpit_front_50M_crash.key"
+  },
+  {
+   "name": "VREFY",
+   "value": -0.3151129986611437,
+   "expression": "-DVY",
+   "comment": "",
+   "file": "Generic_cockpit_front_50M_crash.key"
+  },
+  {
+   "name": "VREFZ",
+   "value": 0.03151277373869767,
+   "expression": "-DVZ",
+   "comment": "",
+   "file": "Generic_cockpit_front_50M_crash.key"
   },
   {
    "name": "SINT_MAG",
    "value": 1.2,
    "expression": "S_dyn_sf*S_st_int",
    "comment": "",
-   "file": "cockpit_ref.key"
+   "file": "Generic_cockpit_front_50M_crash.key"
   },
   {
    "name": "DVYAW",
-   "value": 9.998061406430738e-08,
+   "value": 9.996849785439044e-08,
    "expression": "0.01745*DVX*YAWSF+1E-7",
    "comment": "",
-   "file": "cockpit_ref.key"
+   "file": "Generic_cockpit_front_50M_crash.key"
   },
   {
    "name": "DVPITCH",
-   "value": 1.0000003383980376e-07,
+   "value": 1.0000005498979017e-07,
    "expression": "-0.01745*DVZ*PITCHSF+1E-7",
    "comment": "",
-   "file": "cockpit_ref.key"
+   "file": "Generic_cockpit_front_50M_crash.key"
   },
   {
    "name": "DVROLL",
-   "value": 1.0000003383829487e-07,
+   "value": 1.0000005498721826e-07,
    "expression": "0.01745*DVY*ROLLSF+1E-7",
    "comment": "",
-   "file": "cockpit_ref.key"
+   "file": "Generic_cockpit_front_50M_crash.key"
   },
   {
    "name": "IC_TRIGG",
-   "value": 1003.0,
+   "value": 1053.0,
    "expression": "S_TRIGG+3",
    "comment": "",
-   "file": "cockpit_ref.key"
+   "file": "Generic_cockpit_front_50M_crash.key"
   },
   {
    "name": "TRIGGP",
-   "value": 213.0,
+   "value": 63.0,
    "expression": "FTRIGG+3",
    "comment": "",
-   "file": "cockpit_ref.key"
+   "file": "Generic_cockpit_front_50M_crash.key"
   },
   {
    "name": "AIRSCAL",
    "value": 0.00102698,
    "expression": "(1.04-1.81800*DABPRES-0.004906*DABRAD+0.008672*DABPRES*DABRAD)/1000.",
    "comment": "",
-   "file": "cockpit_ref.key"
+   "file": "Generic_cockpit_front_50M_crash.key"
   },
   {
    "name": "BELTLSC",
    "value": 1.5,
    "expression": "BELTLL2/BELTLL1",
    "comment": "",
-   "file": "cockpit_ref.key"
+   "file": "Generic_cockpit_front_50M_crash.key"
   },
   {
    "name": "RIMSCAL",
    "value": 104.13333333333333,
    "expression": "(RIMFRC/3.0)*78.1",
    "comment": "",
-   "file": "cockpit_ref.key"
+   "file": "Generic_cockpit_front_50M_crash.key"
   },
   {
    "name": "SAIRSCAL",
    "value": 1.28664670266,
    "expression": "-1.318-0.0001995*SAB_dH-0.0009138*SAB_dW+1.736*SAB_PRES-5.393e-6*SAB_dH*SAB_dW+18.31e-4*SAB_dH*SAB_PRES+32.22e-4*SAB_dW*SAB_PRES+0.09106e-4*SAB_dH*SAB_dW*SAB_PRES",
    "comment": "",
-   "file": "cockpit_ref.key"
+   "file": "Generic_cockpit_front_50M_crash.key"
   },
   {
    "name": "EXPR1",
    "value": 1.032,
    "expression": "Sint_mag*Sintr_v3*Sintr_h1",
    "comment": "",
-   "file": "cockpit_ref.key"
+   "file": "Generic_cockpit_front_50M_crash.key"
   },
   {
    "name": "EXPR2",
    "value": 1.152,
    "expression": "Sint_mag*Sintr_v4*Sintr_h1",
    "comment": "",
-   "file": "cockpit_ref.key"
+   "file": "Generic_cockpit_front_50M_crash.key"
   },
   {
    "name": "EXPR3",
    "value": 0.8160000000000001,
    "expression": "Sint_mag*Sintr_v6*Sintr_h1",
    "comment": "",
-   "file": "cockpit_ref.key"
+   "file": "Generic_cockpit_front_50M_crash.key"
   },
   {
    "name": "EXPR4",
    "value": 0.6839999999999999,
    "expression": "Sint_mag*Sintr_v7*Sintr_h1",
    "comment": "",
-   "file": "cockpit_ref.key"
+   "file": "Generic_cockpit_front_50M_crash.key"
   },
   {
    "name": "EXPR5",
    "value": 0.516,
    "expression": "Sint_mag*Sintr_v2*Sintr_h1",
    "comment": "",
-   "file": "cockpit_ref.key"
+   "file": "Generic_cockpit_front_50M_crash.key"
   },
   {
    "name": "EXPR6",
    "value": 0.564,
    "expression": "Sint_mag*Sintr_v8*Sintr_h1",
    "comment": "",
-   "file": "cockpit_ref.key"
+   "file": "Generic_cockpit_front_50M_crash.key"
   },
   {
    "name": "EXPR7",
    "value": 0.384,
    "expression": "Sint_mag*Sintr_v9*Sintr_h1",
    "comment": "",
-   "file": "cockpit_ref.key"
+   "file": "Generic_cockpit_front_50M_crash.key"
   },
   {
    "name": "EXPR8",
    "value": 0.5075999999999999,
    "expression": "Sint_mag*Sintr_v8*Sintr_h2",
    "comment": "",
-   "file": "cockpit_ref.key"
+   "file": "Generic_cockpit_front_50M_crash.key"
   },
   {
    "name": "EXPR9",
    "value": 0.9288000000000001,
    "expression": "Sint_mag*Sintr_v3*Sintr_h2",
    "comment": "",
-   "file": "cockpit_ref.key"
+   "file": "Generic_cockpit_front_50M_crash.key"
   },
   {
    "name": "EXPR10",
    "value": 0.0,
    "expression": "Sint_mag*Sintr_v1*Sintr_h2",
    "comment": "",
-   "file": "cockpit_ref.key"
+   "file": "Generic_cockpit_front_50M_crash.key"
   },
   {
    "name": "EXPR11",
    "value": 0.9504,
    "expression": "Sint_mag*Sintr_v5*Sintr_h2",
    "comment": "",
-   "file": "cockpit_ref.key"
+   "file": "Generic_cockpit_front_50M_crash.key"
   },
   {
    "name": "EXPR12",
    "value": 0.46440000000000003,
    "expression": "Sint_mag*Sintr_v2*Sintr_h2",
    "comment": "",
-   "file": "cockpit_ref.key"
+   "file": "Generic_cockpit_front_50M_crash.key"
   },
   {
    "name": "EXPR13",
    "value": 0.6155999999999999,
    "expression": "Sint_mag*Sintr_v7*Sintr_h2",
    "comment": "",
-   "file": "cockpit_ref.key"
+   "file": "Generic_cockpit_front_50M_crash.key"
   },
   {
    "name": "EXPR14",
    "value": 1.0368,
    "expression": "Sint_mag*Sintr_v4*Sintr_h2",
    "comment": "",
-   "file": "cockpit_ref.key"
+   "file": "Generic_cockpit_front_50M_crash.key"
   },
   {
    "name": "EXPR15",
    "value": 0.7344,
    "expression": "Sint_mag*Sintr_v6*Sintr_h2",
    "comment": "",
-   "file": "cockpit_ref.key"
+   "file": "Generic_cockpit_front_50M_crash.key"
   },
   {
    "name": "EXPR16",
    "value": 0.47879999999999995,
    "expression": "Sint_mag*Sintr_v7*Sintr_h3",
    "comment": "",
-   "file": "cockpit_ref.key"
+   "file": "Generic_cockpit_front_50M_crash.key"
   },
   {
    "name": "EXPR17",
    "value": 0.39479999999999993,
    "expression": "Sint_mag*Sintr_v8*Sintr_h3",
    "comment": "",
-   "file": "cockpit_ref.key"
+   "file": "Generic_cockpit_front_50M_crash.key"
   },
   {
    "name": "EXPR18",
    "value": 0.5712,
    "expression": "Sint_mag*Sintr_v6*Sintr_h3",
    "comment": "",
-   "file": "cockpit_ref.key"
+   "file": "Generic_cockpit_front_50M_crash.key"
   },
   {
    "name": "EXPR19",
    "value": 0.0,
    "expression": "Sint_mag*Sintr_v1*Sintr_h3",
    "comment": "",
-   "file": "cockpit_ref.key"
+   "file": "Generic_cockpit_front_50M_crash.key"
   },
   {
    "name": "EXPR20",
    "value": 0.7223999999999999,
    "expression": "Sint_mag*Sintr_v3*Sintr_h3",
    "comment": "",
-   "file": "cockpit_ref.key"
+   "file": "Generic_cockpit_front_50M_crash.key"
   },
   {
    "name": "EXPR21",
    "value": 0.36119999999999997,
    "expression": "Sint_mag*Sintr_v2*Sintr_h3",
    "comment": "",
-   "file": "cockpit_ref.key"
+   "file": "Generic_cockpit_front_50M_crash.key"
   },
   {
    "name": "EXPR22",
    "value": 0.8063999999999999,
    "expression": "Sint_mag*Sintr_v4*Sintr_h3",
    "comment": "",
-   "file": "cockpit_ref.key"
+   "file": "Generic_cockpit_front_50M_crash.key"
   },
   {
    "name": "EXPR23",
    "value": 0.7392,
    "expression": "Sint_mag*Sintr_v5*Sintr_h3",
    "comment": "",
-   "file": "cockpit_ref.key"
+   "file": "Generic_cockpit_front_50M_crash.key"
   },
   {
    "name": "EXPR24",
    "value": 0.2688,
    "expression": "Sint_mag*Sintr_v9*Sintr_h3",
    "comment": "",
-   "file": "cockpit_ref.key"
+   "file": "Generic_cockpit_front_50M_crash.key"
   },
   {
    "name": "EXPR25",
    "value": 0.40800000000000003,
    "expression": "Sint_mag*Sintr_v6*Sintr_h4",
    "comment": "",
-   "file": "cockpit_ref.key"
+   "file": "Generic_cockpit_front_50M_crash.key"
   },
   {
    "name": "EXPR26",
    "value": 0.258,
    "expression": "Sint_mag*Sintr_v2*Sintr_h4",
    "comment": "",
-   "file": "cockpit_ref.key"
+   "file": "Generic_cockpit_front_50M_crash.key"
   },
   {
    "name": "EXPR27",
    "value": 0.34199999999999997,
    "expression": "Sint_mag*Sintr_v7*Sintr_h4",
    "comment": "",
-   "file": "cockpit_ref.key"
+   "file": "Generic_cockpit_front_50M_crash.key"
   },
   {
    "name": "EXPR28",
    "value": 0.516,
    "expression": "Sint_mag*Sintr_v3*Sintr_h4",
    "comment": "",
-   "file": "cockpit_ref.key"
+   "file": "Generic_cockpit_front_50M_crash.key"
   },
   {
    "name": "EXPR29",
    "value": 0.192,
    "expression": "Sint_mag*Sintr_v9*Sintr_h4",
    "comment": "",
-   "file": "cockpit_ref.key"
+   "file": "Generic_cockpit_front_50M_crash.key"
   },
   {
    "name": "EXPR30",
    "value": 0.282,
    "expression": "Sint_mag*Sintr_v8*Sintr_h4",
    "comment": "",
-   "file": "cockpit_ref.key"
+   "file": "Generic_cockpit_front_50M_crash.key"
   },
   {
    "name": "EXPR31",
    "value": 0.576,
    "expression": "Sint_mag*Sintr_v4*Sintr_h4",
    "comment": "",
-   "file": "cockpit_ref.key"
+   "file": "Generic_cockpit_front_50M_crash.key"
   },
   {
    "name": "EXPR32",
    "value": 0.528,
    "expression": "Sint_mag*Sintr_v5*Sintr_h4",
    "comment": "",
-   "file": "cockpit_ref.key"
+   "file": "Generic_cockpit_front_50M_crash.key"
   },
   {
    "name": "EXPR33",
    "value": 0.0,
    "expression": "Sint_mag*Sintr_v1*Sintr_h4",
    "comment": "",
-   "file": "cockpit_ref.key"
+   "file": "Generic_cockpit_front_50M_crash.key"
   },
   {
    "name": "EXPR34",
    "value": 0.1152,
    "expression": "Sint_mag*Sintr_v9*Sintr_h5",
    "comment": "",
-   "file": "cockpit_ref.key"
+   "file": "Generic_cockpit_front_50M_crash.key"
   },
   {
    "name": "EXPR35",
    "value": 0.24480000000000002,
    "expression": "Sint_mag*Sintr_v6*Sintr_h5",
    "comment": "",
-   "file": "cockpit_ref.key"
+   "file": "Generic_cockpit_front_50M_crash.key"
   },
   {
    "name": "EXPR36",
    "value": 0.3168,
    "expression": "Sint_mag*Sintr_v5*Sintr_h5",
    "comment": "",
-   "file": "cockpit_ref.key"
+   "file": "Generic_cockpit_front_50M_crash.key"
   },
   {
    "name": "EXPR37",
    "value": 0.1692,
    "expression": "Sint_mag*Sintr_v8*Sintr_h5",
    "comment": "",
-   "file": "cockpit_ref.key"
+   "file": "Generic_cockpit_front_50M_crash.key"
   },
   {
    "name": "EXPR38",
    "value": 0.0,
    "expression": "Sint_mag*Sintr_v1*Sintr_h5",
    "comment": "",
-   "file": "cockpit_ref.key"
+   "file": "Generic_cockpit_front_50M_crash.key"
   },
   {
    "name": "EXPR39",
    "value": 0.1548,
    "expression": "Sint_mag*Sintr_v2*Sintr_h5",
    "comment": "",
-   "file": "cockpit_ref.key"
+   "file": "Generic_cockpit_front_50M_crash.key"
   },
   {
    "name": "EXPR40",
    "value": 0.20519999999999997,
    "expression": "Sint_mag*Sintr_v7*Sintr_h5",
    "comment": "",
-   "file": "cockpit_ref.key"
+   "file": "Generic_cockpit_front_50M_crash.key"
   },
   {
    "name": "EXPR41",
    "value": 0.34559999999999996,
    "expression": "Sint_mag*Sintr_v4*Sintr_h5",
    "comment": "",
-   "file": "cockpit_ref.key"
+   "file": "Generic_cockpit_front_50M_crash.key"
   },
   {
    "name": "EXPR42",
    "value": 0.3096,
    "expression": "Sint_mag*Sintr_v3*Sintr_h5",
    "comment": "",
-   "file": "cockpit_ref.key"
+   "file": "Generic_cockpit_front_50M_crash.key"
   },
   {
    "name": "EXPR43",
    "value": 0.1632,
    "expression": "Sint_mag*Sintr_v6*Sintr_h6",
    "comment": "",
-   "file": "cockpit_ref.key"
+   "file": "Generic_cockpit_front_50M_crash.key"
   },
   {
    "name": "EXPR44",
    "value": 0.07680000000000001,
    "expression": "Sint_mag*Sintr_v9*Sintr_h6",
    "comment": "",
-   "file": "cockpit_ref.key"
+   "file": "Generic_cockpit_front_50M_crash.key"
   },
   {
    "name": "EXPR45",
    "value": 0.1128,
    "expression": "Sint_mag*Sintr_v8*Sintr_h6",
    "comment": "",
-   "file": "cockpit_ref.key"
+   "file": "Generic_cockpit_front_50M_crash.key"
   },
   {
    "name": "EXPR46",
    "value": 0.1368,
    "expression": "Sint_mag*Sintr_v7*Sintr_h6",
    "comment": "",
-   "file": "cockpit_ref.key"
+   "file": "Generic_cockpit_front_50M_crash.key"
   },
   {
    "name": "EXPR47",
    "value": 0.2304,
    "expression": "Sint_mag*Sintr_v4*Sintr_h6",
    "comment": "",
-   "file": "cockpit_ref.key"
+   "file": "Generic_cockpit_front_50M_crash.key"
   },
   {
    "name": "EXPR48",
    "value": 0.10320000000000001,
    "expression": "Sint_mag*Sintr_v2*Sintr_h6",
    "comment": "",
-   "file": "cockpit_ref.key"
+   "file": "Generic_cockpit_front_50M_crash.key"
   },
   {
    "name": "EXPR49",
    "value": 0.20640000000000003,
    "expression": "Sint_mag*Sintr_v3*Sintr_h6",
    "comment": "",
-   "file": "cockpit_ref.key"
+   "file": "Generic_cockpit_front_50M_crash.key"
   },
   {
    "name": "EXPR50",
    "value": 0.21120000000000003,
    "expression": "Sint_mag*Sintr_v5*Sintr_h6",
    "comment": "",
-   "file": "cockpit_ref.key"
+   "file": "Generic_cockpit_front_50M_crash.key"
   },
   {
    "name": "EXPR51",
    "value": 0.0,
    "expression": "Sint_mag*Sintr_v1*Sintr_h6",
    "comment": "",
-   "file": "cockpit_ref.key"
+   "file": "Generic_cockpit_front_50M_crash.key"
   },
   {
    "name": "EXPR52",
    "value": 0.1152,
    "expression": "Sint_mag*Sintr_v4*Sintr_h7",
    "comment": "",
-   "file": "cockpit_ref.key"
+   "file": "Generic_cockpit_front_50M_crash.key"
   },
   {
    "name": "EXPR53",
    "value": 0.0,
    "expression": "Sint_mag*Sintr_v1*Sintr_h7",
    "comment": "",
-   "file": "cockpit_ref.key"
+   "file": "Generic_cockpit_front_50M_crash.key"
   },
   {
    "name": "EXPR54",
    "value": 0.05160000000000001,
    "expression": "Sint_mag*Sintr_v2*Sintr_h7",
    "comment": "",
-   "file": "cockpit_ref.key"
+   "file": "Generic_cockpit_front_50M_crash.key"
   },
   {
    "name": "EXPR55",
    "value": 0.0816,
    "expression": "Sint_mag*Sintr_v6*Sintr_h7",
    "comment": "",
-   "file": "cockpit_ref.key"
+   "file": "Generic_cockpit_front_50M_crash.key"
   },
   {
    "name": "EXPR56",
    "value": 0.10320000000000001,
    "expression": "Sint_mag*Sintr_v3*Sintr_h7",
    "comment": "",
-   "file": "cockpit_ref.key"
+   "file": "Generic_cockpit_front_50M_crash.key"
   },
   {
    "name": "EXPR57",
    "value": 0.0564,
    "expression": "Sint_mag*Sintr_v8*Sintr_h7",
    "comment": "",
-   "file": "cockpit_ref.key"
+   "file": "Generic_cockpit_front_50M_crash.key"
   },
   {
    "name": "EXPR58",
    "value": 0.10560000000000001,
    "expression": "Sint_mag*Sintr_v5*Sintr_h7",
    "comment": "",
-   "file": "cockpit_ref.key"
+   "file": "Generic_cockpit_front_50M_crash.key"
   },
   {
    "name": "EXPR59",
    "value": 0.038400000000000004,
    "expression": "Sint_mag*Sintr_v9*Sintr_h7",
    "comment": "",
-   "file": "cockpit_ref.key"
+   "file": "Generic_cockpit_front_50M_crash.key"
   },
   {
    "name": "EXPR60",
    "value": 0.0684,
    "expression": "Sint_mag*Sintr_v7*Sintr_h7",
    "comment": "",
-   "file": "cockpit_ref.key"
+   "file": "Generic_cockpit_front_50M_crash.key"
   },
   {
    "name": "EXPR61",
    "value": 0.0,
    "expression": "Sint_mag*Sintr_v1*Sintr_h1",
    "comment": "",
-   "file": "cockpit_ref.key"
+   "file": "Generic_cockpit_front_50M_crash.key"
   },
   {
    "name": "EXPR62",
    "value": 1.056,
    "expression": "Sint_mag*Sintr_v5*Sintr_h1",
    "comment": "",
-   "file": "cockpit_ref.key"
+   "file": "Generic_cockpit_front_50M_crash.key"
   },
   {
    "name": "EXPR63",
    "value": 0.3456,
    "expression": "Sint_mag*Sintr_v9*Sintr_h2",
    "comment": "",
-   "file": "cockpit_ref.key"
+   "file": "Generic_cockpit_front_50M_crash.key"
   },
   {
    "name": "DAB_SC",
    "value": 1.0,
    "expression": "DABRAD/350.",
    "comment": "",
-   "file": "cockpit_ref.key"
+   "file": "Generic_cockpit_front_50M_crash.key"
   },
   {
    "name": "SAB_DHSC",
    "value": 1.000273224043716,
    "expression": "(366.+SAB_dH)/366.",
    "comment": "",
-   "file": "cockpit_ref.key"
+   "file": "Generic_cockpit_front_50M_crash.key"
   },
   {
    "name": "SAB_DWSC",
    "value": 1.0002923976608187,
    "expression": "(342.+SAB_dW)/342.",
    "comment": "",
-   "file": "cockpit_ref.key"
+   "file": "Generic_cockpit_front_50M_crash.key"
   },
   {
    "name": "LATADD",
    "value": 0.0,
    "expression": "100*LAT_IMP",
    "comment": "",
-   "file": "cockpit_ref.key"
+   "file": "Generic_cockpit_front_50M_crash.key"
   },
   {
    "name": "PULSE",
    "value": 9990001.0,
    "expression": "9990001+LATADD",
    "comment": "",
-   "file": "cockpit_ref.key"
+   "file": "Generic_cockpit_front_50M_crash.key"
   },
   {
    "name": "DAB_TX",
    "value": 0.0,
    "expression": "DAB_SC*326.4-326.4",
    "comment": "",
-   "file": "cockpit_ref.key"
+   "file": "Generic_cockpit_front_50M_crash.key"
   },
   {
    "name": "DAB_TZ",
    "value": 0.0,
    "expression": "330.1-DAB_SC*330.1",
    "comment": "",
-   "file": "cockpit_ref.key"
+   "file": "Generic_cockpit_front_50M_crash.key"
   },
   {
    "name": "SAB_TX",
    "value": -0.07508771929821023,
    "expression": "256.8-SAB_dWSC*256.8",
    "comment": "",
-   "file": "cockpit_ref.key"
+   "file": "Generic_cockpit_front_50M_crash.key"
   },
   {
    "name": "SAB_TZ",
    "value": -0.05836065573774363,
    "expression": "213.6-SAB_dHSC*213.6",
    "comment": "",
-   "file": "cockpit_ref.key"
+   "file": "Generic_cockpit_front_50M_crash.key"
   }
  ],
  "explained_by": "Generic cockpit (Dyna ver12), 50M seat, frontal"

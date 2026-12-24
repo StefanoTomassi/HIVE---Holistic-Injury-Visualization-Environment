@@ -429,6 +429,62 @@
     },
     {
       "type": "OBJECT",
+      "name": "PE-Pelvic-Acetabulum-Cortical-L",
+      "id": [
+        10601031
+      ]
+    },
+    {
+      "type": "OBJECT",
+      "name": "PE-Pelvic-Acetabulum-Cortical-R",
+      "id": [
+        10651031
+      ]
+    },
+    {
+      "type": "OBJECT",
+      "name": "PE-Pelvic-Ilium-Cortical-L",
+      "id": [
+        10601041
+      ]
+    },
+    {
+      "type": "OBJECT",
+      "name": "PE-Pelvic-Ilium-Cortical-R",
+      "id": [
+        10651041
+      ]
+    },
+    {
+      "type": "OBJECT",
+      "name": "PE-Pelvic-Ischium-Cortical-L",
+      "id": [
+        10601021
+      ]
+    },
+    {
+      "type": "OBJECT",
+      "name": "PE-Pelvic-Ischium-Cortical-R",
+      "id": [
+        10651021
+      ]
+    },
+    {
+      "type": "OBJECT",
+      "name": "PE-Pelvic-Pubis-Cortical-L",
+      "id": [
+        10601011
+      ]
+    },
+    {
+      "type": "OBJECT",
+      "name": "PE-Pelvic-Pubis-Cortical-R",
+      "id": [
+        10651011
+      ]
+    },
+    {
+      "type": "OBJECT",
       "name": "LX-Bone-Femur-Cortical-Proximal-L",
       "id": [
         10701111,
@@ -515,6 +571,55 @@
         10751631,
         10751621,
         10751611
+      ]
+    },
+    {
+      "type": "OBJECT",
+      "name": "NE-Vertebra-C1-Cortical-M",
+      "id": [
+        10201011
+      ]
+    },
+    {
+      "type": "OBJECT",
+      "name": "NE-Vertebra-C2-Cortical-M",
+      "id": [
+        10201021
+      ]
+    },
+    {
+      "type": "OBJECT",
+      "name": "NE-Vertebra-C3-Cortical-M",
+      "id": [
+        10201031
+      ]
+    },
+    {
+      "type": "OBJECT",
+      "name": "NE-Vertebra-C4-Cortical-M",
+      "id": [
+        10201041
+      ]
+    },
+    {
+      "type": "OBJECT",
+      "name": "NE-Vertebra-C5-Cortical-M",
+      "id": [
+        10201051
+      ]
+    },
+    {
+      "type": "OBJECT",
+      "name": "NE-Vertebra-C6-Cortical-M",
+      "id": [
+        10201061
+      ]
+    },
+    {
+      "type": "OBJECT",
+      "name": "NE-Vertebra-C7-Cortical-M",
+      "id": [
+        10201071
       ]
     },
     {
@@ -1596,6 +1701,147 @@
       "id_range": [
         10100001,
         10756210
+      ]
+    },
+    {
+      "type": "ENERGY_PART",
+      "name": "occupant-energy",
+      "id_range": [
+        10100001,
+        10756210
+      ]
+    },
+    {
+      "type": "CONTACT",
+      "name": "occupant-energy-100",
+      "id": [
+        "100s"
+      ]
+    },
+    {
+      "type": "CONTACT",
+      "name": "occupant-energy-101",
+      "id": [
+        "101s"
+      ]
+    },
+    {
+      "type": "CONTACT",
+      "name": "occupant-energy-102",
+      "id": [
+        "102s"
+      ]
+    },
+    {
+      "type": "CONTACT",
+      "name": "occupant-energy-110",
+      "id": [
+        "110s"
+      ]
+    },
+    {
+      "type": "CONTACT",
+      "name": "occupant-energy-115",
+      "id": [
+        "115s"
+      ]
+    },
+    {
+      "type": "CONTACT",
+      "name": "occupant-energy-120",
+      "id": [
+        "120m"
+      ]
+    },
+    {
+      "type": "CONTACT",
+      "name": "occupant-energy-121",
+      "id": [
+        "121m"
+      ]
+    },
+    {
+      "type": "CONTACT",
+      "name": "occupant-energy-130",
+      "id": [
+        "130m"
+      ]
+    },
+    {
+      "type": "CONTACT",
+      "name": "occupant-energy-140",
+      "id": [
+        "140m"
+      ]
+    },
+    {
+      "type": "CONTACT",
+      "name": "occupant-energy-150",
+      "id": [
+        "150m"
+      ]
+    },
+    {
+      "type": "CONTACT",
+      "name": "occupant-energy-170",
+      "id": [
+        "170m"
+      ]
+    },
+    {
+      "type": "CONTACT",
+      "name": "occupant-energy-171",
+      "id": [
+        "171m"
+      ]
+    },
+    {
+      "type": "CONTACT",
+      "name": "occupant-energy-180",
+      "id": [
+        "180m"
+      ]
+    },
+    {
+      "type": "CONTACT",
+      "name": "occupant-energy-190",
+      "id": [
+        "190m"
+      ]
+    },
+    {
+      "type": "CONTACT",
+      "name": "occupant-energy-200",
+      "id": [
+        "200m"
+      ]
+    },
+    {
+      "type": "CONTACT",
+      "name": "occupant-energy-210",
+      "id": [
+        "210m"
+      ]
+    },
+    {
+      "type": "CONTACT",
+      "name": "occupant-energy-220",
+      "id": [
+        "220m"
+      ]
+    },
+    {
+      "type": "CONTACT",
+      "name": "occupant-energy-230",
+      "id": [
+        "230m"
+      ]
+    },
+    {
+      "type": "CONTACT",
+      "name": "occupant-energy-240",
+      "id": [
+        "240m"
       ]
     }
   ]

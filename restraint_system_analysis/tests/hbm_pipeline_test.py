@@ -193,7 +193,12 @@ def test_bundled_example_results_are_complete() -> None:
     assert status["example"] is True
     assert "HIC15" in status["criteria"]
     assert "thorax_risk_AIS3+_50YO" in status["derived"]
-    assert "MSc" not in Path(store["status_json"]).read_text(encoding="utf-8")
+    # no paths of the computer it was made on
+    for file in Path(store["status_json"]).parent.glob("*.json"):
+        assert ":\\\\" not in file.read_text(encoding="utf-8"), file.name
+    # every criterion is there, also those that need the VIVA+ list file
+    assert not [s["name"] for s in status["statuses"] if not s["available"]]
+    assert "occupant_energy_share[Seatbelt]" in status["derived"]
     # seatbelt values are part of the example
     assert "load_limiter_level" in status["derived"]
     assert "shoulder_belt_peak_force" in status["derived"]

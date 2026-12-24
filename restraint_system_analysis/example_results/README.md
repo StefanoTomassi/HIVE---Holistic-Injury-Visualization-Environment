@@ -1,21 +1,23 @@
-# Example restraint-analysis results: "Reference run"
+# Example restraint-analysis results
 
 These are pre-computed results, so the restraint page can be tried without running
 LS-DYNA and without the large binout files.
 
-- **Simulation:** VIVA+ 2.0.1 50M seated occupant in the Generic cockpit, run
-  `TestModel/runs/02_reference/run_2179624` (LS-DYNA R13.1, normal termination,
-  30 Nov 2026). In one run it:
-  - settles the occupant under gravity from 0 to 150 ms;
-  - lets it rest from 150 to 200 ms;
-  - runs a 40 km/h frontal crash from 200 to 500 ms.
+- **Simulation:** VIVA+ 2.0.1 50M seated occupant in the generic cockpit (LS-DYNA
+  R13.1, normal termination). In one run it:
+  - rests from 0 to 50 ms, already settled in the seat;
+  - runs a 65 km/h frontal crash from 50 to 230 ms.
 
-  The belt has a 6/9 kN load limiter, and the driver airbag fires at 210 ms.
+  The shoulder belt has a 2/3 kN load limiter, and the pretensioner and driver
+  airbag fire 10 ms after the crash starts.
+- **Use it to learn HIVE, not as a reference:** some settings of the cockpit (belt,
+  airbag, wheel, instrument panel) differ from the original generic cockpit, so do not
+  compare other simulations with it.
 - **Output settings:** node histories (nodout), section forces (secforc), seatbelt
   (sbtout) and airbag (abstat) outputs are written every 0.1 ms.
   - The head, chest and pelvis accelerations therefore pass the SAE J211-1 sampling check.
   - Nij is measured from the neck load cell.
-- **Produced by:** the restraint analysis in HIVE ("restraint-9"), on 2026-12-11.
+- **Produced by:** the restraint analysis in HIVE ("restraint-11"), on 2026-12-24.
   Dynasaur reads all binout outputs. HIVE adds the d3plot (neck ligaments), the
   keywords, d3hsp and the buckle slip-ring forces.
 - **Contents:**
@@ -43,6 +45,8 @@ LS-DYNA and without the large binout files.
     - the webbing internal energy;
     - the force and pay-out of the two load-limiter springs (deforc), with
       their force/pay-out curves from the model;
+  - `restraint_occupant_energy.csv`, the occupant's kinetic energy and what each part of
+    the car took of it;
   - `restraint_run_settings.json`, the simulation settings read from the keywords
     (crash, belt, airbags, timing, outputs, every `*PARAMETER` with its comment)
     for the Simulation tab;
@@ -58,5 +62,6 @@ LS-DYNA and without the large binout files.
 Re-create the files after any change to the criteria or belt definitions, so the
 example stays consistent with the code:
 1. Copy `data/processed` and the newest `_env/<date_time>/*.def` of the analysed run here.
-2. Remove local paths from the two JSON files.
+2. Remove local paths, and names and comments that should not be public, from
+   `restraint_hbm_status.json`, `restraint_run_settings.json` and `simulation_meta.json`.
 3. Set `"example": true` in the status file.

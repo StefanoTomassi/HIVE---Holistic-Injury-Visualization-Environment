@@ -7103,6 +7103,1107 @@
             "(0, z_force)"
           ]
         }
+      },
+      {
+        "name": "occupant-energy_x_momentum",
+        "part_of": "LOADS",
+        "x": {
+          "type": "ENERGY_PART",
+          "ID": "occupant-energy",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "function": {
+            "name": "row_sum",
+            "param": {
+              "matrix": {
+                "type": "ENERGY_PART",
+                "ID": "occupant-energy",
+                "array": [
+                  "(all, x_momentum)"
+                ]
+              }
+            }
+          }
+        }
+      },
+      {
+        "name": "occupant-energy_y_momentum",
+        "part_of": "LOADS",
+        "x": {
+          "type": "ENERGY_PART",
+          "ID": "occupant-energy",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "function": {
+            "name": "row_sum",
+            "param": {
+              "matrix": {
+                "type": "ENERGY_PART",
+                "ID": "occupant-energy",
+                "array": [
+                  "(all, y_momentum)"
+                ]
+              }
+            }
+          }
+        }
+      },
+      {
+        "name": "occupant-energy_z_momentum",
+        "part_of": "LOADS",
+        "x": {
+          "type": "ENERGY_PART",
+          "ID": "occupant-energy",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "function": {
+            "name": "row_sum",
+            "param": {
+              "matrix": {
+                "type": "ENERGY_PART",
+                "ID": "occupant-energy",
+                "array": [
+                  "(all, z_momentum)"
+                ]
+              }
+            }
+          }
+        }
+      },
+      {
+        "name": "occupant-energy-100_x_force",
+        "part_of": "LOADS",
+        "x": {
+          "type": "CONTACT",
+          "ID": "occupant-energy-100",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "CONTACT",
+          "ID": "occupant-energy-100",
+          "array": [
+            "(0, x_force)"
+          ]
+        }
+      },
+      {
+        "name": "occupant-energy-100_y_force",
+        "part_of": "LOADS",
+        "x": {
+          "type": "CONTACT",
+          "ID": "occupant-energy-100",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "CONTACT",
+          "ID": "occupant-energy-100",
+          "array": [
+            "(0, y_force)"
+          ]
+        }
+      },
+      {
+        "name": "occupant-energy-100_z_force",
+        "part_of": "LOADS",
+        "x": {
+          "type": "CONTACT",
+          "ID": "occupant-energy-100",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "CONTACT",
+          "ID": "occupant-energy-100",
+          "array": [
+            "(0, z_force)"
+          ]
+        }
+      },
+      {
+        "name": "occupant-energy-101_x_force",
+        "part_of": "LOADS",
+        "x": {
+          "type": "CONTACT",
+          "ID": "occupant-energy-101",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "CONTACT",
+          "ID": "occupant-energy-101",
+          "array": [
+            "(0, x_force)"
+          ]
+        }
+      },
+      {
+        "name": "occupant-energy-101_y_force",
+        "part_of": "LOADS",
+        "x": {
+          "type": "CONTACT",
+          "ID": "occupant-energy-101",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "CONTACT",
+          "ID": "occupant-energy-101",
+          "array": [
+            "(0, y_force)"
+          ]
+        }
+      },
+      {
+        "name": "occupant-energy-101_z_force",
+        "part_of": "LOADS",
+        "x": {
+          "type": "CONTACT",
+          "ID": "occupant-energy-101",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "CONTACT",
+          "ID": "occupant-energy-101",
+          "array": [
+            "(0, z_force)"
+          ]
+        }
+      },
+      {
+        "name": "occupant-energy-102_x_force",
+        "part_of": "LOADS",
+        "x": {
+          "type": "CONTACT",
+          "ID": "occupant-energy-102",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "CONTACT",
+          "ID": "occupant-energy-102",
+          "array": [
+            "(0, x_force)"
+          ]
+        }
+      },
+      {
+        "name": "occupant-energy-102_y_force",
+        "part_of": "LOADS",
+        "x": {
+          "type": "CONTACT",
+          "ID": "occupant-energy-102",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "CONTACT",
+          "ID": "occupant-energy-102",
+          "array": [
+            "(0, y_force)"
+          ]
+        }
+      },
+      {
+        "name": "occupant-energy-102_z_force",
+        "part_of": "LOADS",
+        "x": {
+          "type": "CONTACT",
+          "ID": "occupant-energy-102",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "CONTACT",
+          "ID": "occupant-energy-102",
+          "array": [
+            "(0, z_force)"
+          ]
+        }
+      },
+      {
+        "name": "occupant-energy-110_x_force",
+        "part_of": "LOADS",
+        "x": {
+          "type": "CONTACT",
+          "ID": "occupant-energy-110",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "CONTACT",
+          "ID": "occupant-energy-110",
+          "array": [
+            "(0, x_force)"
+          ]
+        }
+      },
+      {
+        "name": "occupant-energy-110_y_force",
+        "part_of": "LOADS",
+        "x": {
+          "type": "CONTACT",
+          "ID": "occupant-energy-110",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "CONTACT",
+          "ID": "occupant-energy-110",
+          "array": [
+            "(0, y_force)"
+          ]
+        }
+      },
+      {
+        "name": "occupant-energy-110_z_force",
+        "part_of": "LOADS",
+        "x": {
+          "type": "CONTACT",
+          "ID": "occupant-energy-110",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "CONTACT",
+          "ID": "occupant-energy-110",
+          "array": [
+            "(0, z_force)"
+          ]
+        }
+      },
+      {
+        "name": "occupant-energy-115_x_force",
+        "part_of": "LOADS",
+        "x": {
+          "type": "CONTACT",
+          "ID": "occupant-energy-115",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "CONTACT",
+          "ID": "occupant-energy-115",
+          "array": [
+            "(0, x_force)"
+          ]
+        }
+      },
+      {
+        "name": "occupant-energy-115_y_force",
+        "part_of": "LOADS",
+        "x": {
+          "type": "CONTACT",
+          "ID": "occupant-energy-115",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "CONTACT",
+          "ID": "occupant-energy-115",
+          "array": [
+            "(0, y_force)"
+          ]
+        }
+      },
+      {
+        "name": "occupant-energy-115_z_force",
+        "part_of": "LOADS",
+        "x": {
+          "type": "CONTACT",
+          "ID": "occupant-energy-115",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "CONTACT",
+          "ID": "occupant-energy-115",
+          "array": [
+            "(0, z_force)"
+          ]
+        }
+      },
+      {
+        "name": "occupant-energy-120_x_force",
+        "part_of": "LOADS",
+        "x": {
+          "type": "CONTACT",
+          "ID": "occupant-energy-120",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "CONTACT",
+          "ID": "occupant-energy-120",
+          "array": [
+            "(0, x_force)"
+          ]
+        }
+      },
+      {
+        "name": "occupant-energy-120_y_force",
+        "part_of": "LOADS",
+        "x": {
+          "type": "CONTACT",
+          "ID": "occupant-energy-120",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "CONTACT",
+          "ID": "occupant-energy-120",
+          "array": [
+            "(0, y_force)"
+          ]
+        }
+      },
+      {
+        "name": "occupant-energy-120_z_force",
+        "part_of": "LOADS",
+        "x": {
+          "type": "CONTACT",
+          "ID": "occupant-energy-120",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "CONTACT",
+          "ID": "occupant-energy-120",
+          "array": [
+            "(0, z_force)"
+          ]
+        }
+      },
+      {
+        "name": "occupant-energy-121_x_force",
+        "part_of": "LOADS",
+        "x": {
+          "type": "CONTACT",
+          "ID": "occupant-energy-121",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "CONTACT",
+          "ID": "occupant-energy-121",
+          "array": [
+            "(0, x_force)"
+          ]
+        }
+      },
+      {
+        "name": "occupant-energy-121_y_force",
+        "part_of": "LOADS",
+        "x": {
+          "type": "CONTACT",
+          "ID": "occupant-energy-121",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "CONTACT",
+          "ID": "occupant-energy-121",
+          "array": [
+            "(0, y_force)"
+          ]
+        }
+      },
+      {
+        "name": "occupant-energy-121_z_force",
+        "part_of": "LOADS",
+        "x": {
+          "type": "CONTACT",
+          "ID": "occupant-energy-121",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "CONTACT",
+          "ID": "occupant-energy-121",
+          "array": [
+            "(0, z_force)"
+          ]
+        }
+      },
+      {
+        "name": "occupant-energy-130_x_force",
+        "part_of": "LOADS",
+        "x": {
+          "type": "CONTACT",
+          "ID": "occupant-energy-130",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "CONTACT",
+          "ID": "occupant-energy-130",
+          "array": [
+            "(0, x_force)"
+          ]
+        }
+      },
+      {
+        "name": "occupant-energy-130_y_force",
+        "part_of": "LOADS",
+        "x": {
+          "type": "CONTACT",
+          "ID": "occupant-energy-130",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "CONTACT",
+          "ID": "occupant-energy-130",
+          "array": [
+            "(0, y_force)"
+          ]
+        }
+      },
+      {
+        "name": "occupant-energy-130_z_force",
+        "part_of": "LOADS",
+        "x": {
+          "type": "CONTACT",
+          "ID": "occupant-energy-130",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "CONTACT",
+          "ID": "occupant-energy-130",
+          "array": [
+            "(0, z_force)"
+          ]
+        }
+      },
+      {
+        "name": "occupant-energy-140_x_force",
+        "part_of": "LOADS",
+        "x": {
+          "type": "CONTACT",
+          "ID": "occupant-energy-140",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "CONTACT",
+          "ID": "occupant-energy-140",
+          "array": [
+            "(0, x_force)"
+          ]
+        }
+      },
+      {
+        "name": "occupant-energy-140_y_force",
+        "part_of": "LOADS",
+        "x": {
+          "type": "CONTACT",
+          "ID": "occupant-energy-140",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "CONTACT",
+          "ID": "occupant-energy-140",
+          "array": [
+            "(0, y_force)"
+          ]
+        }
+      },
+      {
+        "name": "occupant-energy-140_z_force",
+        "part_of": "LOADS",
+        "x": {
+          "type": "CONTACT",
+          "ID": "occupant-energy-140",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "CONTACT",
+          "ID": "occupant-energy-140",
+          "array": [
+            "(0, z_force)"
+          ]
+        }
+      },
+      {
+        "name": "occupant-energy-150_x_force",
+        "part_of": "LOADS",
+        "x": {
+          "type": "CONTACT",
+          "ID": "occupant-energy-150",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "CONTACT",
+          "ID": "occupant-energy-150",
+          "array": [
+            "(0, x_force)"
+          ]
+        }
+      },
+      {
+        "name": "occupant-energy-150_y_force",
+        "part_of": "LOADS",
+        "x": {
+          "type": "CONTACT",
+          "ID": "occupant-energy-150",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "CONTACT",
+          "ID": "occupant-energy-150",
+          "array": [
+            "(0, y_force)"
+          ]
+        }
+      },
+      {
+        "name": "occupant-energy-150_z_force",
+        "part_of": "LOADS",
+        "x": {
+          "type": "CONTACT",
+          "ID": "occupant-energy-150",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "CONTACT",
+          "ID": "occupant-energy-150",
+          "array": [
+            "(0, z_force)"
+          ]
+        }
+      },
+      {
+        "name": "occupant-energy-170_x_force",
+        "part_of": "LOADS",
+        "x": {
+          "type": "CONTACT",
+          "ID": "occupant-energy-170",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "CONTACT",
+          "ID": "occupant-energy-170",
+          "array": [
+            "(0, x_force)"
+          ]
+        }
+      },
+      {
+        "name": "occupant-energy-170_y_force",
+        "part_of": "LOADS",
+        "x": {
+          "type": "CONTACT",
+          "ID": "occupant-energy-170",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "CONTACT",
+          "ID": "occupant-energy-170",
+          "array": [
+            "(0, y_force)"
+          ]
+        }
+      },
+      {
+        "name": "occupant-energy-170_z_force",
+        "part_of": "LOADS",
+        "x": {
+          "type": "CONTACT",
+          "ID": "occupant-energy-170",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "CONTACT",
+          "ID": "occupant-energy-170",
+          "array": [
+            "(0, z_force)"
+          ]
+        }
+      },
+      {
+        "name": "occupant-energy-171_x_force",
+        "part_of": "LOADS",
+        "x": {
+          "type": "CONTACT",
+          "ID": "occupant-energy-171",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "CONTACT",
+          "ID": "occupant-energy-171",
+          "array": [
+            "(0, x_force)"
+          ]
+        }
+      },
+      {
+        "name": "occupant-energy-171_y_force",
+        "part_of": "LOADS",
+        "x": {
+          "type": "CONTACT",
+          "ID": "occupant-energy-171",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "CONTACT",
+          "ID": "occupant-energy-171",
+          "array": [
+            "(0, y_force)"
+          ]
+        }
+      },
+      {
+        "name": "occupant-energy-171_z_force",
+        "part_of": "LOADS",
+        "x": {
+          "type": "CONTACT",
+          "ID": "occupant-energy-171",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "CONTACT",
+          "ID": "occupant-energy-171",
+          "array": [
+            "(0, z_force)"
+          ]
+        }
+      },
+      {
+        "name": "occupant-energy-180_x_force",
+        "part_of": "LOADS",
+        "x": {
+          "type": "CONTACT",
+          "ID": "occupant-energy-180",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "CONTACT",
+          "ID": "occupant-energy-180",
+          "array": [
+            "(0, x_force)"
+          ]
+        }
+      },
+      {
+        "name": "occupant-energy-180_y_force",
+        "part_of": "LOADS",
+        "x": {
+          "type": "CONTACT",
+          "ID": "occupant-energy-180",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "CONTACT",
+          "ID": "occupant-energy-180",
+          "array": [
+            "(0, y_force)"
+          ]
+        }
+      },
+      {
+        "name": "occupant-energy-180_z_force",
+        "part_of": "LOADS",
+        "x": {
+          "type": "CONTACT",
+          "ID": "occupant-energy-180",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "CONTACT",
+          "ID": "occupant-energy-180",
+          "array": [
+            "(0, z_force)"
+          ]
+        }
+      },
+      {
+        "name": "occupant-energy-190_x_force",
+        "part_of": "LOADS",
+        "x": {
+          "type": "CONTACT",
+          "ID": "occupant-energy-190",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "CONTACT",
+          "ID": "occupant-energy-190",
+          "array": [
+            "(0, x_force)"
+          ]
+        }
+      },
+      {
+        "name": "occupant-energy-190_y_force",
+        "part_of": "LOADS",
+        "x": {
+          "type": "CONTACT",
+          "ID": "occupant-energy-190",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "CONTACT",
+          "ID": "occupant-energy-190",
+          "array": [
+            "(0, y_force)"
+          ]
+        }
+      },
+      {
+        "name": "occupant-energy-190_z_force",
+        "part_of": "LOADS",
+        "x": {
+          "type": "CONTACT",
+          "ID": "occupant-energy-190",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "CONTACT",
+          "ID": "occupant-energy-190",
+          "array": [
+            "(0, z_force)"
+          ]
+        }
+      },
+      {
+        "name": "occupant-energy-200_x_force",
+        "part_of": "LOADS",
+        "x": {
+          "type": "CONTACT",
+          "ID": "occupant-energy-200",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "CONTACT",
+          "ID": "occupant-energy-200",
+          "array": [
+            "(0, x_force)"
+          ]
+        }
+      },
+      {
+        "name": "occupant-energy-200_y_force",
+        "part_of": "LOADS",
+        "x": {
+          "type": "CONTACT",
+          "ID": "occupant-energy-200",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "CONTACT",
+          "ID": "occupant-energy-200",
+          "array": [
+            "(0, y_force)"
+          ]
+        }
+      },
+      {
+        "name": "occupant-energy-200_z_force",
+        "part_of": "LOADS",
+        "x": {
+          "type": "CONTACT",
+          "ID": "occupant-energy-200",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "CONTACT",
+          "ID": "occupant-energy-200",
+          "array": [
+            "(0, z_force)"
+          ]
+        }
+      },
+      {
+        "name": "occupant-energy-210_x_force",
+        "part_of": "LOADS",
+        "x": {
+          "type": "CONTACT",
+          "ID": "occupant-energy-210",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "CONTACT",
+          "ID": "occupant-energy-210",
+          "array": [
+            "(0, x_force)"
+          ]
+        }
+      },
+      {
+        "name": "occupant-energy-210_y_force",
+        "part_of": "LOADS",
+        "x": {
+          "type": "CONTACT",
+          "ID": "occupant-energy-210",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "CONTACT",
+          "ID": "occupant-energy-210",
+          "array": [
+            "(0, y_force)"
+          ]
+        }
+      },
+      {
+        "name": "occupant-energy-210_z_force",
+        "part_of": "LOADS",
+        "x": {
+          "type": "CONTACT",
+          "ID": "occupant-energy-210",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "CONTACT",
+          "ID": "occupant-energy-210",
+          "array": [
+            "(0, z_force)"
+          ]
+        }
+      },
+      {
+        "name": "occupant-energy-220_x_force",
+        "part_of": "LOADS",
+        "x": {
+          "type": "CONTACT",
+          "ID": "occupant-energy-220",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "CONTACT",
+          "ID": "occupant-energy-220",
+          "array": [
+            "(0, x_force)"
+          ]
+        }
+      },
+      {
+        "name": "occupant-energy-220_y_force",
+        "part_of": "LOADS",
+        "x": {
+          "type": "CONTACT",
+          "ID": "occupant-energy-220",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "CONTACT",
+          "ID": "occupant-energy-220",
+          "array": [
+            "(0, y_force)"
+          ]
+        }
+      },
+      {
+        "name": "occupant-energy-220_z_force",
+        "part_of": "LOADS",
+        "x": {
+          "type": "CONTACT",
+          "ID": "occupant-energy-220",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "CONTACT",
+          "ID": "occupant-energy-220",
+          "array": [
+            "(0, z_force)"
+          ]
+        }
+      },
+      {
+        "name": "occupant-energy-230_x_force",
+        "part_of": "LOADS",
+        "x": {
+          "type": "CONTACT",
+          "ID": "occupant-energy-230",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "CONTACT",
+          "ID": "occupant-energy-230",
+          "array": [
+            "(0, x_force)"
+          ]
+        }
+      },
+      {
+        "name": "occupant-energy-230_y_force",
+        "part_of": "LOADS",
+        "x": {
+          "type": "CONTACT",
+          "ID": "occupant-energy-230",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "CONTACT",
+          "ID": "occupant-energy-230",
+          "array": [
+            "(0, y_force)"
+          ]
+        }
+      },
+      {
+        "name": "occupant-energy-230_z_force",
+        "part_of": "LOADS",
+        "x": {
+          "type": "CONTACT",
+          "ID": "occupant-energy-230",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "CONTACT",
+          "ID": "occupant-energy-230",
+          "array": [
+            "(0, z_force)"
+          ]
+        }
+      },
+      {
+        "name": "occupant-energy-240_x_force",
+        "part_of": "LOADS",
+        "x": {
+          "type": "CONTACT",
+          "ID": "occupant-energy-240",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "CONTACT",
+          "ID": "occupant-energy-240",
+          "array": [
+            "(0, x_force)"
+          ]
+        }
+      },
+      {
+        "name": "occupant-energy-240_y_force",
+        "part_of": "LOADS",
+        "x": {
+          "type": "CONTACT",
+          "ID": "occupant-energy-240",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "CONTACT",
+          "ID": "occupant-energy-240",
+          "array": [
+            "(0, y_force)"
+          ]
+        }
+      },
+      {
+        "name": "occupant-energy-240_z_force",
+        "part_of": "LOADS",
+        "x": {
+          "type": "CONTACT",
+          "ID": "occupant-energy-240",
+          "array": [
+            "(0, time)"
+          ]
+        },
+        "y": {
+          "type": "CONTACT",
+          "ID": "occupant-energy-240",
+          "array": [
+            "(0, z_force)"
+          ]
+        }
       }
     ]
   }
