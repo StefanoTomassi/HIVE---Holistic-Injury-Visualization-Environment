@@ -177,6 +177,29 @@ def _find_ids_def(name: str, folders: Sequence[Path], files: Sequence[ResolvedIn
     return None
 
 
+def _hbm_pattern(dictionary: Mapping[str, object]) -> str:
+    return str(dictionary.get("hbm_main_file_glob", "*"))
+
+
+def has_hbm(files: Sequence[ResolvedInclude],
+            dictionary: Optional[Mapping[str, object]] = None) -> bool:
+    """Whether the resolved files hold the human body model."""
+    pattern = _hbm_pattern(dictionary or load_hbm_dictionary()).lower()
+    return any(fnmatch.fnmatch(f.path.name.lower(), pattern) for f in files)
+
+
+def find_ids_def(files: Sequence[ResolvedInclude], model_dirs: Sequence[PathLike],
+                 dictionary: Optional[Mapping[str, object]] = None) -> Optional[Path]:
+    """The HBM ID file an analysis with these files and folders uses, or None."""
+    dictionary = dictionary or load_hbm_dictionary()
+    name = str(dictionary.get("dynasaur_ids_def", ""))
+    pattern = _hbm_pattern(dictionary)
+    if not name:
+        return None
+    return _find_ids_def(name, [Path(folder) for folder in model_dirs], files, pattern,
+                         _hbm_offsets(files, pattern))
+
+
 def read_hbm_model(
     main_keyword: PathLike,
     model_dirs: Sequence[PathLike],
@@ -236,10 +259,7 @@ def read_hbm_model(
             title, elements = set_titles[set_id]
             model.beam_sets[title] = elements
 
-    ids_def_name = str(dictionary.get("dynasaur_ids_def", ""))
-    ids_def = (_find_ids_def(ids_def_name, folders, files,
-                             str(dictionary.get("hbm_main_file_glob", "*")), model.offsets)
-               if ids_def_name else None)
+    ids_def = find_ids_def(files, folders, dictionary)
     model.ids_def = ids_def
     if ids_def is not None:
         known_parts = set(model.parts.values())

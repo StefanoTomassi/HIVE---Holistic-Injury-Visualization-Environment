@@ -123,6 +123,12 @@ def criterion(name: str, part_of: str, function: dict) -> dict:
             "function": function}
 
 
+#: Why the part groups (ribs, cortical bones) are missing when the HBM ID file is.
+NO_IDS_DEF = ("the VIVA+ list file 00_vivaplus_IDs.def is not in the model folders or near "
+              "the VIVA+ include files. Add the complete VIVA+ folder as a model folder and "
+              "analyse again; the simulation does not have to be run again")
+
+
 def visualization(name: str, region: str, x: dict, y: dict, y_label: str) -> Visualization:
     return Visualization(
         name=name, part_of=region, region=region, y_label=y_label,
@@ -269,9 +275,7 @@ def build_thorax(
     available = [name for name in rib_group_names if name in model.part_groups]
     if not available:
         if model.ids_def is None:
-            reason = ("rib part groups not found: the VIVA+ ID file 00_vivaplus_IDs.def "
-                      "(model/postprocess/Dynasaur) is not in the model folders or near "
-                      "the VIVA+ include files; add the VIVA+ model folder as a model folder")
+            reason = "rib part groups not found: " + NO_IDS_DEF
         else:
             reason = (f"rib part groups not found: {model.ids_def.name} has no "
                       "TX-Ribcage-R*-Cortical-* parts that exist in this model's *PART cards")
@@ -458,7 +462,10 @@ def build_bone_strain(model: HbmModel, dictionary: Mapping[str, object],
             names = [n for n in names if n in model.part_groups]
             if not names:
                 bundle.statuses.append(CriterionStatus(
-                    label, region, False, "cortical bone parts not found in the model"))
+                    label, region, False, "cortical bone part groups not found: " + (
+                        NO_IDS_DEF if model.ids_def is None else
+                        f"{model.ids_def.name} has none that exist in this model's *PART "
+                        "cards")))
                 continue
             if elout_parts is not None:
                 names = [n for n in names if set(model.part_groups[n]) & elout_parts]

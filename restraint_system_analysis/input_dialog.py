@@ -12,7 +12,7 @@ from tkinter import filedialog, messagebox, ttk
 from typing import Callable, List, Optional, Union
 
 from restraint_system_analysis.context import SimulationFiles
-from restraint_system_analysis.include_resolver import resolve_includes
+from restraint_system_analysis.model_check import ModelCheck, check_model
 
 RUN_HELP = ("The folder of ONE LS-DYNA run that contains its binout* files. The main "
             ".key file is looked for in this folder, or in the folder above it.")
@@ -21,8 +21,9 @@ KEY_HELP = ("The input deck that was started in LS-DYNA (it contains "
 MODEL_HELP = ("Folders that contain the model files the main .key includes "
               "(*INCLUDE), for example the VIVA+ folder and the generic car / "
               "cockpit folder. Subfolders are searched, so a parent folder such "
-              "as '...\\Model' that contains both is enough. These usually stay "
-              "the same between runs.")
+              "as '...\\Model' that contains both is enough. Use the complete "
+              "VIVA+ folder as downloaded: its list file "
+              "(model\\postprocess\\Dynasaur) is needed for rib and bone results.")
 WORK_HELP = ("Where HIVE keeps its own files for this run: a copy of the main key and "
              "the environment keys (cockpit, belts, contacts), the Dynasaur .def files "
              "and all results. Each study is a folder in the workspace; each simulation "
@@ -54,7 +55,7 @@ class InputDialog:
 
         self.run_dir = tk.StringVar(value=last.get("simulation_dir", ""))
         self.main_key = tk.StringVar(value=last.get("main_keyword", ""))
-        self.check_text = tk.StringVar(value="Includes not checked yet.")
+        self.check_text = tk.StringVar(value="Model files not checked yet.")
 
         row = 0
         row = self._heading(frame, row, "1. Simulation run folder", RUN_HELP)
@@ -86,7 +87,7 @@ class InputDialog:
 
         check = ttk.Frame(frame)
         check.grid(row=row, column=0, columnspan=2, sticky="ew", pady=(10, 0))
-        ttk.Button(check, text="Check includes", command=self.check_includes).pack(
+        ttk.Button(check, text="Check model files", command=self.check_includes).pack(
             side="left")
         ttk.Label(check, textvariable=self.check_text, wraplength=WRAP - 120).pack(
             side="left", padx=(8, 0))
@@ -188,7 +189,7 @@ class InputDialog:
         if keep_current and current and Path(current).parent in (run_dir, run_dir.parent):
             return
         self.main_key.set(str(decks[0]) if decks else "")
-        self.check_text.set("Includes not checked yet.")
+        self.check_text.set("Model files not checked yet.")
 
     def _add_project_models(self, run_dir: Path) -> None:
         """A run analysed before in the selected study brings its model folders along."""
@@ -272,12 +273,12 @@ class InputDialog:
         folder = filedialog.askdirectory(parent=self.root, title="Add a model folder")
         if folder and str(Path(folder)) not in self.model_list.get(0, tk.END):
             self.model_list.insert(tk.END, str(Path(folder)))
-            self.check_text.set("Includes not checked yet.")
+            self.check_text.set("Model files not checked yet.")
 
     def _remove_model(self) -> None:
         for index in reversed(self.model_list.curselection()):
             self.model_list.delete(index)
-        self.check_text.set("Includes not checked yet.")
+        self.check_text.set("Model files not checked yet.")
 
     def _validation_error(self) -> Optional[str]:
         run_dir = Path(self.run_dir.get())
@@ -302,36 +303,29 @@ class InputDialog:
                     return "The analysis name cannot be used as a folder name."
         return None
 
-    def check_includes(self) -> Optional[List[str]]:
-        """Resolve the includes; return the missing ones (None if inputs invalid)."""
+    def check_includes(self) -> Optional[ModelCheck]:
+        """Check the model files and show their state (None if inputs invalid)."""
         error = self._validation_error()
         if error:
             self.check_text.set(error)
             return None
         self.check_text.set("Checking…")
         self.root.update_idletasks()
-        resolved, missing = resolve_includes(Path(self.main_key.get()), self._model_dirs())
-        if missing:
-            self.check_text.set(f"{len(resolved)} include files found, {len(missing)} "
-                                f"missing: {', '.join(missing[:3])}"
-                                + (" …" if len(missing) > 3 else ""))
-        else:
-            self.check_text.set(f"✓ All {len(resolved)} include files found.")
-        return missing
+        check = check_model(Path(self.main_key.get()), self._model_dirs())
+        self.check_text.set("\n".join(check.lines()))
+        return check
 
     def _run(self) -> None:
         error = self._validation_error()
         if error:
             messagebox.showwarning("Missing input", error, parent=self.root)
             return
-        missing = self.check_includes()
-        if missing and not messagebox.askyesno(
-                "Include files not found",
-                f"{len(missing)} include file(s) were not found in the model folders:\n\n"
-                + "\n".join(missing[:10])
-                + "\n\nAdd the folder that contains them, or continue anyway?\n"
-                  "(Continue may leave some criteria unavailable.)",
-                parent=self.root):
+        check = self.check_includes()
+        if check is not None and not check.complete and not messagebox.askyesno(
+                "Model files missing",
+                check.advice() + "\n\nContinue without them?\n"
+                "(No: go back and add the folder.)",
+                icon="warning", default="no", parent=self.root):
             return
         self.result = SimulationFiles(
             simulation_dir=Path(self.run_dir.get()),

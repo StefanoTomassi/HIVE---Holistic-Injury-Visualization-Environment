@@ -23,6 +23,7 @@ from restraint_system_analysis import kept_outputs
 from restraint_system_analysis.context import SimulationFiles
 from restraint_system_analysis.hbm import CRITERIA_CSV, DERIVED_CSV, STATUS_JSON, HbmResults
 from restraint_system_analysis.hbm_criteria import REGIONS
+from restraint_system_analysis.model_check import check_model, list_file_missing
 from restraint_system_analysis.neck_ligaments import LIGAMENT_CSV
 from restraint_system_analysis.neck_loads import NECK_LOADS_CSV
 from restraint_system_analysis.sampling import ensure_checked
@@ -226,6 +227,13 @@ def _complete(folder: Path) -> bool:
     return all((folder / name).is_file() for name in (STATUS_JSON, CRITERIA_CSV, DERIVED_CSV))
 
 
+def _list_file_added(files: SimulationFiles, status: dict) -> bool:
+    """The stored results lack the VIVA+ list file, and it can be found now."""
+    return (list_file_missing(status) and files.main_keyword is not None
+            and Path(files.main_keyword).is_file()
+            and check_model(files.main_keyword, files.model_dirs).list_file is not None)
+
+
 @dataclass
 class StoredResults:
     results: HbmResults
@@ -257,7 +265,9 @@ def find_stored_results(files: SimulationFiles) -> Optional[StoredResults]:
         if stored is None:
             unknown = unknown or folder
             continue
-        if same_run(stored, current) and status.get("hive_analysis_version") == ANALYSIS_VERSION:
+        if (same_run(stored, current)
+                and status.get("hive_analysis_version") == ANALYSIS_VERSION
+                and not _list_file_added(files, status)):
             return StoredResults(load_results(folder), MATCH, folder)
     if unknown is not None:
         return StoredResults(load_results(unknown), UNKNOWN, unknown)

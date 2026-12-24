@@ -37,7 +37,7 @@ from restraint_system_analysis.knee_ligaments import KNEE_CSV, ligament_labels
 from restraint_system_analysis.neck_ligaments import read_ligament_table
 from restraint_system_analysis.quality import ENERGY_LABELS
 from restraint_system_analysis.hbm_model import load_hbm_dictionary
-from restraint_system_analysis import model_requirements, sampling
+from restraint_system_analysis import model_check, model_requirements, sampling
 from restraint_system_analysis.seatbelt import (
     BELT_EXTRA_CSV,
     BELT_SECTIONS_CSV,
@@ -726,6 +726,19 @@ def _sampling_alert(status: dict) -> Optional[dbc.Alert]:
                           html.Span(f" (needed for {fix.needed_for})",
                                     className="text-muted")])
                  for fix in fixes], className="mb-0 mt-1 small"),
+    ], color="warning", className="py-2")
+
+
+def _list_file_alert(status: dict) -> Optional[dbc.Alert]:
+    """What to do when the VIVA+ list file was missing: the simulation is fine."""
+    if not model_check.list_file_missing(status):
+        return None
+    return dbc.Alert([
+        html.B("One VIVA+ file is missing. "),
+        f"The simulation is fine, but {model_check.NEEDS_LIST} could not be computed. "
+        "All other results are not affected. To get them:",
+        html.Ol([html.Li(step) for step in model_check.list_file_steps()],
+                className="mb-0 mt-1 small"),
     ], color="warning", className="py-2")
 
 
@@ -2735,7 +2748,7 @@ def register_callbacks(app: Dash) -> None:
         occupant = _occupant_text(status)
         if occupant:
             message = html.Span([message, html.Br(), html.Span(occupant, className="small")])
-        return (message, [_sampling_alert(status),
+        return (message, [_list_file_alert(status), _sampling_alert(status),
                           _summary_cards(values, age, invalid, _belt_labels(store))],
                 _ais_figure(values, age), table, _unavailable(status))
 
