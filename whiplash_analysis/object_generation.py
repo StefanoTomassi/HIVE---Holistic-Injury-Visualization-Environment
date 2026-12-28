@@ -4,7 +4,11 @@ from pathlib import Path
 from typing import Dict, List, Mapping, Sequence, Union
 
 from core.io.create_objects import create_objects, write_object_file
-from core.io.keyword_reader import get_dyna_history_node_id, read_keywords
+from core.io.keyword_reader import (
+    get_dyna_history_node_id,
+    read_keywords,
+    resolve_include_files,
+)
 from core.io.select_folder import choose_file
 
 
@@ -29,6 +33,7 @@ def read_history_nodes(
         files = [keyword_files]
     else:
         files = list(keyword_files)
+    files = resolve_include_files(files)
 
     nodes: Dict[str, int] = {}
     for keyword_file in files:

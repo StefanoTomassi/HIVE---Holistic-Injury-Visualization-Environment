@@ -29,6 +29,7 @@ from core.io.keyword_reader import (
     get_dyna_parts,
     get_elements,
     read_keywords,
+    resolve_include_files,
 )
 from core.io.select_folder import choose_files, choose_folder
 from whiplash_analysis.reference_values import sigma_max_muscle
@@ -103,6 +104,7 @@ def read_model_parts(
         A mapping from part names to their integer LS-DYNA IDs.
     """
     files = [keyword_files] if isinstance(keyword_files, Path) else keyword_files
+    files = resolve_include_files(files)
     parts: Dict[str, int] = {}
     for keyword_file in files:
         cards = read_keywords(str(keyword_file))
@@ -439,7 +441,7 @@ def export_node_kinematics_data(
     if not requested_quantities:
         raise ValueError("At least one node measurement must be selected.")
 
-    keyword_paths = [Path(path) for path in keyword_files]
+    keyword_paths = [Path(path) for path in resolve_include_files(keyword_files)]
     simulation_dir = Path(simulation_files_dir)
     destination = Path(output_dir)
     nodes: Dict[str, int] = {}
@@ -583,11 +585,12 @@ def main() -> Optional[Tuple[Path, Path, Path, Path]]:
         return None
 
     keyword_files = choose_files(
-        "Select keyword files (you can select multiple files)",
+        "Select keyword files (you can select multiple files; *INCLUDE cards are resolved automatically)",
         filetypes=(("Keyword files", "*.k*"), ("All files", "*.*")),
     )
     if not keyword_files:
         return None
+    keyword_files = resolve_include_files(keyword_files)
 
     output_dir = choose_folder("Select folder to save criteria CSV")
     if not output_dir:

@@ -18,7 +18,9 @@ def main():
 
     simulation_files_dir = choose_folder("Select folder with simulation files and auxiliary files (def files)")
     output_dir = choose_folder("Select folder to save results in .csv format")
-    cards = kr.read_keywords(choose_file("Select keyword file", filetypes=(("Keyword files", "*.k*"), ("All files", "*.*"))))
+    keyword_file = choose_file("Select keyword file (*INCLUDE cards are resolved automatically)", filetypes=(("Keyword files", "*.k*"), ("All files", "*.*")))
+    keyword_files = kr.resolve_include_files([keyword_file] if keyword_file else [])
+    cards = kr.merge_keyword_cards([kr.read_keywords(file) for file in keyword_files])
     simulation_type = input("Enter simulation type (e.g., 'whiplash'):")
     path_to_def = os.path.join(simulation_files_dir, "criteria_definition_" + simulation_type + ".def")
     path_to_def_id = os.path.join(simulation_files_dir, "object_definition_" + simulation_type + ".def")

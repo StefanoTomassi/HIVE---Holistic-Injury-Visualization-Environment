@@ -1,7 +1,8 @@
+import os
 import pickle
 import re
 from pathlib import Path
-from typing import Dict, List, Optional, Tuple, Union
+from typing import Dict, List, Mapping, Optional, Sequence, Tuple, Union
 
 
 def _parse_card(line: str) -> str:
@@ -437,3 +438,249 @@ def get_dyna_seatbelt(cards_dict: dict) -> dict:
                 seatbelts[seatbelt_name] = seatbelt_id
 
     return seatbelts, retractors, sliprings, pretensioners
+
+
+def _scan_include_cards(keyword_file: Union[Path, str]) -> Tuple[List[str], List[str]]:
+    """Return the ``(file entries, folder entries)`` declared by one file.
+
+    Every ``*INCLUDE`` variant that names a file — ``*INCLUDE``,
+    ``*INCLUDE_TRANSFORM``, ``*INCLUDE_BINARY`` and any other keyword
+    starting with ``*INCLUDE`` except the path cards — contributes its
+    first non-comment line as a file entry (for ``*INCLUDE_TRANSFORM`` the
+    following transform cards are ignored). ``*INCLUDE_PATH`` cards
+    contribute every non-comment line as a folder entry. Quoted entries are
+    unquoted and backslashes are normalized to forward slashes.
+    """
+    try:
+        text = Path(keyword_file).read_text(encoding="utf-8", errors="replace")
+    except OSError:
+        return [], []
+    files: List[str] = []
+    folders: List[str] = []
+    keyword = ""
+    first_card = False
+    for raw_line in text.splitlines():
+        line = raw_line.strip()
+        if not line or line.startswith("$"):
+            continue
+        if line.startswith("*"):
+            keyword = line.split("$")[0].strip().upper()
+            first_card = keyword.startswith("*INCLUDE") and not keyword.startswith(
+                "*INCLUDE_PATH"
+            )
+            continue
+        entry = line.strip('"').strip("'").replace("\\", "/")
+        if keyword.startswith("*INCLUDE_PATH"):
+            folders.append(entry)
+        elif first_card:
+            files.append(entry)
+            first_card = False
+    return files, folders
+
+
+def _locate_include(
+    entry: str, key_dir: Path, include_dirs: Sequence[Path]
+) -> Optional[Path]:
+    """Find an include entry next to the including file or in an include folder.
+
+    Look-up rules as in the ``restraint-analysis`` include resolver: an
+    absolute entry is used as it is; a relative entry is searched next to
+    the including file first, then in every ``*INCLUDE_PATH`` folder.
+    """
+    relative = Path(entry)
+    if relative.is_absolute():
+        candidates = [relative]
+    else:
+        candidates = [key_dir / relative] + [
+            folder / relative for folder in include_dirs
+        ]
+    for candidate in candidates:
+        candidate = Path(os.path.normpath(str(candidate)))
+        try:
+            if candidate.is_file():
+                return candidate
+        except OSError:
+            continue
+    return None
+
+
+def _is_drive_root(folder: Path) -> bool:
+    """True for filesystem roots (``C:\\``, ``/``), which must never be walked."""
+    return folder.parent == folder
+
+
+def _find_include_by_name(
+    entry: str,
+    search_roots: Sequence[Path],
+    name_index: Dict[str, Path],
+    walked: set,
+) -> Optional[Path]:
+    """Search an include entry's file name recursively in the search roots.
+
+    Used when the path written in the deck does not resolve (e.g. ``*INCLUDE_PATH``
+    entries prepared on another machine). The name index is built
+    incrementally — every root is walked once, roots in order, names sorted,
+    first match wins — and is case-insensitive, like the model-folder search
+    of the ``restraint-analysis`` resolver.
+    """
+    name = Path(entry).name.lower()
+    for root in search_roots:
+        if root in walked:
+            continue
+        walked.add(root)
+        for dirpath, dirnames, filenames in os.walk(root):
+            dirnames.sort()
+            for filename in sorted(filenames):
+                name_index.setdefault(filename.lower(), Path(dirpath) / filename)
+    return name_index.get(name)
+
+
+def resolve_include_files(
+    keyword_files: Union[Path, str, Sequence[Union[Path, str]], None],
+    warnings: Optional[List[str]] = None,
+    details: Optional[List[dict]] = None,
+) -> List[str]:
+    """Expand all ``*INCLUDE`` cards into a flat list of keyword files.
+
+    Every include variant is followed automatically — ``*INCLUDE``,
+    ``*INCLUDE_TRANSFORM``, ``*INCLUDE_BINARY`` and any other ``*INCLUDE``
+    file card, plus the folders declared by ``*INCLUDE_PATH`` cards — so the
+    user only selects the top-level keyword file(s). An include entry is
+    looked up in this order:
+
+    1. next to the including file, then in every ``*INCLUDE_PATH`` folder
+       (relative folder entries resolve against the directory of the
+       selected root file);
+    2. by file name, searching recursively inside the folders that can
+       contain includes: the existing ``*INCLUDE_PATH`` folders, the
+       selected file's folder and its parent folder, and the folders of
+       the include files already found (so includes of includes are found
+       inside the included folders too). Filesystem roots are never
+       walked.
+
+    Args:
+        keyword_files: One path or a sequence of paths as selected by the
+            user. Falsy entries are skipped.
+        warnings: Optional list receiving one message per include file that
+            could not be found.
+        details: Optional list receiving one dict per include entry:
+            ``entry``, ``referenced_by``, ``file`` (``None`` when missing)
+            and ``searched`` (True when found by the name search).
+
+    Returns:
+        The selected files plus every recursively included file, in
+        depth-first order, deduplicated. Cycles are broken via a visited
+        set of normalized absolute paths.
+    """
+    if keyword_files is None:
+        return []
+    if isinstance(keyword_files, (str, Path)):
+        keyword_files = [keyword_files]
+
+    resolved: List[str] = []
+    visited: set = set()
+
+    def _visit(
+        path: Union[Path, str],
+        base_dir: Path,
+        include_dirs: List[Path],
+        search_roots: List[Path],
+        name_index: Dict[str, Path],
+        walked: set,
+    ) -> None:
+        if not path:
+            return
+        candidate = Path(path)
+        key = os.path.normcase(str(candidate.resolve()))
+        if key in visited:
+            return
+        visited.add(key)
+        if not candidate.is_file():
+            if warnings is not None:
+                warnings.append(f"Keyword file not found: {candidate}")
+            return
+        resolved.append(str(candidate))
+        parent = candidate.parent
+        if parent not in search_roots and not _is_drive_root(parent):
+            search_roots.append(parent)
+        file_entries, folder_entries = _scan_include_cards(candidate)
+        for folder in folder_entries:
+            folder_path = Path(folder)
+            if not folder_path.is_absolute():
+                folder_path = base_dir / folder_path
+            folder_path = Path(os.path.normpath(str(folder_path)))
+            if folder_path not in include_dirs:
+                include_dirs.append(folder_path)
+            if (
+                folder_path.is_dir()
+                and folder_path not in search_roots
+                and not _is_drive_root(folder_path)
+            ):
+                search_roots.append(folder_path)
+        for entry in file_entries:
+            include_path = _locate_include(entry, parent, include_dirs)
+            searched = False
+            if include_path is None:
+                include_path = _find_include_by_name(
+                    entry, search_roots, name_index, walked
+                )
+                searched = include_path is not None
+            if details is not None:
+                details.append(
+                    {
+                        "entry": entry,
+                        "referenced_by": str(candidate),
+                        "file": str(include_path) if include_path is not None else None,
+                        "searched": searched,
+                    }
+                )
+            if include_path is None:
+                if warnings is not None:
+                    warnings.append(
+                        f"Include file not found: {entry} "
+                        f"(referenced in {candidate})"
+                    )
+                continue
+            _visit(
+                include_path, base_dir, include_dirs, search_roots, name_index, walked
+            )
+
+    for keyword_file in keyword_files:
+        if not keyword_file:
+            continue
+        root = Path(keyword_file)
+        search_roots: List[Path] = []
+        for folder in (root.parent, root.parent.parent):
+            if (
+                folder.is_dir()
+                and folder not in search_roots
+                and not _is_drive_root(folder)
+            ):
+                search_roots.append(folder)
+        _visit(root, root.parent, [], search_roots, {}, set())
+    return resolved
+
+
+def merge_keyword_cards(cards_per_file: Sequence[Mapping[str, Sequence[str]]]) -> dict:
+    """Merge per-file card dictionaries into one, avoiding key collisions.
+
+    :func:`read_keywords` suffixes every card with a counter (e.g.
+    ``*PART_1``) and counters restart in each file. On collision the numeric
+    suffix is bumped until the key is free, so downstream prefix and
+    numbered-suffix matching keeps working.
+    """
+    merged: Dict[str, Sequence[str]] = {}
+    for cards in cards_per_file:
+        for key, lines in cards.items():
+            new_key = key
+            if new_key in merged:
+                base, separator, suffix = key.rpartition("_")
+                if separator and suffix.isdigit():
+                    stem, counter = base, int(suffix)
+                else:
+                    stem, counter = key, 1
+                while new_key in merged:
+                    counter += 1
+                    new_key = f"{stem}_{counter}"
+            merged[new_key] = lines
+    return merged
