@@ -36,17 +36,18 @@ def main() -> None:
     )
     app.title = "HIVE Dashboard"
     from GUI.layout.pages import (
-        diagnostic_page,
         dynasaur_selection,
         generic_dropdown,
         select_data,
         whiplash_page,
+        whiplash_setup,
     )
     from GUI.layout.Plots.criteria_plots import register_criteria_callbacks
     from GUI.layout.Plots.signal_plots import register_signal_callbacks
 
     select_data.register_callbacks(app)
     whiplash_page.register_callbacks(app)
+    whiplash_setup.register_callbacks(app)
     dynasaur_selection.register_callbacks(app)
     register_signal_callbacks(app)
     register_criteria_callbacks(app)

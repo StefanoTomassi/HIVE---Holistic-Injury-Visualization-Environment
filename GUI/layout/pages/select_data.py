@@ -158,18 +158,20 @@ def select_simulation_data() -> html.Div:
                             className="card-title",
                         ),
                         html.P(
-                            "Run the automatic whiplash analysis workflow.",
+                            "Run the automatic whiplash analysis workflow. "
+                            "Select the simulation folder (binout*) and the "
+                            "main keyword file; *INCLUDE cards are resolved "
+                            "automatically. Results are stored in HIVE's run "
+                            "folder next to the simulation folder.",
                             className="card-text",
                         ),
-                        dbc.Button(
-                            "Run whiplash analysis",
-                            color="primary",
-                            id="whiplash-analysis-button",
-                        ),
-                        html.Div(
-                            "Analysis not started.",
-                            id="whiplash-analysis-status",
-                            className="mt-2",
+                        dcc.Link(
+                            dbc.Button(
+                                "Run whiplash analysis",
+                                color="primary",
+                            ),
+                            href="/whiplash-setup",
+                            refresh=False,
                         ),
                     ]
                 )

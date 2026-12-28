@@ -1,11 +1,12 @@
 """Whiplash analysis page and callbacks."""
 
 import re
+from pathlib import Path
 from typing import Dict, List, Optional, Tuple
 
 import plotly.graph_objects as go
 import pandas as pd
-from dash import Dash, Input, Output, ctx, dcc, html, register_page
+from dash import Dash, Input, Output, ctx, dcc, html, no_update, register_page
 
 from GUI.layout.Plots.signal_plots import (
     SignalData,
@@ -25,13 +26,7 @@ from whiplash_analysis.reference_values import (
 )
 from whiplash_analysis.whiplash import (
     VIVAPLUS_DICTIONARY_PATH,
-    main as run_whiplash_analysis,
     read_vivaplus_categories,
-)
-from GUI.layout.pages.diagnostic_page import (
-    DIAGNOSTIC_BODY_ID,
-    collect_findings,
-    render_body_map,
 )
 
 
@@ -65,12 +60,13 @@ WHIPLASH_TRAJECTORIES_BUTTON_ID = "whiplash-trajectories-button"
 WHIPLASH_LIGAMENTS_BUTTON_ID = "whiplash-ligaments-button"
 WHIPLASH_MUSCLES_BUTTON_ID = "whiplash-muscles-button"
 WHIPLASH_DISCS_BUTTON_ID = "whiplash-discs-button"
-WHIPLASH_DIAGNOSTIC_BUTTON_ID = "whiplash-diagnostic-button"
 WHIPLASH_TRAJECTORIES_SECTION_ID = "whiplash-trajectories-section"
 WHIPLASH_LIGAMENTS_SECTION_ID = "whiplash-ligaments-section"
 WHIPLASH_MUSCLES_SECTION_ID = "whiplash-muscles-section"
 WHIPLASH_DISCS_SECTION_ID = "whiplash-discs-section"
-WHIPLASH_DIAGNOSTIC_SECTION_ID = "whiplash-diagnostic-section"
+#: Store tracking which section is visible; plot callbacks gate on it so
+#: hidden sections are not computed until the user opens them.
+WHIPLASH_ACTIVE_SECTION_STORE_ID = "whiplash-active-section"
 
 LIGAMENT_CATEGORIES = {
     "cranial": "Cranial ligaments (OC-C1 and C1-C2)",
@@ -183,19 +179,6 @@ layout = html.Div(
                     style=SECTION_BUTTON_STYLE,
                     n_clicks=0,
                 ),
-                html.Button(
-                    [
-                        html.Span(
-                            className="whiplash-section-dot",
-                            style=dict(SECTION_DOT_STYLE, backgroundColor="#e5ae10"),
-                        ),
-                        "Diagnostic",
-                    ],
-                    id=WHIPLASH_DIAGNOSTIC_BUTTON_ID,
-                    className="whiplash-section-button",
-                    style=SECTION_BUTTON_STYLE,
-                    n_clicks=0,
-                ),
             ],
             className="whiplash-section-buttons",
         ),
@@ -241,13 +224,13 @@ layout = html.Div(
         html.Div(
             [
                 html.H3("Muscle injury analysis"),
-                html.H4("Maximum force by muscle component"),
-                dcc.Graph(id=WHIPLASH_MUSCLE_FORCE_GRAPH_ID, figure=go.Figure()),
                 html.H4("Muscles exceeding the injury limit"),
                 dcc.Graph(
                     id=WHIPLASH_MUSCLE_EXCEEDANCE_GRAPH_ID,
                     figure=go.Figure(),
                 ),
+                html.H4("Maximum force by muscle component"),
+                dcc.Graph(id=WHIPLASH_MUSCLE_FORCE_GRAPH_ID, figure=go.Figure()),
             ],
             id=WHIPLASH_MUSCLES_SECTION_ID,
             style={"display": "none"},
@@ -319,18 +302,9 @@ layout = html.Div(
             id=WHIPLASH_DISCS_SECTION_ID,
             style={"display": "none"},
         ),
-        html.Div(
-            [
-                html.H3("Diagnostic: upper-body injury map"),
-                html.Div(
-                    "Yellow marks warning-level exceedance, red marks "
-                    "injury-level exceedance of the soft-tissue thresholds.",
-                    className="text-muted mb-3",
-                ),
-                html.Div(id=DIAGNOSTIC_BODY_ID, children=render_body_map({})),
-            ],
-            id=WHIPLASH_DIAGNOSTIC_SECTION_ID,
-            style={"display": "none"},
+        dcc.Store(
+            id=WHIPLASH_ACTIVE_SECTION_STORE_ID,
+            data=WHIPLASH_TRAJECTORIES_SECTION_ID,
         ),
     ]
 )
@@ -345,12 +319,11 @@ def register_callbacks(app: Dash) -> None:
         Output(WHIPLASH_LIGAMENTS_SECTION_ID, "style"),
         Output(WHIPLASH_MUSCLES_SECTION_ID, "style"),
         Output(WHIPLASH_DISCS_SECTION_ID, "style"),
-        Output(WHIPLASH_DIAGNOSTIC_SECTION_ID, "style"),
+        Output(WHIPLASH_ACTIVE_SECTION_STORE_ID, "data"),
         Input(WHIPLASH_TRAJECTORIES_BUTTON_ID, "n_clicks"),
         Input(WHIPLASH_LIGAMENTS_BUTTON_ID, "n_clicks"),
         Input(WHIPLASH_MUSCLES_BUTTON_ID, "n_clicks"),
         Input(WHIPLASH_DISCS_BUTTON_ID, "n_clicks"),
-        Input(WHIPLASH_DIAGNOSTIC_BUTTON_ID, "n_clicks"),
         prevent_initial_call=True,
     )
     def show_analysis_section(
@@ -358,85 +331,25 @@ def register_callbacks(app: Dash) -> None:
         ligaments_clicks: int,
         muscles_clicks: int,
         discs_clicks: int,
-        diagnostic_clicks: int,
-    ) -> Tuple[dict, dict, dict, dict, dict]:
-        del (
-            trajectories_clicks,
-            ligaments_clicks,
-            muscles_clicks,
-            discs_clicks,
-            diagnostic_clicks,
-        )
+    ) -> Tuple[dict, dict, dict, dict, str]:
+        del trajectories_clicks, ligaments_clicks, muscles_clicks, discs_clicks
         visible_section = {
             WHIPLASH_TRAJECTORIES_BUTTON_ID: WHIPLASH_TRAJECTORIES_SECTION_ID,
             WHIPLASH_LIGAMENTS_BUTTON_ID: WHIPLASH_LIGAMENTS_SECTION_ID,
             WHIPLASH_MUSCLES_BUTTON_ID: WHIPLASH_MUSCLES_SECTION_ID,
             WHIPLASH_DISCS_BUTTON_ID: WHIPLASH_DISCS_SECTION_ID,
-            WHIPLASH_DIAGNOSTIC_BUTTON_ID: WHIPLASH_DIAGNOSTIC_SECTION_ID,
         }.get(ctx.triggered_id, WHIPLASH_TRAJECTORIES_SECTION_ID)
         section_ids = (
             WHIPLASH_TRAJECTORIES_SECTION_ID,
             WHIPLASH_LIGAMENTS_SECTION_ID,
             WHIPLASH_MUSCLES_SECTION_ID,
             WHIPLASH_DISCS_SECTION_ID,
-            WHIPLASH_DIAGNOSTIC_SECTION_ID,
         )
-        return tuple(
+        styles = tuple(
             {"display": "block"} if section_id == visible_section else {"display": "none"}
             for section_id in section_ids
         )
-
-    @app.callback(
-        Output("whiplash-analysis-status", "children"),
-        Output(WHIPLASH_CSV_STORE_ID, "data"),
-        Output(WHIPLASH_CRITERIA_STORE_ID, "data"),
-        Output(WHIPLASH_PART_ENERGY_STORE_ID, "data"),
-        Output(WHIPLASH_BEAM_STORE_ID, "data"),
-        Output("whiplash-navigation-request", "data"),
-        Input("whiplash-analysis-button", "n_clicks"),
-    )
-    def start_whiplash_analysis(
-        n_clicks: Optional[int],
-    ) -> Tuple[
-        str,
-        Optional[str],
-        Optional[str],
-        Optional[str],
-        Optional[str],
-        bool,
-    ]:
-        if not n_clicks:
-            return "Analysis not started.", None, None, None, None, False
-        try:
-            csv_path = run_whiplash_analysis()
-        except (
-            AttributeError,
-            ImportError,
-            KeyError,
-            OSError,
-            RuntimeError,
-            TypeError,
-            ValueError,
-        ) as error:
-            return (
-                f"Whiplash analysis failed: {error}",
-                None,
-                None,
-                None,
-                None,
-                False,
-            )
-        if csv_path is None:
-            return "Whiplash analysis cancelled.", None, None, None, None, False
-        node_csv_path, criteria_csv_path, part_energy_csv_path, beam_csv_path = csv_path
-        return (
-            f"Whiplash analysis completed: {node_csv_path}",
-            str(node_csv_path),
-            str(criteria_csv_path),
-            str(part_energy_csv_path),
-            str(beam_csv_path),
-            True,
-        )
+        return (*styles, visible_section)
 
     def load_measurements(
         csv_path: Optional[str],
@@ -502,11 +415,18 @@ def register_callbacks(app: Dash) -> None:
         ]
 
     def muscle_force_results(signal_data: SignalData) -> pd.DataFrame:
-        """Aggregate loaded beam data by muscle component without writing a file."""
-        muscle_parts = read_vivaplus_categories(VIVAPLUS_DICTIONARY_PATH)["muscles"]
-        component_forces: Dict[str, List[float]] = {}
-        component_beams: Dict[str, List[str]] = {}
+        """Aggregate loaded beam data by muscle component without writing a file.
 
+        Uses a two-pass approach for speed: first identify muscle columns
+        from metadata (cheap, no data access), then compute max abs force
+        with a single vectorized operation. Results are cached by the
+        caller keyed on (csv_path, mtime).
+        """
+        muscle_parts = read_vivaplus_categories(VIVAPLUS_DICTIONARY_PATH)["muscles"]
+
+        # Pass 1: identify muscle columns from metadata (no data access).
+        column_component: Dict[int, str] = {}
+        column_beam: Dict[int, str] = {}
         for _time_index, value_index in find_measurement_pairs(signal_data):
             beam_name = signal_data.metadata[value_index]["part"].strip().lstrip("-")
             component = beam_name if beam_name in muscle_parts else None
@@ -519,17 +439,38 @@ def register_callbacks(app: Dash) -> None:
                 component = candidate if candidate in muscle_parts else None
             if component is None:
                 continue
-            values = pd.to_numeric(
-                signal_data.dataframe.iloc[:, value_index],
-                errors="coerce",
-            ).dropna()
-            if values.empty:
+            column_component[value_index] = component
+            column_beam[value_index] = beam_name
+
+        if not column_component:
+            return pd.DataFrame()
+
+        # Pass 2: compute max abs force per muscle column. pandas read_csv
+        # already infers numeric dtypes, so try the direct vectorized path
+        # first; fall back to explicit conversion only for object columns.
+        muscle_indices = list(column_component.keys())
+        muscle_df = signal_data.dataframe.iloc[:, muscle_indices]
+        try:
+            max_forces = muscle_df.abs().max()
+        except TypeError:
+            max_forces = muscle_df.apply(
+                pd.to_numeric, errors="coerce"
+            ).abs().max()
+
+        # Pass 3: aggregate by component.
+        component_forces: Dict[str, List[float]] = {}
+        component_beams: Dict[str, List[str]] = {}
+        for position, value_index in enumerate(muscle_indices):
+            max_force = max_forces.iloc[position]
+            if pd.isna(max_force):
                 continue
+            component = column_component[value_index]
             # The binout value is already the beam force. Do not scale it by
             # the muscle area; area is used only for the injury threshold.
-            maximum_binout_force = float(values.abs().max())
-            component_forces.setdefault(component, []).append(maximum_binout_force)
-            component_beams.setdefault(component, []).append(beam_name)
+            component_forces.setdefault(component, []).append(float(max_force))
+            component_beams.setdefault(component, []).append(
+                column_beam[value_index]
+            )
 
         rows = []
         for component in sorted(component_forces):
@@ -552,22 +493,40 @@ def register_callbacks(app: Dash) -> None:
             )
         return pd.DataFrame(rows)
 
+    # Cache of muscle force results keyed by (csv_path, mtime) so switching
+    # between sections does not recompute the aggregation.
+    _muscle_results_cache: Dict[Tuple[str, float], pd.DataFrame] = {}
+
     @app.callback(
         Output(WHIPLASH_MUSCLE_FORCE_GRAPH_ID, "figure"),
         Output(WHIPLASH_MUSCLE_EXCEEDANCE_GRAPH_ID, "figure"),
         Input(WHIPLASH_BEAM_STORE_ID, "data"),
+        Input(WHIPLASH_ACTIVE_SECTION_STORE_ID, "data"),
     )
     def plot_muscle_force_results(
         beam_csv_path: Optional[str],
+        active_section: Optional[str],
     ) -> Tuple[go.Figure, go.Figure]:
+        if active_section != WHIPLASH_MUSCLES_SECTION_ID:
+            return no_update, no_update
         empty = go.Figure()
         if not beam_csv_path:
             return empty, empty
-        results = muscle_force_results(read_csv_data(None, beam_csv_path))
+
+        beam_path = Path(beam_csv_path).expanduser().resolve()
+        cache_key = (str(beam_path), beam_path.stat().st_mtime)
+        cached = _muscle_results_cache.get(cache_key)
+        if cached is not None:
+            results = cached
+        else:
+            results = muscle_force_results(read_csv_data(None, beam_csv_path))
+            _muscle_results_cache[cache_key] = results
         if results.empty:
             return empty, empty
 
-        def result_figure(data: pd.DataFrame, title: str) -> go.Figure:
+        def result_figure(
+            data: pd.DataFrame, title: str, show_limits: bool = True
+        ) -> go.Figure:
             figure = go.Figure()
             injury_limits = (
                 ("minor injury", 0.9, "#b8860b"),
@@ -596,8 +555,21 @@ def register_callbacks(app: Dash) -> None:
                 orientation="h",
                 width=0.6,
                 showlegend=False,
+                hovertext=[
+                    f"{component}: {force:.1f} N / limit {limit:.1f} N"
+                    f" ({force / limit * 100:.0f}%)"
+                    if limit > 0
+                    else f"{component}: {force:.1f} N"
+                    for component, force, limit in zip(
+                        data["component"],
+                        data["maximum_force_N"],
+                        data["injury_limit_N"],
+                    )
+                ],
+                hoverinfo="text",
             )
-            for label, multiplier, color in injury_limits:
+            # Legend entries for the severity colors (always shown).
+            for label, _multiplier, color in injury_limits:
                 figure.add_scatter(
                     x=[None],
                     y=[None],
@@ -605,16 +577,20 @@ def register_callbacks(app: Dash) -> None:
                     mode="lines",
                     line={"color": color},
                 )
-                for position, limit in enumerate(data["injury_limit_N"]):
-                    threshold = float(limit) * multiplier
-                    figure.add_shape(
-                        type="line",
-                        x0=threshold,
-                        x1=threshold,
-                        y0=position - 0.35,
-                        y1=position + 0.35,
-                        line={"color": color},
-                    )
+            if show_limits:
+                # Per-muscle limit lines: expensive (3 shapes per muscle),
+                # only drawn for the (small) exceeding-muscles plot.
+                for _label, multiplier, color in injury_limits:
+                    for position, limit in enumerate(data["injury_limit_N"]):
+                        threshold = float(limit) * multiplier
+                        figure.add_shape(
+                            type="line",
+                            x0=threshold,
+                            x1=threshold,
+                            y0=position - 0.35,
+                            y1=position + 0.35,
+                            line={"color": color},
+                        )
             figure.update_yaxes(
                 tickmode="array",
                 tickvals=list(range(len(data))),
@@ -625,7 +601,7 @@ def register_callbacks(app: Dash) -> None:
                 xaxis_title="Force [N]",
                 yaxis_title="Muscle component",
                 hovermode="y unified",
-                height=max(300, len(data) * 60),
+                height=max(300, len(data) * 40),
                 yaxis={
                     "range": [-0.5, len(data) - 0.5],
                     "autorange": "reversed",
@@ -637,8 +613,16 @@ def register_callbacks(app: Dash) -> None:
 
         exceeded = results[results["exceeds_limit"]]
         return (
-            result_figure(results, "Maximum muscle force and injury limit"),
-            result_figure(exceeded, "Muscles exceeding injury limit"),
+            result_figure(
+                results,
+                "Maximum muscle force (bar color = severity vs limit)",
+                show_limits=False,
+            ),
+            result_figure(
+                exceeded,
+                "Muscles exceeding injury limit",
+                show_limits=True,
+            ),
         )
 
     def part_energy_figure(
@@ -743,11 +727,15 @@ def register_callbacks(app: Dash) -> None:
         Output(WHIPLASH_PART_ENERGY_SELECTION_ID, "value"),
         Input(WHIPLASH_PART_ENERGY_STORE_ID, "data"),
         Input(WHIPLASH_PART_ENERGY_CATEGORY_ID, "value"),
+        Input(WHIPLASH_ACTIVE_SECTION_STORE_ID, "data"),
     )
     def update_part_energy_options(
         part_energy_csv_path: Optional[str],
         category: Optional[str],
+        active_section: Optional[str],
     ) -> Tuple[List[dict], List[str]]:
+        if active_section != WHIPLASH_DISCS_SECTION_ID:
+            return no_update, no_update
         if not part_energy_csv_path:
             return [], []
         signal_data = read_csv_data(None, part_energy_csv_path)
@@ -780,11 +768,15 @@ def register_callbacks(app: Dash) -> None:
         Output(WHIPLASH_PART_ENERGY_GRAPH_ID, "figure"),
         Input(WHIPLASH_PART_ENERGY_STORE_ID, "data"),
         Input(WHIPLASH_PART_ENERGY_SELECTION_ID, "value"),
+        Input(WHIPLASH_ACTIVE_SECTION_STORE_ID, "data"),
     )
     def plot_part_internal_energy(
         part_energy_csv_path: Optional[str],
         selected_values: Optional[List[str]],
+        active_section: Optional[str],
     ) -> go.Figure:
+        if active_section != WHIPLASH_DISCS_SECTION_ID:
+            return no_update
         return part_energy_figure(part_energy_csv_path, selected_values)
 
     def disc_joint_exceedance_figure(
@@ -914,13 +906,17 @@ def register_callbacks(app: Dash) -> None:
         Input(WHIPLASH_PART_ENERGY_STORE_ID, "data"),
         Input(WHIPLASH_EXCEEDANCE_CATEGORY_ID, "value"),
         Input(WHIPLASH_EXCEEDANCE_QUANTITY_ID, "value"),
+        Input(WHIPLASH_ACTIVE_SECTION_STORE_ID, "data"),
     )
     def plot_disc_joint_exceedances(
         criteria_csv_path: Optional[str],
         part_energy_csv_path: Optional[str],
         category: Optional[str],
         quantity: Optional[str],
+        active_section: Optional[str],
     ) -> go.Figure:
+        if active_section != WHIPLASH_DISCS_SECTION_ID:
+            return no_update
         return disc_joint_exceedance_figure(
             criteria_csv_path,
             part_energy_csv_path,
@@ -933,11 +929,15 @@ def register_callbacks(app: Dash) -> None:
         Output(WHIPLASH_CRITERIA_SELECTION_ID, "value"),
         Input(WHIPLASH_CRITERIA_STORE_ID, "data"),
         Input(WHIPLASH_LIGAMENT_CATEGORY_ID, "value"),
+        Input(WHIPLASH_ACTIVE_SECTION_STORE_ID, "data"),
     )
     def update_criteria_options(
         criteria_csv_path: Optional[str],
         selected_categories: Optional[List[str]],
+        active_section: Optional[str],
     ) -> Tuple[List[dict], List[str]]:
+        if active_section != WHIPLASH_LIGAMENTS_SECTION_ID:
+            return no_update, no_update
         criteria = filter_ligament_criteria(
             [
                 criterion
@@ -961,12 +961,16 @@ def register_callbacks(app: Dash) -> None:
         Input(WHIPLASH_CRITERIA_STORE_ID, "data"),
         Input(WHIPLASH_CRITERIA_SELECTION_ID, "value"),
         Input(WHIPLASH_LIGAMENT_CATEGORY_ID, "value"),
+        Input(WHIPLASH_ACTIVE_SECTION_STORE_ID, "data"),
     )
     def plot_criteria(
         criteria_csv_path: Optional[str],
         selected_values: Optional[List[str]],
         selected_categories: Optional[List[str]],
+        active_section: Optional[str],
     ) -> Tuple[go.Figure, go.Figure]:
+        if active_section != WHIPLASH_LIGAMENTS_SECTION_ID:
+            return no_update, no_update
         criteria = filter_ligament_criteria(
             [
                 criterion
@@ -1163,11 +1167,15 @@ def register_callbacks(app: Dash) -> None:
         Output(WHIPLASH_CONTACT_SELECTION_ID, "value"),
         Input(WHIPLASH_CRITERIA_STORE_ID, "data"),
         Input(WHIPLASH_CONTACT_CATEGORY_ID, "value"),
+        Input(WHIPLASH_ACTIVE_SECTION_STORE_ID, "data"),
     )
     def update_contact_options(
         criteria_csv_path: Optional[str],
         category: Optional[str],
+        active_section: Optional[str],
     ) -> Tuple[List[dict], List[str]]:
+        if active_section != WHIPLASH_DISCS_SECTION_ID:
+            return no_update, no_update
         criteria = [
             criterion
             for criterion in load_criteria(criteria_csv_path)
@@ -1188,12 +1196,16 @@ def register_callbacks(app: Dash) -> None:
         Input(WHIPLASH_CRITERIA_STORE_ID, "data"),
         Input(WHIPLASH_CONTACT_CATEGORY_ID, "value"),
         Input(WHIPLASH_CONTACT_SELECTION_ID, "value"),
+        Input(WHIPLASH_ACTIVE_SECTION_STORE_ID, "data"),
     )
     def plot_contact_forces(
         criteria_csv_path: Optional[str],
         category: Optional[str],
         selected_values: Optional[List[str]],
+        active_section: Optional[str],
     ) -> go.Figure:
+        if active_section != WHIPLASH_DISCS_SECTION_ID:
+            return no_update
         contacts = [
             criterion
             for criterion in load_criteria(criteria_csv_path)
@@ -1277,23 +1289,16 @@ def register_callbacks(app: Dash) -> None:
         return figure
 
     @app.callback(
-        Output(DIAGNOSTIC_BODY_ID, "children"),
-        Input(WHIPLASH_CRITERIA_STORE_ID, "data"),
-        Input(WHIPLASH_BEAM_STORE_ID, "data"),
-    )
-    def update_diagnostic_map(
-        criteria_csv_path: Optional[str],
-        beam_csv_path: Optional[str],
-    ) -> dcc.Graph:
-        return render_body_map(collect_findings(criteria_csv_path, beam_csv_path))
-
-    @app.callback(
         Output(WHIPLASH_SEGMENTAL_PLOTS_ID, "children"),
         Input(WHIPLASH_CSV_STORE_ID, "data"),
+        Input(WHIPLASH_ACTIVE_SECTION_STORE_ID, "data"),
     )
     def plot_segmental_angulations(
         csv_path: Optional[str],
+        active_section: Optional[str],
     ) -> List[dcc.Graph]:
+        if active_section != WHIPLASH_TRAJECTORIES_SECTION_ID:
+            return no_update
         catalog = load_measurements(csv_path)
         plots: List[dcc.Graph] = []
         for segment, (minimum, maximum) in zip(ROM_labels, ROMs[1:]):

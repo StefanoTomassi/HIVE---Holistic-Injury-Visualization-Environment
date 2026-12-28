@@ -34,6 +34,10 @@ class CriteriaData:
     criteria: List[Criterion]
 
 
+_CRITERIA_CACHE: Dict[Tuple[str, float], CriteriaData] = {}
+"""Cache of parsed criteria CSVs keyed by ``(resolved_path, mtime)``."""
+
+
 def read_criteria_data(
     app: Optional[object],
     csv_file_path: str,
@@ -45,11 +49,16 @@ def read_criteria_data(
     Criteria output contains one result row. Columns with an empty result are
     omitted because no scalar value was computed for that criterion.
     ``app`` is retained for compatibility with the signal reader API.
+    Results are cached by file path and modification time.
     """
     del app
-    path = Path(csv_file_path).expanduser()
+    path = Path(csv_file_path).expanduser().resolve()
     if not path.is_file():
         raise FileNotFoundError(f"Criteria CSV file not found: {path}")
+    cache_key = (str(path), path.stat().st_mtime)
+    cached = _CRITERIA_CACHE.get(cache_key)
+    if cached is not None:
+        return cached
 
     metadata = pd.read_csv(
         path,
@@ -65,7 +74,9 @@ def read_criteria_data(
         header=None,
     )
     if values.shape[0] != 1:
-        return CriteriaData(criteria=[])
+        result = CriteriaData(criteria=[])
+        _CRITERIA_CACHE[cache_key] = result
+        return result
 
     criteria: List[Criterion] = []
     for column_index in range(metadata.shape[1]):
@@ -83,7 +94,9 @@ def read_criteria_data(
                 file_name=path.name,
             )
         )
-    return CriteriaData(criteria=criteria)
+    result = CriteriaData(criteria=criteria)
+    _CRITERIA_CACHE[cache_key] = result
+    return result
 
 
 def _load_criteria(

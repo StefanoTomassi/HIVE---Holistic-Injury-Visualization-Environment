@@ -20,6 +20,7 @@ from core.dataclasses.simulation_dataclasses import (
 from core.io.create_criteria import create_data_visualization, write_criteria_file
 from core.io.create_objects import create_objects, write_object_file
 from core.io.dynasaur_compat import enable_rcforc_resultant_force
+from core.io.hive_folder import run_folder_for
 from core.io.keyword_reader import (
     get_dyna_history_node_id,
     get_dyna_history_beam_id,
@@ -29,6 +30,7 @@ from core.io.keyword_reader import (
     get_dyna_parts,
     get_elements,
     read_keywords,
+    resolve_include_files,
 )
 from core.io.select_folder import choose_files, choose_folder
 from whiplash_analysis.reference_values import sigma_max_muscle
@@ -40,14 +42,74 @@ LIGAMENT_CATEGORY = "ligaments"
 FACET_JOINT_CATEGORY = "facet joints"
 INTERVERTEBRAL_DISC_CATEGORY = "intervertebral discs"
 
+# CSV file names written by :func:`main` into the run folder's ``data/processed``.
+WHIPLASH_NODE_CSV = "whiplash_node_trajectories.csv"
+WHIPLASH_CRITERIA_CSV = "whiplash_criteria.csv"
+WHIPLASH_PART_ENERGY_CSV = "whiplash_part_energies.csv"
+WHIPLASH_BEAM_CSV = "whiplash_beam_axial.csv"
+WHIPLASH_CONTACT_CSV = "whiplash_contact_forces.csv"
+
+
+def find_whiplash_outputs(
+    run_folder: Union[Path, str],
+) -> Dict[str, Optional[Path]]:
+    """Locate the whiplash CSV outputs inside a folder.
+
+    Searches two locations, in order:
+
+    1. ``<run_folder>/data/processed/`` — the HIVE run folder layout
+       (:mod:`core.io.hive_folder`).
+    2. ``<run_folder>`` itself — the legacy layout where CSVs were written
+       directly into the simulation folder.
+
+    Args:
+        run_folder: The folder selected when loading a previous analysis.
+
+    Returns:
+        Mapping of output kind to CSV path, or ``None`` when the file is not
+        found in any searched location. Keys: ``node``, ``criteria``,
+        ``part_energy``, ``beam``, ``contact``.
+    """
+    root = Path(run_folder)
+    processed = root / "data" / "processed"
+    search_dirs = ([processed, root] if processed.is_dir() else [root])
+    result: Dict[str, Optional[Path]] = {}
+    for key, filename in (
+        ("node", WHIPLASH_NODE_CSV),
+        ("criteria", WHIPLASH_CRITERIA_CSV),
+        ("part_energy", WHIPLASH_PART_ENERGY_CSV),
+        ("beam", WHIPLASH_BEAM_CSV),
+        ("contact", WHIPLASH_CONTACT_CSV),
+    ):
+        found: Optional[Path] = None
+        for directory in search_dirs:
+            candidate = directory / filename
+            if candidate.is_file():
+                found = candidate
+                break
+        result[key] = found
+    return result
+
+
+_VIVAPLUS_CACHE: Dict[Tuple[str, float], Dict[str, Dict[str, Union[int, dict, list]]]] = {}
+"""Cache of the parsed VIVA+ dictionary keyed by ``(resolved_path, mtime)``."""
+
 
 def read_vivaplus_categories(
     dictionary_path: Union[Path, str] = VIVAPLUS_DICTIONARY_PATH,
 ) -> Dict[str, Dict[str, Union[int, dict, list]]]:
-    """Read the VIVAplus category-to-part mapping."""
-    path = Path(dictionary_path)
+    """Read the VIVAplus category-to-part mapping.
+
+    Results are cached by file path and modification time; the dictionary is
+    read by many dashboard callbacks and rarely changes.
+    """
+    path = Path(dictionary_path).resolve()
     if not path.is_file():
         raise FileNotFoundError(f"VIVAplus dictionary not found: {path}")
+    cache_key = (str(path), path.stat().st_mtime)
+    cached = _VIVAPLUS_CACHE.get(cache_key)
+    if cached is not None:
+        return cached
     with path.open(encoding="utf-8") as dictionary_file:
         categories = json.load(dictionary_file)
     if not isinstance(categories, dict):
@@ -64,6 +126,7 @@ def read_vivaplus_categories(
                 normalized[category][str(part_name)] = list(part_data)
             else:
                 normalized[category][str(part_name)] = int(part_data)
+    _VIVAPLUS_CACHE[cache_key] = normalized
     return normalized
 
 
@@ -103,6 +166,7 @@ def read_model_parts(
         A mapping from part names to their integer LS-DYNA IDs.
     """
     files = [keyword_files] if isinstance(keyword_files, Path) else keyword_files
+    files = resolve_include_files(files)
     parts: Dict[str, int] = {}
     for keyword_file in files:
         cards = read_keywords(str(keyword_file))
@@ -439,7 +503,7 @@ def export_node_kinematics_data(
     if not requested_quantities:
         raise ValueError("At least one node measurement must be selected.")
 
-    keyword_paths = [Path(path) for path in keyword_files]
+    keyword_paths = [Path(path) for path in resolve_include_files(keyword_files)]
     simulation_dir = Path(simulation_files_dir)
     destination = Path(output_dir)
     nodes: Dict[str, int] = {}
@@ -574,24 +638,50 @@ def get_unresolved_criteria_objects(
     return unresolved
 
 
-def main() -> Optional[Tuple[Path, Path, Path, Path]]:
-    """Build Dynasaur definitions and evaluate whiplash criteria."""
-    simulation_files_dir = choose_folder(
-        "Select folder with simulation files and auxiliary files (def files)"
-    )
+def main(
+    simulation_files_dir: Optional[Union[Path, str]] = None,
+    keyword_files: Optional[Sequence[Union[Path, str]]] = None,
+) -> Optional[Tuple[Path, Path, Path, Path]]:
+    """Build Dynasaur definitions and evaluate whiplash criteria.
+
+    Outputs are organized in HIVE's run folder next to the simulation
+    folder (:mod:`core.io.hive_folder`): a ``simulation.json`` record,
+    Dynasaur ``.def`` files in ``_env/<timestamp>`` and CSVs in
+    ``data/processed`` (earlier outputs archived in ``_previous``).
+    An injury report PDF (:mod:`whiplash_analysis.injury_report`) is
+    generated automatically next to ``simulation.json``.
+
+    Args:
+        simulation_files_dir: Folder containing the ``binout*`` files. When
+            ``None``, a native dialog asks for it.
+        keyword_files: Keyword file(s); ``*INCLUDE`` cards are resolved
+            automatically. When ``None``, a native dialog asks for them.
+
+    Returns:
+        The ``(node_csv, criteria_csv, part_energy_csv, beam_csv)`` paths, or
+        ``None`` when a dialog selection is cancelled.
+    """
+    if simulation_files_dir is None:
+        simulation_files_dir = choose_folder(
+            "Select folder containing binout* simulation files"
+        )
     if not simulation_files_dir:
         return None
+    simulation_dir = Path(simulation_files_dir)
 
-    keyword_files = choose_files(
-        "Select keyword files (you can select multiple files)",
-        filetypes=(("Keyword files", "*.k*"), ("All files", "*.*")),
-    )
+    if keyword_files is None:
+        keyword_files = choose_files(
+            "Select the main keyword file (*INCLUDE cards are resolved automatically)",
+            filetypes=(("Keyword files", "*.k*"), ("All files", "*.*")),
+        )
     if not keyword_files:
         return None
+    keyword_files = resolve_include_files(keyword_files)
 
-    output_dir = choose_folder("Select folder to save criteria CSV")
-    if not output_dir:
-        return None
+    folder = run_folder_for(simulation_dir)
+    folder.archive_outputs()
+    definitions_dir = folder.definition_dir()
+    destination = folder.processed
 
     all_objects: List[dict] = []
     parts = read_model_parts([Path(path) for path in keyword_files])
@@ -627,7 +717,6 @@ def main() -> Optional[Tuple[Path, Path, Path, Path]]:
     nodes: Dict[str, int] = {}
     beams: Dict[str, int] = {}
     contacts: Dict[str, int] = {}
-    simulation_dir = Path(simulation_files_dir)
     element_cards: Dict[str, Sequence[str]] = {}
     element_card_counters = {"shell": 0, "solid": 0}
 
@@ -692,8 +781,8 @@ def main() -> Optional[Tuple[Path, Path, Path, Path]]:
     all_objects.extend(contact_objects)
     criteria.extend(contact_criteria)
 
-    object_definition = simulation_dir / "object_definition_whiplash.def"
-    criteria_definition = simulation_dir / "criteria_definition_whiplash.def"
+    object_definition = definitions_dir / "object_definition_whiplash.def"
+    criteria_definition = definitions_dir / "criteria_definition_whiplash.def"
     data_source = str(simulation_dir / "binout*")
 
     write_object_file(dir=object_definition, objects=all_objects)
@@ -734,7 +823,7 @@ def main() -> Optional[Tuple[Path, Path, Path, Path]]:
                 "Warning: skipped criterion with no finite binout data: "
                 + criterion_name
             )
-    criteria_controller.write_CSV(output_dir, filename="whiplash_criteria.csv")
+    criteria_controller.write_CSV(str(destination), filename="whiplash_criteria.csv")
     if skipped_criteria:
         print(
             "Whiplash analysis completed with skipped criteria: "
@@ -742,7 +831,7 @@ def main() -> Optional[Tuple[Path, Path, Path, Path]]:
         )
 
     node_definition = write_data_visualization_definition_file(
-        simulation_dir,
+        definitions_dir,
         "whiplash_nodes",
         data_visualization_definitions,
     )
@@ -764,13 +853,13 @@ def main() -> Optional[Tuple[Path, Path, Path, Path]]:
                 "y_label": y_label,
             }
         )
-    node_csv_path = simulation_dir / "whiplash_node_trajectories.csv"
+    node_csv_path = destination / "whiplash_node_trajectories.csv"
     data_visualization_controller.write_CSV(
-        str(simulation_dir),
+        str(destination),
         filename=node_csv_path.name,
     )
     part_energy_definition = write_data_visualization_definition_file(
-        simulation_dir,
+        definitions_dir,
         "whiplash_part_energy",
         part_energy_definitions,
     )
@@ -787,13 +876,13 @@ def main() -> Optional[Tuple[Path, Path, Path, Path]]:
                 "y_label": visualization.y + " [J]",
             }
         )
-    part_energy_csv_path = simulation_dir / "whiplash_part_energies.csv"
+    part_energy_csv_path = destination / "whiplash_part_energies.csv"
     part_energy_controller.write_CSV(
-        str(simulation_dir),
+        str(destination),
         filename=part_energy_csv_path.name,
     )
     beam_definition = write_data_visualization_definition_file(
-        simulation_dir,
+        definitions_dir,
         "whiplash_beams",
         beam_definitions,
     )
@@ -810,16 +899,16 @@ def main() -> Optional[Tuple[Path, Path, Path, Path]]:
                 "y_label": visualization.y,
             }
         )
-    beam_csv_path = simulation_dir / "whiplash_beam_axial.csv"
+    beam_csv_path = destination / "whiplash_beam_axial.csv"
     beam_controller.write_CSV(
-        str(simulation_dir),
+        str(destination),
         filename=beam_csv_path.name,
     )
     if not beam_csv_path.is_file():
         raise OSError(f"Beam axial CSV was not created: {beam_csv_path}")
     if contact_visualizations:
         contact_definition = write_data_visualization_definition_file(
-            simulation_dir,
+            definitions_dir,
             "whiplash_contacts",
             contact_definitions,
         )
@@ -836,16 +925,25 @@ def main() -> Optional[Tuple[Path, Path, Path, Path]]:
                     "y_label": visualization.y,
                 }
             )
-        contact_csv_path = simulation_dir / "whiplash_contact_forces.csv"
+        contact_csv_path = destination / "whiplash_contact_forces.csv"
         contact_controller.write_CSV(
-            str(simulation_dir),
+            str(destination),
             filename=contact_csv_path.name,
         )
         if not contact_csv_path.is_file():
             raise OSError(f"Contact force CSV was not created: {contact_csv_path}")
+    # Automatic injury report (PDF) next to simulation.json. Best-effort: a
+    # report failure must not fail the completed analysis. The import is
+    # deferred because injury_report reads the CSV locations from this module.
+    try:
+        from whiplash_analysis.injury_report import generate_injury_report
+
+        generate_injury_report(folder.root)
+    except Exception as error:  # noqa: BLE001 - the report is best-effort
+        print(f"Warning: injury report generation failed: {error}")
     return (
         node_csv_path,
-        Path(output_dir) / "whiplash_criteria.csv",
+        destination / "whiplash_criteria.csv",
         part_energy_csv_path,
         beam_csv_path,
     )

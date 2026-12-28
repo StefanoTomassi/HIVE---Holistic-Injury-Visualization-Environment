@@ -25,6 +25,15 @@ class SignalData:
     metadata: List[Dict[str, str]]
 
 
+_CSV_CACHE: Dict[Tuple[str, float], SignalData] = {}
+"""Cache of parsed CSVs keyed by ``(resolved_path, mtime)``.
+
+Many Dash callbacks read the same CSV on every page interaction. Caching by
+modification time means each file is parsed once and re-parsed automatically
+when a new analysis overwrites it.
+"""
+
+
 def read_csv_data(
     app: Optional[object],
     csv_file_path: str,
@@ -36,11 +45,16 @@ def read_csv_data(
     The first four rows describe each column as anatomical part, quantity,
     variable/label, and unit. The remaining rows are loaded as the dataframe.
     ``app`` is retained for compatibility with existing Dash callers.
+    Results are cached by file path and modification time.
     """
     del app
-    path = Path(csv_file_path).expanduser()
+    path = Path(csv_file_path).expanduser().resolve()
     if not path.is_file():
         raise FileNotFoundError(f"CSV file not found: {path}")
+    cache_key = (str(path), path.stat().st_mtime)
+    cached = _CSV_CACHE.get(cache_key)
+    if cached is not None:
+        return cached
 
     header = pd.read_csv(
         path,
@@ -84,7 +98,9 @@ def read_csv_data(
         header=None,
     )
     dataframe.columns = [f"column_{index}" for index in range(dataframe.shape[1])]
-    return SignalData(dataframe=dataframe, metadata=metadata)
+    result = SignalData(dataframe=dataframe, metadata=metadata)
+    _CSV_CACHE[cache_key] = result
+    return result
 
 
 def find_measurement_pairs(signal_data: SignalData) -> List[Tuple[int, int]]:
